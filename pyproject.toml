@@ -5,12 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "volokitin-vision"
 version = "0.4.0.dev0"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 description = "High-resolution detection, evaluation and fine-tuning with RF-DETR Small"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = ["Pillow>=10.1,<14", "numpy>=1.26,<3"]
 
 [project.optional-dependencies]
+detail = ["torch>=2.6"]
 rfdetr = ["rfdetr==1.13.2"]
 train = ["rfdetr[train]==1.13.2"]
 legacy = ["opencv-python-headless>=4.9"]
