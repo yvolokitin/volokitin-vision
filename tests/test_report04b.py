@@ -15,7 +15,7 @@ class Report04bTests(unittest.TestCase):
             writer.writerows(rows)
 
     def setUp(self):
-        self.run = Path(self.enterContext(TemporaryDirectory(dir=Path(__file__).parent)))
+        self.run = Path(self.enterContext(TemporaryDirectory()))
         self.summary, self.groups = [], []
         for series, method, batch, ms in [
             ("main", "grid", 8, 200), ("main", "grid", 15, 180),

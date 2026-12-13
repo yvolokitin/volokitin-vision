@@ -17,12 +17,29 @@ PILOT_TESTS = (
 )
 
 
+MODULES = (
+    "__init__", "benchmark", "capture03", "check03", "compare", "controls03", "data03",
+    "download", "dynamic", "export", "gates03", "holdout", "index03", "infer", "manifest03",
+    "metrics03", "oracle03", "paths", "pilot", "pilot03", "prepare", "report", "report03",
+    "revisit", "scenes", "seams", "selector", "split03", "study03", "timing03", "train",
+    "verify03", "windows03",
+)
+SUPPORT = (
+    "vv/report.html", "vv/report03.html", "vv/songdo40.json", "tools/rtx03.py",
+    "tools/songdo_overlap.py", "tools/coco_crop_audit.py", "experiments/rtx03.md",
+    "experiments/songdo-01.md", "experiments/songdo-02.md", "experiments/songdo-02.csv",
+    "experiments/songdo-03.md", "experiments/songdo-03.csv", "experiments/songdo-03-controls.csv",
+    "experiments/pilot03.json", "DATASETS.md", "LICENSE", "requirements-rtx03.txt",
+)
+
+
 def members(inputs, results):
-    for pattern in ("vv/*.py", "vv/*.html", "vv/songdo40.json",
-                    "tools/*.py", "experiments/*.md", "experiments/*.csv", "experiments/pilot03.json",
-                    "README.md", "DATASETS.md", "requirements*.txt"):
-        for path in sorted(ROOT.glob(pattern)):
-            yield str(path.relative_to(ROOT)), path
+    yield "README.md", ROOT / "experiments/pilot03/kit-readme.md.in"
+    for module in MODULES:
+        path = f"vv/{module}.py"
+        yield path, ROOT / path
+    for name in SUPPORT:
+        yield name, ROOT / name
     for test in PILOT_TESTS:
         name = f"tests/test_{test}.py"
         yield name, ROOT / name
@@ -37,7 +54,11 @@ def members(inputs, results):
     yield "inputs/baseline02/SHA256SUMS", snapshot / "SHA256SUMS"
     for line in (snapshot / "SHA256SUMS").read_text().splitlines():
         sha, name = line.split("  ", 1)
+        if Path(name).is_absolute() or ".." in Path(name).parts or "\\" in name:
+            raise ValueError(f"Unexpected snapshot member {name}")
         path = snapshot / name
+        if not path.resolve().is_relative_to(snapshot.resolve()):
+            raise ValueError(f"Snapshot member outside the input tree: {name}")
         if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
             raise ValueError(f"Modified baseline file {name}")
         yield "inputs/baseline02/"+name, path
@@ -59,6 +80,8 @@ def package(inputs, results, dest):
                         or (file.suffix == ".pt" and file.name != "selector.pt")):
                     raise ValueError(f"Unexpected member {name}")
                 payload = file.read_bytes()
+                if name == "experiments/songdo-02.md":
+                    payload = payload.replace(b"](../docs/legacy.md)", b"](../README.md)")
                 if name == "START.md":
                     # The instructions are reused at the root of the portable kit.
                     payload = payload.replace(b"](songdo-03.md)", b"](experiments/songdo-03.md)")

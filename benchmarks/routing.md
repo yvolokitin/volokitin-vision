@@ -11,6 +11,10 @@ python -m benchmarks.routing --records runs/bench-mac --dataset "$DATASET" \
   --output runs/routing-valid.json
 ```
 
+The [locked diagnostic](decision.md) uses additional whole-frame baselines, a
+zero collection floor and a small-person greedy target. The following
+exploratory settings describe the standard and Pilot 05 configurations.
+
 The Python entry point is `benchmarks.routing.diagnose(records, dataset)`. Both
 arguments are paths. The returned dictionary is the JSON payload. This replay
 reads original pixels for gradients and runs no neural network. It verifies
@@ -37,6 +41,7 @@ The grid pass sees 1024-pixel source tiles with a minimum 192-pixel overlap at
 Ranking ties favor smaller indices. All routes replace coarse detections whose
 centers lie in any selected half-open window. They add the selected tiles'
 pre-merge candidates and rerun class-wise NMS with IoU strictly above 0.5.
+Schema 2 applies the same top 500 across categories before person matching.
 At full coverage all four routes yield the same grid result.
 
 ## Interpreting one frame

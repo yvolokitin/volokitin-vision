@@ -27,6 +27,7 @@ class PortableKitTests(unittest.TestCase):
                 self.assertEqual(len(tests), 15)
                 self.assertIn("tests/test_study03.py", tests)
                 self.assertNotIn("tests/test_carmap.py", tests)
+                self.assertNotIn("tools/pilot05_queue.py", names)
                 self.assertFalse(any("test_hires_" in p for p in tests))
                 guide = kit.read(prefix + "START.md")
                 for target in ("experiments/songdo-03.md", "DATASETS.md"):

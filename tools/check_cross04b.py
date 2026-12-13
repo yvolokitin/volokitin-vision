@@ -1,14 +1,18 @@
 """Verify live, counterbalanced follow-up against records; no inherited latency."""
-from pathlib import Path
-import math
-import csv
 import json
-import sys
 import numpy as np
-import verify04 as core
-from verify04b import inspect_row
 
-root=Path(sys.argv[1]).resolve()
+if __package__:
+    from . import verify04 as core
+    from .record_tables04 import arguments, table
+    from .verify04b import inspect_row
+else:
+    import verify04 as core
+    from record_tables04 import arguments, table
+    from verify04b import inspect_row
+
+args = arguments(__doc__)
+root = args.run.resolve()
 out=root/'cross'
 assert core.load(out/'status.json')['stage']=='complete'
 frames={f['id']:f for f in core.load(root/'inputs/frames.json')['evaluation']}
@@ -17,15 +21,6 @@ modes={'grid':('main',15),'pilot04':('main',8),'six_support_edge_thread':('threa
 data={}
 raw=[]
 changes=[]
-
-
-def write(name,items):
-    tmp=out/(name+'.partial')
-    with tmp.open('w',newline='') as stream:
-        writer=csv.DictWriter(stream,fieldnames=items[0],lineterminator='\n')
-        writer.writeheader()
-        writer.writerows(items)
-    tmp.replace(out/(name+'.csv'))
 
 
 for p in sorted((out/'records').glob('*.json')):
@@ -44,7 +39,7 @@ for p in sorted((out/'records').glob('*.json')):
     data[i,m,rep]=r
     raw.append({k:r[k] for k in ('id','group','method','batch','repeat','position','windows','calls','batches','tp','fp','fn','ms')})
 assert len(data)==1575
-write('timings',raw)
+
 rows=[]
 pooled={}
 for i in frames:
@@ -56,7 +51,7 @@ for i in frames:
         record['mean_ms']=sum(r['ms'] for r in rr)/3
         pooled[i,m]=record
         rows.append(record)
-write('frames',rows)
+
 stats=[]
 groups=sorted({r['group'] for r in frames.values()})
 for scope,group in [('all','all')]+[(s,g) for s in ('group','leave_one_out') for g in groups]:
@@ -78,5 +73,7 @@ for scope,group in [('all','all')]+[(s,g) for s in ('group','leave_one_out') for
                 assert a[k]==int(base[k])
         stats.append(dict(method=m,batch=b,scope=scope,group=group,**a,**ratio,frames_2x=twice,
                           **{'mean_r'+str(k+1):float(z) for k,z in enumerate(times.mean(axis=0))}))
-write('summary',stats)
+
+for name, records in (("timings", raw), ("frames", rows), ("summary", stats)):
+    table(out / (name + ".csv"), records, write=args.write)
 print(json.dumps(dict(records=len(raw),modes=len(modes),balanced=True,changed=changes,all=[r for r in stats if r['scope']=='all']),indent=2))

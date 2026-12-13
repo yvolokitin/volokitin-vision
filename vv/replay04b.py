@@ -66,4 +66,7 @@ def main():
     put(ROOT/'replay.json',totals)
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    from .freeze04 import require_run
+    require_run("config.json", "inputs/frames.json", "replay.sha256")
+    main()

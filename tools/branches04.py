@@ -3,9 +3,12 @@ from collections import Counter
 import csv
 import json
 import math
-from pathlib import Path
 from statistics import fmean
-import sys
+
+if __package__:
+    from .record_tables04 import arguments, table
+else:
+    from record_tables04 import arguments, table
 
 
 def read(path):
@@ -17,16 +20,7 @@ def rows(path):
         return list(csv.DictReader(f))
 
 
-def write(path, data):
-    tmp = path.with_suffix(".partial")
-    with tmp.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=data[0], lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(data)
-    tmp.replace(path)
-
-
-def profile(run):
+def profile(run, *, write=False):
     records = rows(run / "profile.csv")
     cfg = read(run / "config.json")
     stages = ("selector plan crop predict_pre forward predict_post restore sort nms seams_support").split()
@@ -42,14 +36,14 @@ def profile(run):
                         instrumented_ms=sum(means.values()),
                         **{s+"_max_sample_MiB": max(int(r[s+"_bytes"]) for r in group)/2**20
                            for s in ("mps_live", "mps_driver", "process_rss_high_water")}))
-    write(run / "profile_mean.csv", out)
+    table(run / "profile_mean.csv", out, write=write)
 
 
 def hits(r):
     return {d[-1] for d in r["detections"] if d[-1] >= 0}
 
 
-def branches(run):
+def branches(run, *, write=False):
     frozen = read(run / "inputs/frozen25.json")["frames"]
     weak = [f for f in frozen if f["results"]["pilot02"]["tile"] == 1536]
     groups = sorted({f["group"] for f in frozen})
@@ -83,11 +77,11 @@ def branches(run):
                                 missed04=c[name]-found[name],
                                 gained_vs_same_b=sum(r["pilot04"]>r["pilot02"] for r in subset),
                                 lost_vs_same_b=sum(r["pilot04"]<r["pilot02"] for r in subset)))
-    write(run / "weak_gt.csv", records)
-    write(run / "weak_history.csv", out)
+    table(run / "weak_gt.csv", records, write=write)
+    table(run / "weak_history.csv", out, write=write)
 
 
 if __name__ == "__main__":
-    root = Path(sys.argv[1])
-    profile(root)
-    branches(root)
+    args = arguments(__doc__)
+    profile(args.run, write=args.write)
+    branches(args.run, write=args.write)

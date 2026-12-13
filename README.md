@@ -7,15 +7,18 @@ with a full-resolution image pipeline. RF-DETR predicts the classes, scores and
 boxes. Volokitin Vision handles coverage, batching, coordinate restoration,
 merging, dataset checks, fine-tuning, checkpoints and evaluation.
 
-[Training](#train-on-your-own-classes) · [Measurements](experiments/hires/README.md) ·
+[Apache-2.0](LICENSE) · [Training](#train-on-your-own-classes) · [Measurements](experiments/hires/README.md) ·
 [Benchmarks](benchmarks/README.md) · [Research roadmap](docs/hires-research.md) ·
 [Songdo compatibility](docs/legacy.md)
 
 To reproduce the earlier car detection experiments, start with
 [Pilot 01](experiments/pilot01/README.md) for grid baselines,
 [Pilot 02](experiments/pilot02/README.md) for dynamic windows,
-[Pilot 03](experiments/pilot03/README.md) for scene transfer or
+[Pilot 03](experiments/pilot03/README.md) for held-out frames at previously seen locations or
 [Pilots 04 and 04b](experiments/pilot04/README.md) for the fallback grid.
+In those car experiments one Mac session reached 2.078×. On a
+[3090](experiments/rtx/README.md) the same candidate achieved 1.507×.
+The 2× target remains unmet on that GPU.
 
 ## Install
 
@@ -49,7 +52,15 @@ For a trained VV model use `--checkpoint` or `from_checkpoint`.
 ## Detect without training
 
 Place your own files at the example paths or use absolute paths. The package
-does not include images or weights.
+does not include images or weights. Use **new** output filenames each time.
+CLI predictions go to stdout as JSON and logs to stderr. With `--json` the
+JSON response gives the saved path. Output paths are checked before model
+loading, including aliases of existing inputs. Files are staged in the same
+directory and each is published atomically using a hard link. Use a filesystem
+that supports hard links. An interrupted multi-file publication may leave
+a subset of complete files. Use explicitly converted 8-bit inputs. High-bit
+depth integer and floating point samples are rejected before RGB conversion
+where Pillow exposes their original depth.
 
 ```bash
 vv predict street_4k.jpg --classes person --json people.json --overlay people.jpg
@@ -66,9 +77,9 @@ model = VVHiResSmall(pretrained=True, device="auto")
 people = model.predict("street_4k.jpg", classes=["person"])
 scene = model.predict("street_8k.jpg", classes=["person", "bicycle", "car"])
 everything = model.predict("street_4k.jpg")
-people.save_json("people.json")
-scene.save_overlay("scene.jpg")
-scene.save_coco("results.json", image_id=8)
+people.save_json("api-people.json")
+scene.save_overlay("api-scene.jpg")
+scene.save_coco("api-results.json", image_id=8)
 ```
 
 - `classes=None` keeps all supported classes. The COCO map contains 80 names.
@@ -76,7 +87,7 @@ scene.save_coco("results.json", image_id=8)
   Quote multi-word CLI names such as `"traffic light"`. Use `vv classes` offline.
 - Coordinates are absolute xyxy pixel edges after EXIF orientation. Right and
   bottom are exclusive. JSON includes backend, version, device, width, height,
-  stage timings in milliseconds, window origins, class name, dataset category ID
+  package version, weight hash, rejection counters, stage timings in milliseconds, window origins, class name, dataset category ID
   and score. COCO results use xywh with `width = x2 - x1`, `height = y2 - y1`.
 - The default grid crops the original before resizing. A 1024-pixel tile with
   192 pixels of minimum overlap gives 15 windows at 4K and 45 at 8K in either
@@ -85,9 +96,16 @@ scene.save_coco("results.json", image_id=8)
   crop offset is added. `--input-size` must be a positive multiple of 32.
 - Batch size defaults to four. Memory pressure retries smaller batches and
   records the change. A one-image failure propagates. The decoded RGB frame
-  must fit in host memory. Scores must exceed `--score`. Greedy per-class NMS
-  suppresses IoU above `--iou`. Very small fragments can survive near seams.
-  For large people, try `--mode whole` as a baseline.
+  must fit in host memory. Scores must exceed `--score`.
+- Tiled inference matches same-class observations that agree inside the
+  shared part of overlapping windows (visible IoU ≥ 0.65). A partial view
+  can yield to a larger one even at higher confidence. Aligned opposite
+  cuts can form a single box across tiles (`tile_id=-1`, contributing tile
+  IDs under `stats.joins`). Greedy same-class NMS suppresses IoU above `--iou`.
+  Unobserved gaps, occlusion and dense overlapping people can still produce
+  incorrect joins or duplicates. Compare `--mode whole --input-size 960` on
+  close-ups. Use `merger=volokitin_vision.tiling.nms` in Python for the old
+  grid policy. See the [before/after checks](experiments/hires/README.md).
 
 ## Train on your own classes
 
@@ -114,7 +132,7 @@ annotations for validation. Keep the same categories in both files.
 }
 ```
 
-Use split-relative image paths, upright dimensions and positive pixel xywh
+Use split-relative image paths, upright dimensions and at least one pixel per side in xywh
 boxes inside each frame. Category IDs are nonnegative integers. Label **all**
 targets. Images with no annotations are valid negatives. The training split
 needs a positive example. Crowd and ignore flags are rejected. The loader
@@ -137,22 +155,25 @@ files in [examples](examples) can also be run directly.
 from volokitin_vision import VVHiResSmall
 
 model = VVHiResSmall(pretrained=True, device="auto")
-run = model.train(dataset="my_dataset", epochs=1, output_dir="my_run")
+run = model.train(dataset="my_dataset", epochs=1, output_dir="api-run")
 restored = VVHiResSmall.from_checkpoint(run.checkpoint, device="auto")
 result = restored.predict("unseen_8k.jpg")
-result.save_json("predictions.json")
+result.save_json("api-predictions.json")
 ```
 
-Training prepares lossless tiles inside each split and keeps every
-positive-area box intersection, including partial objects, and all background
-tiles. Plan disk space for both splits. `tiles/manifest.json` links crops to
-full frames and annotation IDs. Sorted dataset IDs map to contiguous head
+RF-DETR training makes lossless PNG tiles on train only. Validation uses
+full images. A visible fragment must retain ≥25% of the original box area
+and measure ≥1 px per side. Tune `--min-visibility` and `--min-side` for your
+data. Excluded regions are filled with neutral gray except where a retained
+box overlaps. Inspect the excluded IDs, visibility and masks in
+`tiles/manifest.json`, especially for objects larger than a tile. All
+background crops are kept. Sorted dataset IDs map to contiguous head
 indices, e.g. 7 → 0 and 42 → 1. One extra logit is reserved. The COCO head
 uses sparse indices, including person 1 and car 3.
 
 The single-device trainer copies the base model, freezes the backbone, resets
 the primary and proposal classifiers and updates the decoder and heads with
-RF-DETR's own matching and loss functions. It uses 512² inputs, AdamW,
+RF-DETR's own matching and loss functions. It defaults to 512² inputs, AdamW,
 gradient clipping, seed 42 and a default learning rate of 0.0001. It saves the
 last epoch. `run.model` holds the trained copy. The starting object stays
 unchanged. Use a **new output directory** per run.
@@ -162,12 +183,40 @@ settings and versions. Keep `config.json` and `report.json` for provenance.
 Loading uses a fresh architecture with starter weights disabled, followed by
 strict parameter restoration. Initialization warnings about random weights
 can appear before the state is loaded. A missing or incompatible checkpoint
-fails. Training resume and optimizer restoration are outside this format.
+fails. Prediction and evaluation inherit tile size, overlap and detector input
+size from the saved RF settings. Explicit changes emit a warning. A seed fixes
+sampling and initialization but cannot guarantee bit-identical MPS training.
+Failed runs are staged privately so the requested output path can be retried.
+Training resume and optimizer restoration are outside this format.
 
 Evaluation matches score-sorted predictions to unused objects of the same
 class at IoU ≥ 0.5 by default on merged, full validation frames. It outputs
-TP, FP, FN, precision and recall per class. These counts do not measure COCO
-AP. A one-epoch run tests the workflow. Measure accuracy on independent scenes.
+TP, FP, FN, precision and recall per class. Undefined ratios are `null`.
+Add `--ap` to measure 101-point AP at IoU 0.50–0.95, AP50, small area
+(<1024 source px²) and height strata for the evaluated classes. AP uses the
+top 500 merged detections per frame across classes by default. Per-input
+candidate limits still apply. The score floor defaults to zero with `--ap`.
+Run counts at the intended deployment score separately. Filtering before
+seam matching can change which boxes survive. This evaluator accepts standard
+non-crowd boxes. Use the official evaluator for each public benchmark.
+A one-epoch run tests the workflow. Measure accuracy on independent scenes.
+
+## Native detector development
+
+The built-in `detail` adapter is experimental and has no pretrained weights.
+Its pilot failed the full-frame quality check. Start on **small** images
+with well-separated object centers. Full-frame gradients are memory-intensive
+and the head can represent one center per class per 8 × 8 cell.
+
+```bash
+python -m pip install '.[detail]'
+vv train --adapter detail --dataset small_dataset --tile-size 128 --output-dir native_run
+vv predict example.png --adapter detail --mode native --checkpoint native_run/model.pt
+```
+
+[Adapter registration and checkpoint ownership](docs/adapters.md) cover
+installed plugins and Python factories. [The locked diagnostic](benchmarks/decision.md)
+defines the evidence needed before the next routing study.
 
 ## Development
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 export RUN="$(cd "$(dirname "$0")/../.." && pwd)"
 export REPO="${REPO:-$HOME/repos/volokitin-vision}"
 export VV_DATA="${VV_DATA:-$HOME/vision-data}"

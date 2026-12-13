@@ -20,6 +20,9 @@ class TrainingTests(unittest.TestCase):
         for entry in ({"head_index": True}, {"name": "custom A"}, {"category_id": 7}, {"head_index": 3}):
             with self.assertRaises(ValueError):
                 validate_checkpoint({**data, "categories": [data["categories"][0], data["categories"][1] | entry]})
+        for settings in (None, "bad", {"tile_size": 0}, {"overlap": 1024}, {"input_size": 255}):
+            with self.subTest(settings=settings), self.assertRaises(ValueError):
+                validate_checkpoint({**data, "settings": settings})
 
     def test_metrics_one_to_one_by_class(self):
         box = (0, 0, 30, 30)

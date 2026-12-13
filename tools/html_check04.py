@@ -43,7 +43,7 @@ choosePair('grid:1','pilot04:1',false);
 check04(subset.length===175&&$('scene0').querySelectorAll('g text').length===15,'pair');
 document.documentElement.innerHTML='<body>VV04_BROWSER_PASS</body>';
 """
-with TemporaryDirectory(dir=root / "cache") as tmp, (root / "logs/chrome.log").open("w") as log:
+with TemporaryDirectory() as tmp, (Path(tmp) / "chrome.log").open("w") as log:
     base = [chrome, "--headless=new", "--disable-background-networking", "--no-first-run",
             "--disable-gpu", "--no-default-browser-check", "--disable-extensions",
             "--disable-sync", "--host-resolver-rules=MAP * ~NOTFOUND", "--hide-scrollbars",
@@ -60,7 +60,7 @@ with TemporaryDirectory(dir=root / "cache") as tmp, (root / "logs/chrome.log").o
     if b"<body>VV04_BROWSER_PASS</body>" not in result or len(result)>256:
         raise RuntimeError("Browser smoke check failed")
     for section, suffix in (("", ""), ("#examples", "-pair")):
-        shot = root / ("logs/report"+suffix+".png")
+        shot = Path(tmp) / ("report"+suffix+".png")
         if section:
             trial.write_text(raw.replace("</script>", "document.querySelector('main').prepend($('examples'));jump('','weak','mark',false);</script>"))
         run("shot"+suffix, ["--screenshot="+str(shot)], trial if section else page)

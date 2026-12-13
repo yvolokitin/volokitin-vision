@@ -23,12 +23,24 @@ def thumbnail(path):
         return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+def _valid_origins(origins, width, height, side):
+    return isinstance(origins, (list, tuple)) and all(
+        isinstance(pair, (list, tuple)) and len(pair) == 2 and
+        all(type(n) is int for n in pair) and
+        0 <= pair[0] <= width - side and 0 <= pair[1] <= height - side
+        for pair in origins
+    )
+
+
 def _frame(data, source, *, adaptive=False):
     size = (source["width"], source["height"])
     valid_sizes = [(3840, 2160), (2160, 3840)] if adaptive else [(3840, 2160)]
     if (size not in valid_sizes
             or source["file_name"] != f"{source['id']:05}.jpg"):
         raise ValueError("Unexpected frame metadata")
+    if any(len(box) != 4 or any(type(n) not in (int, float) for n in box)
+           for box in source["boxes"]):
+        raise ValueError("Invalid ground truth coordinates")
     image = thumbnail(data / "songdo-v2/train/images" / source["file_name"])
     return dict(gt=source["boxes"], image=image)
 
@@ -91,6 +103,8 @@ def build(data, prefix):
                 sub = frame[mode]
                 detections = _detections(frame, sub, row["gt"])
                 origins = (sub.get("origins") or windows(3840, 2160, side, report["stride"])) if tile else []
+                if not _valid_origins(origins, 3840, 2160, side):
+                    raise ValueError("Invalid window origins")
                 if max(1, len(origins)) != count or sub["calls"] != count:
                     raise ValueError("Inconsistent window count")
                 row[key] = dict(origins=origins, detections=detections)
@@ -167,9 +181,8 @@ def build_adaptive(data, run):
                                  for x, y, size in extra)):
                 raise ValueError(f"Invalid extra windows in frame {i}")
             if (type(tile) is not int or tile <= 0 or type(calls) is not int
+                    or not _valid_origins(origins, width, height, tile)
                     or not 1 <= calls - len(extra) <= len(origins)
-                    or any(type(x) is not int or type(y) is not int or not 0 <= x <= width - tile
-                           or not 0 <= y <= height - tile for x, y in origins)
                     or not sub["seconds"] > 0):
                 raise ValueError(f"Invalid windows, calls or timing for {key} in frame {i}")
             if key == "grid" and (tile != report["tile"] or sorted(map(tuple, origins)) != grid):

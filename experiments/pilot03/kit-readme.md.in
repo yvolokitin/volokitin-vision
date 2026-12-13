@@ -1,0 +1,17 @@
+# Songdo Pilot 03 portable kit
+
+Start with [the setup and verification guide](START.md) and review
+[the data sources](DATASETS.md). This standalone kit contains the Pilot 01–03
+evaluation code, the frozen selector snapshots and small reference tables.
+JPEGs and the RF-DETR detector weights must be supplied separately.
+
+To run the Pilot 02 single-frame profile after setup, place a copy of
+`inputs/baseline02/runs/m4-selector108/selector.pt` under
+`$VV_DATA/runs/m4-selector108/`, then run the following command on a
+3840 × 2160 or 2160 × 3840 JPEG with a fresh output name.
+
+```bash
+python -m vv.infer image.jpg --selector m4-selector108 --device cuda --output detections.json
+```
+
+Read the [study notes](experiments/songdo-03.md) for the selection and calibration limits.

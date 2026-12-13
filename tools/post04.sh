@@ -19,7 +19,7 @@ cd "$RUN/src"
 "$py" -B -m unittest discover -s tests -v > "$RUN/logs/tests.log" 2>&1
 "$py" -B -m vv.analysis04 --run "$RUN" > "$RUN/logs/aggregate.log" 2>&1
 "$py" -B tools/verify04.py --run "$RUN" > "$RUN/logs/verification.json" 2> "$RUN/logs/verify-error.log"
-"$py" -B tools/branches04.py "$RUN"
+"$py" -B tools/branches04.py "$RUN" --write
 if [[ ! -e "$RUN/index.html" ]]; then
     "$py" -B -m vv.report04 --run "$RUN" > "$RUN/logs/report.log" 2>&1
 fi

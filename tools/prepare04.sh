@@ -5,7 +5,7 @@ export REPO="${REPO:-$HOME/repos/volokitin-vision}"
 export VV_DATA="${VV_DATA:-$HOME/vision-data}"
 template="$(cd "$(dirname "$0")/../.." && pwd)"
 export RUN="${1:-$VV_DATA/pilot04/$(date -u +%Y%m%dT%H%M%SZ)-replay}"
-[[ $RUN == /* ]] && [[ -f "$template/pilot04.patch" ]] && [[ -d "$template/snapshot" ]] || exit 2
+[[ $RUN == /* ]] && [[ -f "$template/pilot04.patch" ]] && [[ -d "$template/snapshot" ]] || { echo "Expected isolated archive with patch and valid RUN path. See experiments/pilot04/README.md." >&2; exit 2; }
 mkdir "$RUN"
 mkdir "$RUN"/{inputs,logs,cache}
 export PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR="$RUN/cache/mpl" XDG_CACHE_HOME="$RUN/cache"

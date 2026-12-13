@@ -1,8 +1,8 @@
 {
   "split": "valid",
   "seed": 415,
-  "warmup": 1,
-  "repeats": 3,
+  "warmup": 10,
+  "repeats": 5,
   "score": 0.01,
   "iou": 0.5,
   "methods": {

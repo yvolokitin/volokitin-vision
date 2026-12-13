@@ -2,8 +2,11 @@
 import hashlib
 from importlib.metadata import version
 from pathlib import Path
+import pickle
+import struct
 
 from .. import Category, Prediction
+from ..device import resolve_device
 from .classes import COCO
 
 
@@ -12,15 +15,27 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def resolve_device(device):
+def _input_size(value):
+    if type(value) is not int or value < 32 or value % 32:
+        raise ValueError("RF-DETR Small input_size must be a positive multiple of 32")
+    return value
+
+
+def load_checkpoint(path, *, map_location="cpu"):
+    """Keep weights_only enabled even when an input is corrupt or a raw RF file."""
     import torch
 
-    available = {"cuda": torch.cuda.is_available(), "mps": torch.backends.mps.is_available(), "cpu": True}
-    if device == "auto":
-        return next(key for key, enabled in available.items() if enabled)
-    if not available.get(device):
-        raise ValueError(f"Device unavailable: {device}. Available: {[k for k, v in available.items() if v]}")
-    return device
+    path = Path(path).expanduser().resolve(strict=True)
+    try:
+        return torch.load(path, map_location=map_location, weights_only=True)
+    except (pickle.UnpicklingError, EOFError, struct.error, IndexError, KeyError, RuntimeError,
+            ValueError, TypeError, OverflowError) as exc:
+        raise ValueError("Invalid VV-HiRes checkpoint. For RF-DETR COCO weights use --weights.") from exc
+
+
+def checkpoint_categories(path):
+    """Read the class map without constructing a detector or allocating its weights."""
+    return validate_checkpoint(load_checkpoint(path, map_location="meta"))
 
 
 def validate_checkpoint(data):
@@ -39,6 +54,13 @@ def validate_checkpoint(data):
                          for i, c in enumerate(categories))
             or len({c.name for c in categories}) != count or len({c.category_id for c in categories}) != count):
         raise ValueError("Invalid checkpoint class map")
+    settings = data.get("settings", {})
+    if not isinstance(settings, dict):
+        raise ValueError("Invalid checkpoint settings")
+    _input_size(settings.get("input_size", 512))
+    size, overlap = settings.get("tile_size", 1024), settings.get("overlap", 192)
+    if type(size) is not int or type(overlap) is not int or not 0 <= overlap < size:
+        raise ValueError("Invalid checkpoint tile_size or overlap")
     return categories
 
 
@@ -56,6 +78,9 @@ class RFSmall:
         if self.version != "1.13.2":
             raise RuntimeError(f"Expected rfdetr==1.13.2, got {self.version}")
         self.device = resolve_device(device)
+        self.settings = {}
+        if weights is not None and checkpoint is not None:
+            raise ValueError("Supply either RF-DETR weights or a VV checkpoint")
         if checkpoint is None:
             options = {}
             if weights is not None:
@@ -72,8 +97,13 @@ class RFSmall:
             import torch
 
             path = Path(checkpoint).expanduser().resolve(strict=True)
-            data = torch.load(path, map_location="cpu", weights_only=True)
+            data = load_checkpoint(path)
             categories = validate_checkpoint(data)
+            self.settings = dict(data.get("settings", {}))
+            for name, value in data["state_dict"].items():
+                if (not isinstance(value, torch.Tensor) or value.device.type != "cpu"
+                        or value.layout != torch.strided or not torch.isfinite(value).all()):
+                    raise ValueError(f"Invalid or non-finite checkpoint tensor: {name}")
             count = len(categories)
             # No starter weights or working-directory-relative files are needed.
             self.model = RFDETRSmall(device=self.device, pretrain_weights=None, num_classes=count)
@@ -82,7 +112,20 @@ class RFSmall:
             self.categories = categories
             self.weights_sha256 = sha256(path)
         self.max_detections = self.model.model.postprocess.num_select
+        self.num_queries = self.model.model_config.num_queries
         self.model.model.model.to(self.device).eval()
+
+    def set_candidate_limit(self, count):
+        """Set the top-K query/class pair cap. The number of queries does not change."""
+        if type(count) is not int or count < 1:
+            raise ValueError("Candidate limit must be a positive integer")
+        self.model.model.postprocess.num_select = count
+        self.max_detections = count
+
+    def fit(self, dataset, output_dir, settings):
+        from .fit import fit
+
+        return fit(self, dataset, output_dir, settings)
 
     def synchronize(self):
         import torch
@@ -92,9 +135,10 @@ class RFSmall:
         elif self.device == "mps":
             torch.mps.synchronize()
 
-    def predict_batch(self, images, score, *, input_size=512):
-        if type(input_size) is not int or input_size < 32 or input_size % 32:
-            raise ValueError("RF-DETR Small input_size must be a positive multiple of 32")
+    def predict_batch(self, images, score, *, input_size=None):
+        if input_size is None:
+            input_size = self.settings.get("input_size", self.default_input_size)
+        _input_size(input_size)
         rows = self.model.predict(images, threshold=score, shape=(input_size, input_size),
                                   include_source_image=False)
         # 1.13.2 postprocess uses the supplied crop's target_sizes, including

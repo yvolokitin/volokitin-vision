@@ -168,6 +168,8 @@ def main():
 
 
 if __name__=='__main__':
+    from .freeze04 import require_run
+    require_run("config.json", "inputs/frames.json", "measurement.sha256")
     with (ROOT/'cache/device.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
