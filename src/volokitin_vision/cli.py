@@ -63,7 +63,8 @@ def _parser():
             sub.add_argument("--lr", type=float, default=0.0001)
             sub.add_argument("--seed", type=int, default=42)
             continue
-        sub.add_argument("--mode", choices=["whole", "tiled", "native"], help="Default tiled for RF-DETR, native for frame detectors")
+        sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
+                         help="RF-DETR defaults to tiled. Context adds a full-frame seam check. Frame detectors use native.")
         sub.add_argument("--score", type=float, help="Exclusive threshold (0.25, or 0 for --ap)")
         sub.add_argument("--iou", type=float, default=0.5, help="Same-class NMS IoU")
         sub.add_argument("--json", type=Path, help="Output file, default stdout")

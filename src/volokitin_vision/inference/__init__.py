@@ -9,7 +9,7 @@ from ..images import open_rgb
 
 from ..detectors import BatchDetector, FrameDetector
 from ..export import Result
-from ..tiling.seams import seam_nms
+from ..tiling.seams import SEAM_SCORE, seam_nms
 from ..tiling import GridPlanner, WholeImage, nms, project
 
 
@@ -45,8 +45,12 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
         mode = "native" if native else "tiled"
     if native and (mode != "native" or any(v is not None for v in (planner, input_size, tile_size, overlap))):
         raise ValueError("Native models own routing and input resolution")
-    if not native and mode not in ("whole", "tiled"):
-        raise ValueError("Batch detectors support whole and tiled modes")
+    if not native and mode not in ("whole", "tiled", "context"):
+        raise ValueError("Batch detectors support whole, tiled and context modes")
+    if mode == "context" and merger is not None:
+        raise ValueError("context uses its own seam merger")
+    seams = merger is None and mode in ("tiled", "context")
+    floor = min(score, SEAM_SCORE) if seams else score
     if planner is not None and mode == "whole":
         raise ValueError("whole mode already defines the single input window")
     settings = getattr(adapter, "settings", {})
@@ -59,7 +63,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
 
     if not native:
         input_size = setting("input_size", input_size, None)
-        if mode == "tiled" and planner is None:
+        if mode in ("tiled", "context") and planner is None:
             tile_size = setting("tile_size", tile_size, 1024)
             overlap = setting("overlap", overlap, 192)
     t0 = perf_counter()
@@ -70,7 +74,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     if native:
         windows = [(0, 0, *rgb.size)]
     else:
-        planner = planner or (GridPlanner(tile_size, overlap) if mode == "tiled" else WholeImage())
+        planner = planner or (WholeImage() if mode == "whole" else GridPlanner(tile_size, overlap))
         windows = list(planner(rgb))
         if not windows or any(
             any(type(n) is not int for n in (x, y, r, b))
@@ -78,6 +82,14 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
             for x, y, r, b in windows
         ):
             raise ValueError("Planner returned no windows or out-of-image coordinates")
+    local_count = len(windows)
+    if mode == "context":
+        full = (0, 0, *rgb.size)
+        crops = [tuple(w) for w in windows if tuple(w) != full]
+        # A custom planner may already include the entire frame. Use
+        # that view only as evidence unless it is the only input.
+        local_count = max(1, len(crops))
+        windows = [*crops, full]
     timings = {"decode": (decoded - t0) * 1000, "plan": (perf_counter() - start) * 1000,
                "crop": 0.0, "detector": 0.0, "project": 0.0}
     candidates, joins = [], []
@@ -86,7 +98,9 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     sizes, retries = [], []
     offset = 0
     while offset < len(windows):
-        batch = windows[offset:offset + batch_size]
+        # A separate overview batch preserves local batch sizes and shapes.
+        end = local_count if offset < local_count else len(windows)
+        batch = windows[offset:min(end, offset + batch_size)]
         t = perf_counter()
         stage = "crop"
         images = []
@@ -99,7 +113,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
                 rows = [adapter.predict_frame(rgb, score)]
             else:
                 options = {} if input_size is None else {"input_size": input_size}
-                rows = adapter.predict_batch(images, score, **options)
+                rows = adapter.predict_batch(images, floor, **options)
             adapter.synchronize()
         except (RuntimeError, MemoryError) as exc:
             allocation_error = isinstance(exc, MemoryError) or any(
@@ -126,7 +140,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
                     dropped["invalid_score"] += 1
                 elif category is None:
                     dropped["excluded_class" if p.head_index in known else "unknown_head"] += 1
-                elif p.score <= score:
+                elif p.score <= floor:
                     dropped["below_score"] += 1
                 else:
                     det = project(p, window, index, category)
@@ -140,8 +154,10 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     t = perf_counter()
     if native:
         detections = list(candidates)
-    elif merger is None and mode == "tiled":
-        detections = seam_nms(candidates, iou, joins=joins)
+    elif seams:
+        local = [d for d in candidates if d.tile_id < local_count]
+        overview = [d for d in candidates if d.tile_id == local_count]
+        detections = seam_nms(local, iou, joins=joins, overview=overview, score=score)
     else:
         detections = (merger or nms)(candidates, iou)
     adapter.synchronize()
@@ -151,6 +167,9 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
                  joins=joins, dropped=dropped, weights_sha256=getattr(adapter, "weights_sha256", None),
                  retries=retries, timings_ms=timings, score=score, iou=None if native else iou,
                  input_size=input_size or getattr(adapter, "default_input_size", None))
+    if seams:
+        stats.update(candidate_score_exclusive=floor, seam_score_exclusive=SEAM_SCORE,
+                     overview_tile_id=local_count if len(windows) > local_count else None)
     if native and callable(getattr(adapter, "frame_stats", None)):
         stats = {**adapter.frame_stats(), **stats}
     return Result(adapter.backend, adapter.version, adapter.device, *rgb.size, detections,
