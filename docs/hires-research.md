@@ -37,25 +37,46 @@ reports. They use different data, training and latency conventions.
 | [VGTok](https://arxiv.org/abs/2608.28706) | Training-free local structure controls token granularity before encoding. Compare to reduced resolution at equal cost. Its large Co-DETR model and additional pretraining require a separate track. |
 | [QueryDet](https://openaccess.thecvf.com/content/CVPR2022/papers/Yang_QueryDet_Cascaded_Sparse_Query_for_Accelerating_High-Resolution_Small_Object_Detection_CVPR_2022_paper.pdf), [Dynamic Zoom-in](https://openaccess.thecvf.com/content_cvpr_2018/papers/Gao_Dynamic_Zoom-In_Network_CVPR_2018_paper.pdf) | Sparse queries and predicted zoom gains have prior art. A residual gain target alone cannot establish novelty. |
 
+## What could distinguish the design
+
+Test whether the **conditional change in full-frame matches** predicts the
+next useful window better than independent window scores, under the same
+time, memory and false-positive budgets. Condition on previously processed
+neighbors. Include recovered and displaced true positives, new duplicates
+and the measured marginal cost of each window. Exclude GT from inference.
+Audit isolated tiny people missed in the coarse image separately. This is
+a hypothesis. The independent single-window targets in Pilot 05 do not
+establish novelty or settle this question.
+
+| Control and artifact status checked on 13 December 2026 | Change one factor | Evidence against the proposed change |
+| --- | --- | --- |
+| [UHR-DETR preprint, region target code](https://github.com/Li-JingFang/UHR-DETR/blob/7191833a4a2d87d6541c606282326a0c7d39e175/UHR_DETR/models/uhr_detr.py#L800-L874). Full detector weights unconfirmed | Train on covered object fractions versus the conditional post-merge outcome with the same candidates | Coverage alone matches small AP at equal cost or better preserves isolated people |
+| [QueryDet, CVPR 2022, code](https://github.com/Small-Object-Detection/QueryDet/tree/afc2a9f5aa89a6b4dd2bb6f5d2da9bab1dc46f6b). Public weights unconfirmed | Retain the same refinement budget and compare a center target and a gain target | Center supervision recovers as many coarse misses with less work |
+| [Dynamic Zoom-in, CVPR 2018](https://arxiv.org/abs/1711.05187). Official weights and code unconfirmed | Predict gains on coarse hypotheses, then add a stream that sees native pixels | Additional recoveries vanish once the cost of reading those pixels is charged |
+| [Uzkent et al., WACV 2020, reward code](https://github.com/uzkent/EfficientObjectDetection/blob/40ea24d78ae6718eae7ed70c47e57c9aa4e4cb3f/utils/utils.py#L89-L105). Final weights unconfirmed | Compare independent zoom rewards and gains conditioned on selected neighbors | Independent rewards give equivalent recall at equal FP/frame and lower latency |
+| [GRAIN preprint](https://arxiv.org/abs/2611.30770). Public implementation unconfirmed | Measure collection-wide allocation and fixed per-frame budgets separately | An apparent improvement depends on borrowing calls from other frames |
+
+The search found code and published weights for [RF-DETR Small, ICLR 2026](https://github.com/roboflow/rf-detr)
+and [EdgeCrafter ECDet-S, TMLR 2026](https://github.com/capsule2077/edgecrafter/releases).
+Keep extra pretraining and the [research restrictions](https://github.com/Intellindust-AI-Lab/EdgeCrafter/blob/544de39d684e97aa1ff7eae1402fd21eb45b43cc/LICENSE.md)
+visible. [H2-DETR](https://github.com/capsule2077/H2-DETR/releases) has preprint
+status and released checkpoints. The [SCAHI preprint implementation](https://github.com/beckerio/scahi/tree/e30796121b7b0fc8ee736c7c6632a2427c8ee098)
+needs dense detector outputs. Published model artifacts for that comparison
+were unconfirmed. [DenseScout, ACM Multimedia 2026](https://github.com/zhouer-bear/DenseScout/tree/af8d48c6a4f1337dae426ead28a571256c173c35)
+has code, with paper weights unconfirmed. For VGTok only the preprint was
+confirmed. Recheck versions and availability before making a comparison.
+
 ## First decision
 
-Run the [collector](../benchmarks/README.md) with [this config](../configs/hires.json)
-on training and validation scenes. Then [replay the routes](../benchmarks/routing.md).
-
-```bash
-python -m benchmarks.collect --dataset "$DATASET" --config configs/hires.json \
-  --weights "$WEIGHTS" --device mps --output runs/valid
-python -m benchmarks.routing --records runs/valid --dataset "$DATASET" --output runs/routes.json
-shasum -a 256 configs/hires.json configs/research-protocol.json
-```
-
-Record recovered and lost people, FP churn, and missed full-grid hits outside
-selected regions. Compare uniform, coarse confidence, coarse plus local detail,
-and a greedy GT diagnostic at four budgets. These are engineering proxies. The
-GT policy is unavailable at deployment and provides no exact bound. The
+Run the [pinned development diagnostic](../benchmarks/decision.md) on
+scene-disjoint validation material using `configs/diagnostic.json`. Run
+`python -m benchmarks.decide` on those records. The
 [decision rule](../configs/research-protocol.json) asks whether enough
 small-person recall remains recoverable at a 25% budget and equal FP/frame.
-If it fails, revisit scale, features or head before investing in a router.
+Select thresholds on development data only. Require support across capture
+groups and inspect both dense and sparse scenes. Keep the GT-guided replay
+separate from deployable systems. The [first execution check](../experiments/hires/README.md)
+was inconclusive. Record a new protocol hash before changing limits or splits.
 
 If justified, stream overlapping native blocks through a shallow branch,
 retain compact fine-scale features and combine them with global context.
@@ -73,8 +94,8 @@ dense crowds and sparse backgrounds. No route guarantees perfect recall.
   Preserve pedestrian and people as separate classes. Apply its ignored-region
   rules and submit score-sorted results for the 500-detection cap. Tune on
   validation, reserve test-dev for final reporting. Keep STAR independent.
-- Maintain separate native 4K and 8K cohorts. Audit [Okutama-Action](https://arxiv.org/abs/1706.03038)
-  for simultaneous actions, missing persons and license restrictions. Group
+- Maintain separate native 4K and 8K cohorts. See the [Okutama sample audit](../DATASETS.md)
+  for simultaneous actions, label issues and use restrictions. Group
   cameras and related frames by event. [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html)
   supplies annotated 4K examples. [Overlai](https://huggingface.co/datasets/Overlaiai/8K-Resolution)
   distinguishes original 8K from synthetic 4K. Its video metadata lacks
@@ -88,8 +109,8 @@ dense crowds and sparse backgrounds. No route guarantees perfect recall.
   overall and per-class AP, person height strata, recall at equal FP/frame,
   scene variation and edge misses. Use equal training budgets and several
   scene draws for 2, 10 and 50 annotated images. Repeat finalist training.
-- Current smoke metrics are fixed-IoU counts. Product AP and official
-  benchmark scoring remain future validation. Report a loss or unresolved
+- Full-frame AP and fixed-IoU counts are implemented. Independent product
+  evaluation and official benchmark scoring remain future validation. Report a loss or unresolved
   uncertainty when warranted. A win under a private budget applies only to
   the tested alternatives. Refresh leaders, release recipes and verify on
   held-out data before a public state-of-the-art claim.

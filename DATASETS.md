@@ -28,4 +28,49 @@ Robert Fonod, Haechan Cho, Hwasoo Yeo, Nikolas Geroliminis (2026). [Songdo Visio
 - [Обучение](https://rfdetr.roboflow.com/latest/learn/train/) и [запуск на нескольких GPU](https://rfdetr.roboflow.com/latest/learn/train/advanced/)
 - [Core ML](https://rfdetr.roboflow.com/latest/exports/coreml/), [LiteRT](https://rfdetr.roboflow.com/latest/exports/litert/), [ONNX](https://rfdetr.roboflow.com/latest/exports/onnx/)
 
-В архив проекта не входят чужие веса и датасеты. Лицензию для своего кода выбери отдельно перед публичной публикацией.
+В архив проекта не входят чужие веса и датасеты. Для кода проекта выбрана [Apache-2.0](LICENSE). Условия использования данных и сторонних весов проверяются отдельно.
+
+## Additional high-resolution datasets
+
+Source and use review, 13 December 2026. Project code uses [Apache-2.0](LICENSE).
+Keep separate provenance and use restrictions for each external asset.
+
+| Source | Use and limits |
+| --- | --- |
+| [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | CC BY 4.0. Native video frames decoded to RGB with v1.1 normalized boxes projected to source pixels. The CUDA check includes attributed conversions, a repeated-frame mosaic and height-derived class IDs for a training check. |
+| [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution) | The card states CC BY 4.0. Select 7680 × 4320 native original-source entries. Local person boxes are preliminary manual labels. The source supplies no exhaustive detection ground truth. |
+| [SeaDronesSee OD v2](https://seadronessee.cs.uni-tuebingen.de/dataset), [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | The mirror lists CC0-1.0. Check the original release before redistributing. We treat swimmer as a proxy for person. Other people can remain unlabeled. |
+| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | Research evaluation only in this project. The upstream checkout gives no blanket commercial grant. Verify permission with the authors before any wider use. Keep the official categories and ignore regions. |
+| [STAR](https://huggingface.co/datasets/wliafe/STAR) | Large-image architectural comparison with eight classes. Verify the exact release and its terms before use. No STAR data or weights are distributed here. |
+| [COCO128](https://docs.ultralytics.com/datasets/detect/coco128/) | A small subset of COCO train2017. [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) list CC BY 4.0 for the original annotations. Image rights vary by photographer. Check any packaging or conversion terms separately. Compositions are pipeline checks with potential pretraining overlap. |
+
+## Okutama-Action sample audit
+
+[Okutama-Action](https://github.com/miquelmarti/Okutama-Action/blob/b26c09d08326fde766811d526783d5ed345509e5/index.md)
+is distributed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).
+Restrict this source to noncommercial diagnosis, keep it separate from
+redistributable model training and contact the authors for other terms.
+Use 4K videos. The separate frames archive is 1280 × 720.
+
+The official sample ZIP has SHA-256
+`9937ff33c1c95e6f0dc3643e48a4cec8e48e6d7004daca1d75d89b3a724581f6`.
+With the legacy extra installed, run the following command from the checkout.
+
+```bash
+python tools/audit_okutama.py /path/to/1.1.1.mov /path/to/1.1.1.txt --ignore-editlist
+```
+
+- The MOV has 2,272 indexed frames at 3840 × 2160. The default local FFmpeg
+  and OpenCV decoders returned only 2,250 images. With the edit list ignored
+  all 2,272 decoded. We visually checked alignment on zero-based frames 0,
+  600, 1200, 1880 and 2260. Check alignment for each video before evaluation.
+- There were 17,548 unique (track, frame) pairs. Excluding 2,014 lost rows
+  leaves 15,534 targets, including 1,004 occluded and 13,927 interpolated.
+  2,636 visible rows list multiple actions. Count each person once.
+  The visible box for track 82 in frame 1880 extends to x=3845. Record a
+  clipping correction to 3840 before COCO conversion.
+- Every sample frame has visible labels. A five-frame spot check cannot
+  establish exhaustive coverage across all 43 videos. Inspect bystanders,
+  occlusion and clipping separately. Use one label variant per video.
+  Group cameras by the last two components of the video name to prevent
+  leakage from simultaneous recordings and preserve official splits.
