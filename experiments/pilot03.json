@@ -1,0 +1,15 @@
+{
+  "seed": 42,
+  "target": 0.73,
+  "sensitivity_targets": [0.70, 0.75, 0.80],
+  "precision_tolerance_pp": 1.0,
+  "min_speedup": 2.0,
+  "max_recall_loss_pp": 2.0,
+  "iou": 0.5,
+  "threshold_step": 0.0025,
+  "repeats": 1,
+  "warmup_frames": 2,
+  "methods": ["grid","fixed","pilot01","pilot02","strict","grid_support","dynamic","uncertain","overlap","extra","compact","peaks","compact_peaks"],
+  "primary": "dynamic",
+  "exploratory": ["uncertain","overlap","extra","compact","peaks","compact_peaks"]
+}

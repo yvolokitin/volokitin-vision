@@ -78,9 +78,10 @@ def assign_splits(frames, csv_path, seed):
         f["split"] = "valid" if f["scene"] in valid else "train"
 
 
-def load_songdo(root, limit):
-    path = root / "coco_annotations.json"
-    payload = path.read_bytes()
+def load_songdo(root, limit, *, payload=None):
+    """Allow a COCO subset to reference JPEGs in the original train directory."""
+    if payload is None:
+        payload = (root / "coco_annotations.json").read_bytes()
     coco = json.loads(payload)
     if not any(c["name"].lower() == "car" and c["id"] == 1 for c in coco["categories"]):
         raise ValueError("Ожидался класс Songdo car с id 1")

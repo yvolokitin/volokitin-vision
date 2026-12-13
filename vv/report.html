@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Volokitin Vision · Songdo 01</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#132435;--grey:#52667a;--hair:#dbe3e9;--teal:#02665d;--aqua:#dbf4eb}
+body{margin:0;color:var(--ink);background:#f3f6f7;font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1630px,96%);margin:0 auto 30px}
+header,.row,.legend,.settings,.caption,.mark{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row,.caption{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #cdd8dd}
+.mark{letter-spacing:1.55px;font-weight:800;font-size:12px}
+.mark svg{width:26px;height:26px}
+.small,small,footer,summary,p,.note{color:var(--grey)}
+.small{font-weight:550;font-size:13px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,2.25vw,35px);letter-spacing:-.8px;line-height:1.2}
+h2{font-size:17px;line-height:1.35;letter-spacing:-.2px}h1+p{margin-top:5px}
+.intro{padding:23px 0 19px;gap:18px}
+select,button{font:inherit;color:inherit;cursor:pointer;background:white;border:1px solid #bfcdd5;border-radius:7px;min-height:34px;padding:5px 9px}
+button:hover,select:hover{border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #008579;outline-offset:2px}button.on{color:white;background:var(--teal);border-color:var(--teal)}
+button[disabled]{opacity:.5;cursor:default}
+.settings label{display:flex;align-items:center;gap:6px;color:var(--grey);font-size:13px}
+.settings select{font-weight:600;color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);margin:0 0 17px;border-radius:12px;background:#10293a;color:white;overflow:hidden}
+.stats>div{padding:17px 22px;position:relative}.stats>div+div:before{content:"";position:absolute;background:#345062;left:0;top:17%;height:66%;width:1px}
+.stats small{display:block;color:#becfd8}.stats strong{font-size:clamp(23px,2vw,32px);font-weight:650;letter-spacing:-.7px;line-height:1.5}.stats span{display:block;color:#92e5cc;font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(416px,34%) minmax(0,1fr);gap:16px;align-items:start}
+section{background:white;border:1px solid var(--hair);border-radius:12px;overflow:hidden}
+.panel{padding:16px 17px}
+.panel p{font-size:13px;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;border-top:1px solid #e8edf1;padding:10px 7px;white-space:nowrap}
+th{font-size:11.5px;font-weight:600;color:var(--grey);background:#f7f9fa}
+td:first-child,th:first-child{text-align:left;padding-left:17px}td:last-child,th:last-child{padding-right:17px}
+td button{min-height:23px;font-weight:600;border:0;padding:0;background:transparent;text-align:left}
+tbody tr{cursor:pointer}tbody tr:hover{background:#edf5f5}tr.selected{background:var(--aqua)!important;color:#045950;box-shadow:inset 4px 0 0 #008371;font-weight:650}
+.note{padding:13px 17px;font-size:12.5px;border-top:1px solid var(--hair)}
+.caption{padding:14px 15px}
+.caption .settings{gap:6px}.caption select{max-width:122px}
+#view{position:relative;overflow:auto;background:#132331}
+#view svg{width:100%;display:block;aspect-ratio:16/9}
+#view.zoom svg{width:200%}
+.legend{padding:14px 16px;gap:10px 18px;font-size:13px}
+.legend label{display:flex;align-items:center;gap:6px;cursor:pointer}.legend input{margin:0;accent-color:var(--teal);width:15px;height:15px}
+#showTP{accent-color:#008258}#showFP{accent-color:#d5364a}#showFN{accent-color:#be7800}
+.legend b{margin-left:1px}#windows{margin-left:auto}
+details{border:1px solid var(--hair);border-radius:12px;background:white;padding:13px 17px;margin-top:16px}
+summary{cursor:pointer;font-weight:650;color:var(--ink)}
+details p{max-width:1100px;margin-top:9px;font-size:13px}footer{font-size:12px;margin:17px 0}
+a{color:var(--teal)}
+@media(max-width:1110px){.layout{grid-template-columns:1fr}.side{order:2}.panel{padding:12px 15px}th,td{font-size:14px}.stats>div{padding:13px 16px}}
+@media(max-width:675px){main{width:94%}header{gap:7px;padding:13px 0}.intro{padding:16px 0}.stats{grid-template-columns:1fr 1fr}.stats>div{padding:11px 12px}.stats small,.stats span{font-size:11.5px}.stats>div:nth-child(3):before{display:none}.side{overflow:auto}th,td{font-size:12px;padding:8px 4px}th{font-size:11px}th:first-child,td:first-child{padding-left:9px}th:last-child,td:last-child{padding-right:9px}.legend{gap:9px 13px}.caption{gap:8px}.settings{gap:8px}.caption select{font-size:14px}#windows{margin-left:0}.stats strong{font-size:23px}.settings label{font-size:12px}#subset{max-width:180px}}
+</style></head>
+<body><main>
+<header><div class="mark"><svg aria-hidden="true" viewBox="0 0 26 26"><rect width="26" height="26" rx="6" fill="#00685f"/><path d="M5 8l5 11 4-9 4 9 4-11" fill="none" stroke="#dcfff3" stroke-width="2.3" stroke-linejoin="round"/></svg>VOLOKITIN VISION</div><div class="small" id="device"></div></header>
+<div class="row intro"><div><h1>Автомобили на кадрах 4К</h1><p id="subtitle"></p></div>
+<div class="settings">
+<label>Выборка <select id="subset"><option value="valid">Пилот · 8 кадров</option><option value="buffer">Проверка · 18 кадров</option><option value="all" selected>Вместе · 26 кадров</option></select></label>
+<label>Порог <select id="threshold"><option value="0.25">0,25</option><option value="0.30">0,30</option><option value="0.35">0,35</option><option value="0.40">0,40</option><option value="0.45">0,45</option><option value="0.50">0,50</option><option value="0.60">0,60</option><option value="0.70">0,70</option><option value="0.80">0,80</option></select></label>
+</div></div>
+<div class="stats" aria-live="polite">
+<div><small>Найдено машин</small><strong id="hit"></strong><span id="miss"></span></div>
+<div><small>Полнота · Recall</small><strong id="recall"></strong><span id="dr"></span></div>
+<div><small>Точность · Precision</small><strong id="precision"></strong><span id="fp"></span></div>
+<div><small>Среднее время на кадр</small><strong id="time"></strong><span id="speed"></span></div>
+</div>
+<div class="layout"><section class="side">
+<div class="panel"><h2>Сравнение режимов</h2><p id="guide">Выбери строку, чтобы увидеть рамки. Все режимы доступны в выборке «Пилот».</p></div>
+<table><thead><tr><th>Режим</th><th>Вызовы</th><th>Точн.</th><th>Полнота</th><th>Сек.</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="note" id="note">Звёздочка означает фильтрацию дублей на стыках. Селектор использует тот же фильтр и выбирает окна 1024 × 1024. Время селектора входит в замер.</div>
+</section>
+<section>
+<div class="caption"><div><h2 id="mode"></h2><div class="small" id="frameText"></div></div><div class="settings"><button id="prev" aria-label="Предыдущий кадр">←</button><select id="frame" aria-label="Номер кадра"></select><button id="next" aria-label="Следующий кадр">→</button><button id="zoom" aria-pressed="false">2×</button></div></div>
+<div id="view"><svg viewBox="0 0 3840 2160" role="img" aria-label="Аэроснимок с результатами детекции"><image id="photo" width="3840" height="2160"/><g id="overlay"></g></svg></div>
+<div class="legend"><label><input id="showTP" type="checkbox" checked>Верно <b id="numTP"></b></label><label><input id="showFP" type="checkbox" checked>Лишние <b id="numFP"></b></label><label><input id="showFN" type="checkbox" checked>Пропуски <b id="numFN"></b></label><label id="windows"><input id="showGrid" type="checkbox">Границы окон</label></div>
+</section></div>
+<details open><summary>Как читать результаты</summary>
+<p>Считаем только класс car. Предсказания упорядочены по уверенности. Каждую машину можно засчитать один раз при IoU ≥ 0,5. Зелёная рамка показывает верную детекцию, красная — лишнюю, жёлтый пунктир — пропущенную машину из разметки. Номера на окнах показывают порядок обработки.</p>
+<p id="timing">Сравнение в верхней строке рассчитано относительно сетки 1024* из 15 окон на тех же кадрах. Среднее время измерено после прогрева при пороге 0,25, без чтения JPEG и записи результатов. Смена порога пересчитывает качество по сохранённым предсказаниям. Время остаётся исходным. Нагрузка на CPU во время отдельных прогонов могла различаться.</p>
+<p id="split">Из 40 исходных кадров 14 использованы для обучения селектора, 8 для сравнения режимов, 18 для дополнительной проверки. В обучение селектора не попали кадры в пределах 250 номеров от основной выборки. Номера не гарантируют разные места съёмки. Обе проверки используют часть train Songdo v2 и не заменяют независимый тест. Детектор RF-DETR Small использует исходные веса COCO, вход 512 × 512.</p>
+</details>
+<footer>Снимки и разметка © Robert Fonod, Haechan Cho, Hwasoo Yeo, Nikolas Geroliminis (2026) · <a href="https://doi.org/10.5281/zenodo.21728430">Songdo Vision v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Для отчёта снимки уменьшены, поверх них показаны предсказания, пропуски и сетка.</footer>
+</main>
+<script>
+"use strict";
+const d=/*DATA*/;
+const $=id=>document.getElementById(id);
+const adaptive=Boolean(d.subset), base=adaptive?"grid":"clean";
+let active=adaptive?"dynamic":"select_8",part="valid",index=0;
+const fmt=(n,digits=1)=>n.toFixed(digits).replace(".",",");
+const pct=n=>Number.isFinite(n)?fmt(n*100,adaptive?2:1)+"%":"—";
+function label(m){
+ if(adaptive)return m.key==="grid"?"Сетка 1024":"Адаптивно";
+ if(m.key==="whole")return "Весь кадр";
+ if(m.key==="clean")return "Сетка 1024*";
+ if(m.key==="fixed")return "Сетка 1280*";
+ return m.key.startsWith("grid")?"Сетка "+m.tile:"Отбор "+m.calls+" из 15";
+}
+if(adaptive){
+ document.title="Volokitin Vision · Динамические окна";
+ const decimal=n=>String(n).replace(".",",");
+ const subset={pilot:"Пилот",holdout:"Проверка",replication:"Повтор"}[d.subset], threshold=decimal(d.threshold);
+ $("subset").replaceChildren(new Option(subset+" · кадров "+d.all.length,"all"));
+ $("subset").disabled=true;
+ const higher=Array.from($("threshold").options).filter(o=>Number(o.value)>d.threshold);
+ const choices=[new Option(threshold,d.threshold),...higher];
+ if(d.support)choices.unshift(new Option("Рабочий","working"));
+ $("threshold").replaceChildren(...choices);
+ $("threshold").selectedIndex=0;
+ $("guide").textContent="Выбери строку для просмотра рамок. В таблице приведено среднее число вызовов RF-DETR на кадр.";
+ $("note").textContent="Адаптивный режим выбирает число и расположение окон по содержимому снимка. Время селектора входит в замер.";
+ if(d.support){
+  $("note").textContent+=" При пороге «Рабочий» оба режима принимают рамки с уверенностью RF-DETR выше "+threshold+
+   ". "+(d.support_grid?"Оба режима также принимают":"Адаптивный режим также принимает")+" рамки с уверенностью выше "+decimal(d.support.floor)+" и до "+threshold+
+   " включительно, если максимум на карте селектора в области 3 × 3 вокруг центра рамки достигает "+decimal(d.support.min_heat)+
+   ". Числовой порог оставляет в обоих режимах только рамки с исходной уверенностью строго выше выбранного значения.";
+ }
+ if(d.revisit)$("note").textContent+=" В экспериментальном режиме возможен повторный проход. Его дополнительные окна отмечены оранжевым.";
+ const timing=d.support?"в режиме «Рабочий»":"при пороге "+threshold;
+ $("timing").textContent="Ускорение равно отношению среднего времени полной сетки из 15 окон ко времени выбранного режима на тех же кадрах. Замер после прогрева "+timing+" исключает чтение JPEG и запись результатов. Смена порога пересчитывает только качество.";
+ $("split").textContent="Кадры взяты из train Songdo Vision v2. На разных кадрах могут повторяться одни и те же места и машины. Детектор RF-DETR Small использует исходные веса COCO.";
+ $("showGrid").checked=true;
+}
+function score(frame,key){
+ const f=d.frames[frame],threshold=$("threshold").value;
+ const all=threshold==="working"?f[key].detections:f[key].detections.filter(p=>p[4]>Number(threshold));
+ const hits=new Set(all.filter(p=>p[5]>=0).map(p=>p[5]));
+ return {all,hits,tp:hits.size,fp:all.length-hits.size,n:f.gt.length};
+}
+function summary(m){
+ let t=0,b=0,n=0;
+ for(const i of d[part]){const r=score(i,m.key);t+=r.tp;b+=r.fp;n+=r.n}
+ return {...m,t,b,n,p:t/(t+b),r:t/n};
+}
+function draw(){
+ const id=d[part][index], f=d.frames[id], r=score(id,active), m=d.modes[part].find(m=>m.key===active);
+ const current=f[active], tile=current.tile??m.tile, extra=current.extra??[];
+ $("frame").selectedIndex=index;
+ if(adaptive){
+  const svg=$("photo").ownerSVGElement;
+  svg.setAttribute("viewBox","0 0 "+f.width+" "+f.height);
+  svg.style.aspectRatio=f.width+" / "+f.height;
+  $("photo").setAttribute("width",f.width);
+  $("photo").setAttribute("height",f.height);
+ }
+ $("photo").setAttribute("href","data:image/jpeg;base64,"+f.image);
+ $("mode").textContent=label(m);
+ $("frameText").textContent="Кадр "+(index+1)+" из "+d[part].length+" · в разметке "+r.n;
+ if(adaptive)$("frameText").textContent+=" · окон "+current.origins.length+" ("+tile+" × "+tile+")"+(extra.length?" + ещё "+extra.length:"")+" · вызовов "+current.calls;
+ $("numTP").textContent=r.tp;$("numFP").textContent=r.fp;$("numFN").textContent=r.n-r.tp;
+ $("showGrid").disabled=tile===0;
+ const marks=[];
+ if($("showGrid").checked && tile)current.origins.concat(extra).forEach(([x,y,side=tile],j)=>{
+   const color=j>=current.origins.length?"#ff982b":"white";
+   marks.push('<rect x="'+(x+3)+'" y="'+(y+3)+'" width="'+(side-6)+'" height="'+(side-6)+'" fill="#1395ff" fill-opacity=".08" stroke="'+color+'" stroke-width="5"/><rect x="'+(x+8)+'" y="'+(y+8)+'" width="84" height="63" rx="9" fill="#0c253d"/><text x="'+(x+50)+'" y="'+(y+55)+'" text-anchor="middle" fill="#fff" font-size="46">'+(j+1)+'</text>');
+ });
+ function rect(x,y,w,h,col,dashed,tip){
+  const pos=' x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="none" vector-effect="non-scaling-stroke" ';
+  marks.push('<rect '+pos+'stroke="#081e2f" stroke-opacity=".8" stroke-width="3"/><rect '+pos+'stroke="'+col+'" stroke-width="1.8" '+(dashed?'stroke-dasharray="4 2"':'')+'><title>'+tip+'</title></rect>');
+ }
+ for(const [x,y,a,b,s,hit] of r.all)if($(hit>=0?"showTP":"showFP").checked)rect(x,y,a-x,b-y,hit>=0?"#55ffb0":"#ff445d",false,fmt(s,3));
+ if($("showFN").checked)f.gt.forEach((g,j)=>{if(!r.hits.has(j))rect(...g,"#ffdf42",true,"Пропуск")});
+ $("overlay").innerHTML=marks.join("");
+}
+function render(){
+ const modes=d.modes[part].map(summary), v=modes.find(m=>m.key===active), ref=modes.find(m=>m.key===base);
+ $("subtitle").textContent="Songdo Vision v2 · "+v.n+" машин в разметке · вход 512 × 512";
+ $("device").textContent="RF-DETR Small   /   COCO   /   "+d.device.toUpperCase()+"   /   "+(adaptive?"Динамические окна":"Пилот 01");
+ $("hit").textContent=v.t+" из "+v.n;$("miss").textContent="Пропущено "+(v.n-v.t);
+ $("precision").textContent=pct(v.p);$("recall").textContent=pct(v.r);
+ $("fp").textContent="Лишних рамок "+v.b;
+ const delta=(v.r-ref.r)*100;
+ const change=(delta>0?"+":"")+fmt(delta,adaptive?2:1)+" п. п. к сетке 1024"+(adaptive?"":"*");
+ $("dr").textContent=active===base?"Базовая сетка":Number.isFinite(delta)?change:"—";
+ $("time").textContent=fmt(v.seconds,adaptive?3:2)+" с";
+ const saved=100*(1-v.seconds/ref.seconds);
+ const speed=adaptive?"Ускорение "+fmt(ref.seconds/v.seconds,2)+"× к сетке 1024":
+                      "Время "+(saved>0?"−":"+")+fmt(Math.abs(saved))+"% к сетке 1024*";
+ $("speed").textContent=active===base?"15 окон":speed;
+ $("rows").replaceChildren();
+ for(const m of modes){
+  const tr=document.createElement("tr");tr.className=m.key===active?"selected":"";
+  const values=[label(m),adaptive?fmt(m.calls,2):m.calls,pct(m.p),pct(m.r),fmt(m.seconds,adaptive?3:2)];
+  values.forEach((val,j)=>{const td=document.createElement("td");
+   if(j===0){const bt=document.createElement("button");bt.textContent=val;bt.setAttribute("aria-pressed",m.key===active);td.append(bt)}else td.textContent=val;tr.append(td)});
+  tr.onclick=()=>{active=m.key;render()};$("rows").append(tr);
+ }
+ draw();
+}
+function reset(){
+ part=$("subset").value;
+ if(!d.modes[part].some(m=>m.key===active))active="select_8";
+ $("frame").replaceChildren(...d[part].map(i=>new Option(String(i).padStart(5,"0")+".jpg",i)));
+ index=adaptive?0:Math.max(0,d[part].indexOf(2043));render();
+}
+$("subset").onchange=reset;$("threshold").onchange=render;
+$("frame").onchange=()=>{index=$("frame").selectedIndex;draw()};
+$("prev").onclick=()=>{index=(index-1+d[part].length)%d[part].length;draw()};
+$("next").onclick=()=>{index=(index+1)%d[part].length;draw()};
+$("zoom").onclick=()=>{const z=$("view").classList.toggle("zoom");$("zoom").classList.toggle("on",z);$("zoom").setAttribute("aria-pressed",z);$("zoom").textContent=z?"1×":"2×"};
+for (const name of ["showTP","showFP","showFN","showGrid"])$(name).onchange=draw;
+reset();
+</script></body></html>

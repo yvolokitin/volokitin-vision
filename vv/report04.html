@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Volokitin Vision · Pilot 04 · Songdo</title>
+<style>
+:root{
+ --paper:#fff;--bg:#f4f6f7;--ink:#172e3b;--muted:#506774;--line:#dce5e8;--navy:#113747;
+ --teal:#006a61;--mint:#dff5ee;--gain:#00644e;--loss:#a53320;--purple:#6644a2;
+ background:var(--bg);color:var(--ink);font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,figure{margin:0}
+main{width:min(1472px,95vw);margin:auto}
+header,nav,.line,.row,.brand,.pick,.filters,.switch,.tools,.selects,.legend,label,.stats{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #c9d6db}
+.brand{font-size:12px;letter-spacing:1.55px;font-weight:800;gap:9px}
+.brand small{color:var(--teal);font-size:12px}
+a{color:var(--teal);text-underline-offset:3px}
+nav{gap:22px}
+nav a{text-decoration:none;font-weight:600;font-size:13px}
+nav a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.1;letter-spacing:-.04em}
+h2{font-size:20px;letter-spacing:-.02em;line-height:1.25}
+h3{font-size:16px}
+.intro{padding:25px 0 19px}
+.intro p{max-width:950px;color:var(--muted);margin-top:8px}
+small,.hint,details p,footer,.legend,label{font-size:13px;color:var(--muted)}
+.hint,details p{margin-top:8px}
+.note{border-radius:8px;background:#fff2da;color:#754216;padding:12px 16px;margin-bottom:14px}
+.scores,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.scores article{background:var(--navy);color:white;padding:19px 22px;border-radius:12px}
+.scores h3{font-size:15px;letter-spacing:.01em}
+.scores span{display:inline-block;background:#274f60;padding:4px 11px;border-radius:18px;font-size:12px;font-weight:600}
+.scores span.ok{background:#a9efdb;color:#073f35}
+.scores span.no{background:#ffe5cb;color:#773a17}
+.scores .stats{justify-content:space-between;margin:15px 0 11px}
+.scores strong{display:block;font-size:clamp(22px,2.1vw,32px);line-height:1.15;letter-spacing:-.025em;font-weight:620}
+.scores small,.scores p{color:#d1e4ec}
+.scores p{border-top:1px solid #375967;padding-top:10px;font-size:13px}
+.scores a{color:#a7f3df}
+button,select{font:inherit;color:var(--ink);border:1px solid #b7c8ce;background:white;border-radius:7px;min-height:34px;padding:5px 10px;cursor:pointer;max-width:100%}
+select{font-weight:550;font-size:14px}
+button:hover,select:hover{border-color:var(--teal)}
+button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}
+button:disabled,select:disabled{opacity:.55;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #008574;outline-offset:3px}
+.switch{gap:0;flex-wrap:nowrap}
+.switch button{border-radius:0;font-weight:600;padding:5px 15px}
+.switch button:first-child{border-radius:7px 0 0 7px}
+.switch button:last-child{border-radius:0 7px 7px 0}
+.panel{margin-top:18px;scroll-margin-top:12px;background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pad{padding:17px 19px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;text-align:right}
+tr{background:white}
+th,td{border-top:1px solid #e4eaed;padding:8px}
+thead tr{background:#f4f7f8;color:var(--muted)}
+th{font-size:12px;font-weight:600}
+th:first-child,td:first-child{background:inherit;position:sticky;left:0;padding-left:19px;text-align:left}
+th:last-child,td:last-child{padding-right:19px}
+tbody tr:hover{background:#f2f9f8}
+tr.featured{background:#e5f6f0;color:#004e41;font-weight:600}
+tr.control{color:var(--muted)}
+tr.divide td{border-top:2px solid #b6c8cf}
+td button{min-height:20px;padding:0;background:transparent;border:none;font-weight:600;color:var(--teal);text-align:left}
+td button:hover{text-decoration:underline}
+.gain{color:var(--gain)}
+.loss{color:var(--loss)}
+.ref{color:var(--purple)}
+.goal{font-weight:650}
+#pairing{background:#f4f8f9;border-block:1px solid var(--line)}
+#pairing .row{gap:16px}
+#pairing label{gap:8px}
+label{gap:6px;max-width:100%}
+.selects{gap:14px}
+.filters{gap:14px;margin-top:12px}
+.tools,.legend{gap:10px 16px}
+input{margin:0;accent-color:var(--teal);cursor:pointer}
+input[type=checkbox]{width:15px;height:15px}
+#tp{accent-color:#008260}#fp{accent-color:#d92d55}#fn{accent-color:#c37403}#mark{accent-color:var(--purple)}
+#coverage{font-size:13px;margin-top:11px}
+#empty{padding:25px 19px}
+.pick{flex-wrap:nowrap;gap:5px}
+.pick button{font-size:17px;width:36px;padding:2px}
+figure{background:#0d2430;color:white;overflow:hidden}
+figcaption{padding:12px 16px;background:#153847}
+figcaption p{color:#c6dce5;font-size:13px;margin-top:4px}
+figcaption strong{font-size:16px}
+.pair{gap:0 2px;background:#cedce1}
+@media(min-width:791px){
+ @supports(grid-template-rows:subgrid){figure{display:grid;grid-row:span 2;grid-template-rows:subgrid}}
+}
+.scene{display:block;margin:auto;width:100%;height:auto;touch-action:pan-y;user-select:none;overflow:hidden}
+.scene text{paint-order:stroke;stroke-width:6px;stroke:#0b1c2a;fill:white;font-weight:700;font-size:38px;pointer-events:none}
+.scene rect[data-gt]{cursor:pointer}
+#zoom{width:130px}
+#scale{display:inline-block;min-width:40px}
+#tags,#reasons{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#tags button{min-height:28px;padding:3px 8px;font-size:13px;font-weight:650}
+#tags button:not([aria-pressed=true]).gain{background:#e3f7ef;border-color:#a6dac7}
+#tags button:not([aria-pressed=true]).loss{background:#ffece7;border-color:#f6c2b2}
+#tags button:not([aria-pressed=true]).ref{background:#f3eefc;border-color:#cec1e6}
+#inspect{margin-top:9px;font-size:13px}
+#reasons button{font-size:13px;color:var(--purple)}
+details{padding:15px 19px}
+summary{font-weight:650;cursor:pointer}
+footer{padding:18px 1px 24px;font-size:12px}
+@media(max-width:980px){
+ .scores article{padding:16px}.scores .stats{gap:8px}.scores p,.scores small{font-size:12px}
+ .scores h3{font-size:14px}nav{gap:12px}.pad{padding:14px}
+}
+@media(max-width:790px){
+ .pair,.scores{grid-template-columns:1fr}
+ .pair{gap:2px}
+ header{gap:10px;padding:13px 0}
+ .intro{padding:18px 0}.intro p{font-size:13px}
+ h2{font-size:18px}
+ .scores{gap:8px}.scores article{padding:13px 14px}
+ .scores .stats{margin:10px 0}
+ .scores span{font-size:11px;padding:4px 7px}
+ .legend,.filters,.selects{gap:8px 12px}
+ .filters label,.selects label{width:100%;justify-content:space-between;flex-wrap:nowrap}
+ .filters select,.selects select{min-width:0;flex:0 1 77%;font-size:13px}
+ th,td{font-size:12px;padding:7px}
+ th:first-child,td:first-child{padding-left:12px}
+ .panel{margin-top:13px}.hint,details p{font-size:12px}
+ .tools{gap:7px;font-size:13px}
+ button{font-size:13px}#zoom{width:104px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#00685f"/><path d="M5 8l5 12 4-9 4 9 5-12" fill="none" stroke="#dcfff3" stroke-width="2.5" stroke-linejoin="round"/></svg>VOLOKITIN VISION <small>/ PILOT 04</small></div>
+ <nav><a href="#metrics">Метрики</a><a href="#examples">Пары</a><a href="#groups">Группы</a><a href="#batch">Пакеты</a><a href="#speed">Pilot 01</a></nav>
+</header>
+<div class="intro">
+ <h1>Пакетная обработка и шесть окон</h1>
+ <p id="meta"></p>
+ <p>При слабом сигнале карты v2 Pilot 04 меняет шесть окон по 1536 пикселей с шагом 1152 на шесть по 1408 с шагом 1216. Меняются масштаб, перекрытия и границы. Остальные кадры проходят по схеме Pilot 02.</p>
+</div>
+<p class="note" id="partial" hidden></p>
+<div class="scores" id="scores"></div>
+<p class="hint">Для успеха нужны все три условия относительно строгой полной сетки при одинаковом B. Ускорение ≥ 2×, |Δ Precision| ≤ 1 п.п., Δ Recall ≥ −2 п.п. Условия проверяются до округления. B ограничивает число окон одного кадра за один вызов детектора.</p>
+
+<section class="panel" id="metrics">
+ <div class="pad">
+  <div class="line"><h2>Скорость и качество на одних кадрах</h2>
+   <div class="switch" id="batchPick" role="group" aria-label="Максимальный пакет">
+    <button id="b1">B = 1</button><button id="b8">B = 8</button>
+   </div>
+  </div>
+  <p class="hint">Ускорение и изменения качества даны к полной сетке при том же B. Окна и вызовы усреднены по кадрам. Выберите название метода, чтобы открыть пару с сеткой.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Метод</th><th>Ускорение</th><th>Precision</th><th>Δ P, п.п.</th><th>Recall</th><th>Δ R, п.п.</th><th>Все условия</th><th>TP</th><th>FP</th><th>FN</th><th>Среднее, мс</th><th>Медиана, мс</th><th>P95, мс</th><th>FPS</th><th>Окна</th><th>Вызовы</th></tr></thead>
+  <tbody id="metricsRows"></tbody>
+ </table></div>
+ <div class="pad"><p id="filterNote"></p>
+  <p class="hint">Строгий порог T = 0,25. В Pilot 02, Pilot 04 и строках «+ карта» слабые рамки выше 0,15 проходят при локальном максимуме v2 ≥ 0,05 в области 3 × 3. Время таких режимов включает карту.</p>
+ </div>
+</section>
+<section class="panel" id="examples">
+ <div class="pad">
+  <div class="line">
+   <h2>Один кадр, два режима</h2>
+   <div class="tools" id="presets"></div>
+  </div>
+  <p class="hint">Изменения считаются справа относительно левого режима. Рамки и качество взяты из первого повтора, время усреднено по трём.</p>
+ </div>
+ <div class="pad" id="pairing">
+  <div class="selects">
+   <label>Слева <select id="left"></select></label>
+   <label>Справа <select id="right"></select></label>
+  </div>
+  <div class="filters">
+   <label>Группа <select id="group"></select></label>
+   <label>Ветка <select id="branch"><option value="">Обе</option><option value="weak">Запасная сетка</option><option value="strong">Без замены</option></select></label>
+   <label>Событие <select id="event"></select></label>
+   <button id="reset">Сбросить фильтры</button>
+  </div>
+  <p id="coverage" aria-live="polite"></p>
+ </div>
+ <p id="empty" hidden>Под эти условия не подходит ни один кадр. Измените фильтры или режимы.</p>
+ <div id="viewer">
+  <div class="pad">
+   <div class="line">
+    <div class="pick">
+     <button id="prev" aria-label="Предыдущий кадр">←</button><select id="frame" aria-label="Кадр"></select><button id="next" aria-label="Следующий кадр">→</button>
+    </div>
+    <div class="tools">
+     <label>Масштаб <input id="zoom" type="range" min="1" max="8" value="1" step=".25"><b id="scale"></b></label>
+     <button id="fit">Весь кадр</button>
+    </div>
+   </div>
+   <p class="hint" id="about"></p>
+   <div class="legend" style="margin-top:11px">
+    <label><input id="tp" type="checkbox" checked>Верно</label>
+    <label><input id="fp" type="checkbox" checked>Лишние</label>
+    <label><input id="fn" type="checkbox" checked>Пропуски</label>
+    <label><input id="mark" type="checkbox" checked><span class="ref" id="historical"></span></label>
+    <label><input id="windows" type="checkbox">Окна</label>
+    <label><input id="gt" type="checkbox">Вся разметка</label>
+    <label><input id="diff" type="checkbox">Только изменившиеся GT</label>
+   </div>
+  </div>
+  <div class="pair">
+   <figure><figcaption id="caption0"></figcaption><svg class="scene" id="scene0" role="img" aria-label="Левый режим"><image preserveAspectRatio="none"/><g/></svg></figure>
+   <figure><figcaption id="caption1"></figcaption><svg class="scene" id="scene1" role="img" aria-label="Правый режим"><image preserveAspectRatio="none"/><g/></svg></figure>
+  </div>
+  <div class="pad">
+   <h3 id="delta"></h3>
+   <div id="tags"></div>
+   <p id="inspect" aria-live="polite"></p>
+   <p class="hint">Выберите рамку или номер GT для увеличения. Перетаскивание двигает обе стороны. Зелёная рамка показывает совпадение, красная — FP, жёлтый пунктир — пропуск. Сиреневый ромб отмечает исходный пропуск frozen25, голубой контур — разметку. Индексы GT начинаются с нуля в каждом кадре.</p>
+  </div>
+ </div>
+</section>
+<section class="panel" id="groups">
+ <div class="pad">
+  <h2 id="groupTitle"></h2>
+  <p class="hint">Сводка выбранной пары по всей выборке до фильтрации кадров. Нажмите на группу или ветку для просмотра. В колонке «Из исходных» указано, сколько прежних пропусков Pilot 02 нашёл правый режим.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Срез</th><th>Кадры</th><th>Авто</th><th>Только справа</th><th>Только слева</th><th>Δ TP</th><th>Δ FP</th><th>Δ P, п.п.</th><th>Δ R, п.п.</th><th>Δ мс</th><th>Из исходных</th></tr></thead>
+  <tbody id="groupRows"></tbody>
+ </table></div>
+ <div class="pad">
+  <h3 id="markTitle"></h3>
+  <p class="hint">В frozen25 полная сетка нашла эти автомобили в запасной ветке, а Pilot 02 пропустил. Для каждого этапа показаны находки правого режима и исходное число пропусков. Название этапа отражает ход обработки. Эти данные сами по себе не устанавливают причину различий.</p>
+  <div id="reasons"></div>
+ </div>
+</section>
+<section class="panel" id="batch">
+ <div class="pad">
+  <h2>Что изменилось от B = 1 к B = 8</h2>
+  <p class="hint">Выберите метод для просмотра обеих версий. Последний столбец учитывает любые изменения координат или уверенности ложных рамок до округления, включая изменения их числа и исключая простую перестановку.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Метод</th><th>Мс при B = 1</th><th>Мс при B = 8</th><th>Только B = 8</th><th>Только B = 1</th><th>Δ TP</th><th>Δ FP</th><th>Кадры с Δ FP ≠ 0</th><th>Кадры с разными FP</th></tr></thead>
+  <tbody id="batchRows"></tbody>
+ </table></div>
+</section>
+<section class="panel" id="speed">
+ <div class="pad"><h2 id="speedTitle"></h2>
+  <p class="hint">В каждой строке один и тот же предел B. Пакеты не смешивают кадры. Последний пакет может быть короче. Ускорение — отношение средних времён полной сетки и Pilot 02.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>B</th><th>Ускорение</th><th>Сетка, мс</th><th>P95, мс</th><th>FPS</th><th>Окна</th><th>Вызовы</th><th>Pilot 02, мс</th><th>P95, мс</th><th>FPS</th><th>Окна</th><th>Вызовы</th></tr></thead>
+  <tbody id="speedRows"></tbody>
+ </table></div>
+</section>
+<details class="panel" open>
+ <summary>Как читать измерения</summary>
+ <p>Сопоставление класса car при IoU ≥ 0,5 идёт по убыванию уверенности. Каждую рамку разметки можно засчитать один раз. TP — совпавшие детекции, FP — лишние, FN — пропуски. Precision и Recall считаются по общим суммам. Автомобиль на двух кадрах учитывается дважды.</p>
+ <p>После прогрева измеряется путь от готового RGB до итоговых рамок. Время включает выбор окон, нарезку, препроцессинг, детектор и постобработку. Среднее, медиана и P95 рассчитаны по средним временам отдельных кадров. FPS равно 1000, делённым на среднее время в миллисекундах.</p>
+ <p>Запасная ветка определяется по исходному Pilot 02, когда сумма карты v2 меньше 12. Разбиение на ветки и группы используется при анализе. Все эти кадры уже изучались ранее. Для оценки переноса на новые сцены нужна другая выборка.</p>
+</details>
+<footer>Снимки и разметка © Robert Fonod, Haechan Cho, Hwasoo Yeo, Nikolas Geroliminis (2026) · <a href="https://doi.org/10.5281/zenodo.21728430">Songdo Vision v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Снимки уменьшены для просмотра с наложением окон, разметки и детекций.</footer>
+</main>
+<script>
+"use strict";
+const d=/*DATA*/;
+const $=id=>document.getElementById(id);
+const put=(id,t)=>{$(id).textContent=t};
+const el=(tag,text="",className="")=>Object.assign(document.createElement(tag),{textContent:text,className});
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n).replace(".",","):"—";
+const pct=x=>Number.isFinite(x)?fmt(x*100)+"%":"—";
+const ratio=x=>Number.isFinite(x)?fmt(x)+"×":"—";
+const signed=(x,n=0)=>Number.isFinite(x)?(x>0?"+":"")+fmt(x,n):"—";
+const total=(rows,fn)=>rows.reduce((s,r)=>s+fn(r),0);
+const names={
+ grid:"Сетка 15 × 1024",fixed:"Сетка 8 × 1280",six:"Сетка 6 × 1408",
+ pilot02:"Pilot 02",pilot04:"Pilot 04",grid_support:"15 окон + карта",six_support:"6 окон + карта",
+ pilot02_strict:"Pilot 02 · строгий",pilot04_strict:"Pilot 04 · строгий"
+};
+const causes={threshold:"Порог",support:"Фильтр по карте",nms:"Подавление дублей",seam:"Стык окон",
+ one_to_one:"Сопоставление",detector:"Детектор",unresolved:"Повтор не совпал",filter:"Фильтр",outside:"Вне окон",cut:"Обрезан окном"};
+const modes=d.summary.evaluation, short=d.summary.pilot01;
+const key=(m,b)=>m+":"+b, label=k=>names[k.split(":")[0]]+" · B = "+k.split(":")[1];
+const ordered=Object.keys(modes).sort((a,b)=>modes[a].batch-modes[b].batch ||
+  Object.keys(names).indexOf(modes[a].method)-Object.keys(names).indexOf(modes[b].method));
+const groups=[...new Set(d.frames.map(f=>f.group))].sort();
+const nMarks=total(d.frames,f=>Object.keys(f.marks).length);
+const nWeak=d.frames.filter(f=>f.weak).length;
+const markTypes=[...new Set(d.frames.flatMap(f=>Object.values(f.marks)))].sort();
+let batch=modes["pilot04:1"]||!modes["pilot04:8"]?1:8;
+let rows=[],subset=[],index=0,selected=null,zoom=1,cx=.5,cy=.5;
+function action(title,fn){
+ const b=el("button",title);
+ b.onclick=fn;
+ return b;
+}
+function row(id,entries,style=""){
+ const tr=el("tr","",style);
+ for(const entry of entries){
+  const td=el("td");
+  td.append(entry);
+  tr.append(td);
+ }
+ $(id).append(tr);
+}
+function goal(s){
+ return s.goal===null?"—":s.goal?"Да":"Нет";
+}
+function headline(b){
+ const s=modes[key("pilot04",b)], base=modes[key("pilot02",b)];
+ const card=el("article"), top=el("div","","line"), stats=el("div","","stats");
+ top.append(el("h3","Pilot 04 к полной сетке · B = "+b));
+ card.append(top);
+ if(s&&s.speedup!==null){
+  top.append(el("span",s.goal?"Все условия выполнены":"Условия не выполнены",s.goal?"ok":"no"));
+  for(const [name,value] of [["Ускорение",ratio(s.speedup)],["Δ Precision, п.п.",signed(s.delta_precision_pp,2)],
+        ["Δ Recall, п.п.",signed(s.delta_recall_pp,2)]]){
+   const tile=el("div");
+   tile.append(el("strong",value),el("small",name));
+   stats.append(tile);
+  }
+  card.append(stats);
+ }else card.append(el("p","Нет полной пары измерений Pilot 04 и сетки."));
+ if(base&&base.speedup!==null)card.append(el("p","Pilot 02 к сетке · "+ratio(base.speedup)+
+  " · Δ P "+signed(base.delta_precision_pp,2)+" п.п. · Δ R "+signed(base.delta_recall_pp,2)+" п.п."));
+ if(s&&base){
+  const a=el("a","Показать пару ↓");
+  a.href="#examples";
+  a.onclick=()=>choosePair(key("pilot02",b),key("pilot04",b),false);
+  const p=el("div","","line");
+  p.append(el("small","Pilot 04 к Pilot 02 · Δ TP "+signed(s.tp-base.tp)+" · Δ FP "+signed(s.fp-base.fp)),a);
+  card.append(p);
+ }
+ $("scores").append(card);
+}
+function metrics(b){
+ batch=b;
+ for(const v of [1,8])$("b"+v).setAttribute("aria-pressed",v===b);
+ $("metricsRows").replaceChildren();
+ let controls=0;
+ for(const m of [...d.main,...d.controls]){
+  const id=key(m,b), s=modes[id];
+  if(!s)continue;
+  const control=d.controls.includes(m);
+  if(control)controls++;
+  const grid=key("grid",b);
+  const pair=m==="grid"?[grid,key("pilot04",b)]:[grid,id];
+  const title=pair.every(k=>modes[k])?action(names[m],()=>choosePair(...pair)):names[m];
+  row("metricsRows",[title,ratio(s.speedup),pct(s.precision),signed(s.delta_precision_pp,2),pct(s.recall),
+    signed(s.delta_recall_pp,2),m==="grid"?"База":el("span",goal(s),"goal "+(s.goal?"gain":"")),
+    s.tp,s.fp,s.fn,fmt(s.mean_ms),fmt(s.median_ms),fmt(s.p95_ms),fmt(s.fps),fmt(s.windows),fmt(s.calls)],
+    control?"control"+(controls===1?" divide":""):m==="pilot04"?"featured":"");
+ }
+ put("filterNote",controls?"Под чертой — контроль фильтра при B = 1.":"Для контроля фильтра предусмотрен B = 1.");
+}
+function compare(f,a,b){
+ const left=f.results[a], right=f.results[b];
+ const hits=r=>new Map(r.det.filter(x=>x[5]>=0).map(x=>[x[5],x]));
+ const l=hits(left),r=hits(right),marks=Object.keys(f.marks).map(Number);
+ const gain=[...r.keys()].filter(i=>!l.has(i)),loss=[...l.keys()].filter(i=>!r.has(i));
+ return {f,left,right,l,r,gain,loss,marks,found:marks.filter(i=>r.has(i)),fp:right.fp-left.fp};
+}
+function sums(list){
+ const gt=total(list,x=>x.f.boxes.length);
+ const perf=k=>{
+  const tp=total(list,x=>x[k].tp),fp=total(list,x=>x[k].fp);
+  return {tp,fp,p:tp/Math.max(1,tp+fp),r:tp/Math.max(1,gt),ms:total(list,x=>x[k].ms)/list.length};
+ };
+ const a=perf("left"),b=perf("right");
+ return {gt,gain:total(list,x=>x.gain.length),loss:total(list,x=>x.loss.length),tp:b.tp-a.tp,fp:b.fp-a.fp,
+   marks:total(list,x=>x.marks.length),found:total(list,x=>x.found.length),
+   dp:100*(b.p-a.p),dr:100*(b.r-a.r),ms:b.ms-a.ms};
+}
+function batches(){
+ for(const m of d.main){
+  const a=key(m,1),b=key(m,8);
+  if(!modes[a]||!modes[b])continue;
+  const list=d.frames.map(f=>compare(f,a,b)),s=sums(list);
+  row("batchRows",[action(names[m],()=>choosePair(a,b)),fmt(modes[a].mean_ms),fmt(modes[b].mean_ms),
+   s.gain,s.loss,signed(s.tp),signed(s.fp),list.filter(r=>r.fp!==0).length,list.filter(r=>r.right.fpChanged).length]);
+ }
+ $("batch").hidden=!$("batchRows").children.length;
+ put("speedTitle","Контроль скорости на кадрах Pilot 01 · "+d.pilotCount);
+ for(const b of [1,2,4,8,15]){
+  const grid=short[key("grid",b)],p=short[key("pilot02",b)];
+  const cells=s=>s?[s.mean_ms,s.p95_ms,s.fps,s.windows,s.calls].map(x=>fmt(x)):Array(5).fill("—");
+  row("speedRows",[b,ratio(p?.speedup),...cells(grid),...cells(p)]);
+ }
+}
+function breakdown(a,b){
+ put("groupTitle",label(a)+" → "+label(b));
+ $("groupRows").replaceChildren();
+ function add(name,list,group="",branch=""){
+  if(!list.length)return;
+  const s=sums(list);
+  row("groupRows",[action(name,()=>jump(group,branch)),list.length,s.gt,s.gain,s.loss,signed(s.tp),
+    signed(s.fp),signed(s.dp,2),signed(s.dr,2),signed(s.ms,2),s.marks?s.found+" / "+s.marks:"—"]);
+ }
+ add("Все кадры",rows);
+ add("Запасная сетка",rows.filter(x=>x.f.weak),"","weak");
+ add("Без замены",rows.filter(x=>!x.f.weak),"","strong");
+ for(const g of groups)add(g,rows.filter(x=>x.f.group===g),g);
+ const s=sums(rows);
+ put("markTitle",label(b)+" · найдено "+s.found+" из "+s.marks+" исходных пропусков");
+ $("reasons").replaceChildren();
+ for(const reason of markTypes){
+  const marked=x=>x.marks.filter(i=>x.f.marks[i]===reason);
+  const found=total(rows,x=>marked(x).filter(i=>x.r.has(i)).length);
+  $("reasons").append(action((causes[reason]||reason)+" · "+found+" / "+total(rows,x=>marked(x).length),
+    ()=>jump("","weak","cause:"+reason)));
+ }
+}
+function choosePair(a,b,move=true){
+ $("left").value=a;
+ $("right").value=b;
+ rows=d.frames.map(f=>compare(f,a,b));
+ breakdown(a,b);
+ jump("","","",move);
+}
+function jump(group="",branch="",event="",move=true){
+ $("group").value=group;
+ $("branch").value=branch;
+ $("event").value=event;
+ filter();
+ if(move)$("examples").scrollIntoView();
+}
+function filter(){
+ const g=$("group").value,b=$("branch").value,e=$("event").value;
+ subset=rows.filter(x=>{
+  if((g&&x.f.group!==g)||(b&&x.f.weak!==(b==="weak")))return false;
+  if(e.startsWith("cause:"))return Object.values(x.f.marks).includes(e.slice(6));
+  return {"":true,changed:x.gain.length+x.loss.length,gain:x.gain.length,loss:x.loss.length,
+    added:x.fp>0,removed:x.fp<0,mark:x.marks.length,found:x.found.length,miss:x.marks.length-x.found.length}[e];
+ });
+ $("frame").replaceChildren(...subset.map((x,i)=>new Option(x.f.name+" · "+(i+1)+" / "+subset.length,i)));
+ $("viewer").hidden=!subset.length;
+ $("empty").hidden=!!subset.length;
+ $("reset").disabled=!g&&!b&&!e;
+ if(!subset.length){put("coverage","Кадров 0 из "+rows.length);return}
+ const s=sums(subset);
+ put("coverage","Кадров "+subset.length+" из "+rows.length+" · GT "+s.gt+" · только справа "+s.gain+
+  " · только слева "+s.loss+" · Δ TP "+signed(s.tp)+" · Δ FP "+signed(s.fp)+" · Δ времени "+signed(s.ms,2)+" мс"+
+  (s.marks?" · справа найдено "+s.found+" из "+s.marks+" исходных пропусков":""));
+ // Keep manifest order. Start on its first differing pair without sorting by score.
+ navigate(Math.max(0,subset.findIndex(x=>x.gain.length+x.loss.length)));
+}
+function svg(node,tag,attrs,text){
+ const child=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ for(const [k,v] of Object.entries(attrs))child.setAttribute(k,v);
+ if(text!==undefined)child.textContent=text;
+ node.append(child);
+ return child;
+}
+function missed(r,i){
+ const reason=r.diag?.[i];
+ return "пропуск"+(reason?" · "+(causes[reason]||reason):"");
+}
+function draw(k){
+ const x=subset[index],f=x.f,r=k?x.right:x.left,det=k?x.r:x.l;
+ const layer=$("scene"+k).querySelector("g");
+ layer.replaceChildren();
+ if($("windows").checked)r.origins.forEach(([a,b],j)=>{
+  const box=svg(layer,"rect",{x:a+3,y:b+3,width:r.tile-6,height:r.tile-6,stroke:"white",
+    "stroke-width":4,fill:"#198df4","fill-opacity":.08});
+  svg(box,"title",{},"Окно "+(j+1)+" · "+r.tile+" × "+r.tile+" · ("+a+", "+b+")");
+  svg(layer,"text",{x:a+16,y:b+48},j+1);
+ });
+ const mark=(box,color,tip,id,dash=false,width=1.9)=>{
+  const [a,b,w,h]=box;
+  const attrs={x:a,y:b,width:w,height:h,fill:"none","vector-effect":"non-scaling-stroke"};
+  svg(layer,"rect",{...attrs,stroke:"#0b1926","stroke-opacity":.86,"stroke-width":width+1.6});
+  const rect=svg(layer,"rect",{...attrs,stroke:color,"stroke-width":width,"stroke-dasharray":dash?"5 2":"none",
+   "pointer-events":"all"});
+  if(id>=0)rect.setAttribute("data-gt",id);
+  svg(rect,"title",{},tip);
+ };
+ const diff=$("diff").checked,changed=new Set([...x.gain,...x.loss]);
+ const show=i=>!diff||changed.has(i)||i===selected;
+ if($("gt").checked)f.boxes.forEach((box,i)=>{
+  if(show(i))mark(box,"#69deff","GT "+i,i,false,1.3);
+ });
+ for(const [a,b,a2,b2,s,i] of r.det){
+  const tp=i>=0;
+  if((tp&&!show(i))||(!tp&&diff)||!$(tp?"tp":"fp").checked)continue;
+  mark([a,b,a2-a,b2-b],tp?"#3affb2":"#ff445b",(tp?"GT "+i:"Лишняя рамка")+" · "+fmt(s,4),i);
+ }
+ if($("fn").checked)f.boxes.forEach((box,i)=>{
+  if(!det.has(i)&&show(i))mark(box,"#ffe262","GT "+i+" · "+missed(r,i),i,true,2.2);
+ });
+ if($("mark").checked)for(const i of x.marks){
+  if(!show(i))continue;
+  const [a,b,w]=f.boxes[i],radius=24/zoom;
+  const diamond=svg(layer,"rect",{x:-radius,y:-radius,width:radius*2,height:radius*2,
+   transform:"translate("+(a+w/2)+" "+b+") rotate(45)",fill:"#9f5aff",stroke:"white",
+   "stroke-width":1.3,"vector-effect":"non-scaling-stroke","data-gt":i});
+  svg(diamond,"title",{},"frozen25 · GT "+i+" · "+(causes[f.marks[i]]||f.marks[i]));
+ }
+ if(selected!==null){
+  const [a,b,w,h]=f.boxes[selected];
+  svg(layer,"circle",{cx:a+w/2,cy:b+h/2,r:Math.hypot(w,h)/2+12,fill:"none",stroke:"white",
+   "stroke-width":2.4,"vector-effect":"non-scaling-stroke","pointer-events":"none"});
+ }
+}
+function resize(){
+ if(!subset.length)return;
+ const {f}=subset[index],limit=.5/zoom;
+ cx=Math.max(limit,Math.min(1-limit,cx));
+ cy=Math.max(limit,Math.min(1-limit,cy));
+ for(const k of [0,1]){
+  const scene=$("scene"+k);
+  scene.setAttribute("viewBox",[(cx-limit)*f.w,(cy-limit)*f.h,f.w/zoom,f.h/zoom].join(" "));
+  scene.style.maxWidth=(68*f.w/f.h)+"vh";
+  scene.style.aspectRatio=f.w+"/"+f.h;
+  scene.style.touchAction=zoom===1?"pan-y":"none";
+  scene.style.cursor=zoom===1?"default":"grab";
+ }
+ $("zoom").value=zoom;
+ put("scale",zoom.toLocaleString("ru-RU")+"×");
+}
+function paint(){
+ if(!subset.length)return;
+ resize();
+ draw(0);draw(1);
+}
+function focusGT(i){
+ selected=i;
+ const x=subset[index];
+ if(i===null){
+  zoom=1;cx=cy=.5;
+  put("inspect","");
+ }else{
+  const {f}=x,[a,b,w,h]=f.boxes[i];
+  cx=(a+w/2)/f.w;cy=(b+h/2)/f.h;zoom=4;
+  const state=(m,r)=>m.has(i)?"найден, уверенность "+fmt(m.get(i)[4],4):missed(r,i);
+  put("inspect","GT "+i+" · слева "+state(x.l,x.left)+" · справа "+state(x.r,x.right)+
+   (f.marks[i]?" · этап пропуска в frozen25 — "+(causes[f.marks[i]]||f.marks[i]):""));
+ }
+ for(const button of $("tags").children)button.setAttribute("aria-pressed",i!==null&&Number(button.dataset.gt)===i);
+ paint();
+}
+function navigate(to){
+ if(!subset.length)return;
+ index=(to+subset.length)%subset.length;
+ const x=subset[index],{f}=x;
+ $("frame").selectedIndex=index;
+ $("prev").disabled=$("next").disabled=subset.length===1;
+ put("about",f.group+" · "+(f.weak?"запасная сетка":"без замены")+" · "+f.w+" × "+f.h+" · GT "+f.boxes.length);
+ put("delta","Только справа "+x.gain.length+" · только слева "+x.loss.length+
+  " · Δ FP "+signed(x.fp)+(x.marks.length?" · из исходных найдено справа "+x.found.length+" / "+x.marks.length:""));
+ for(const k of [0,1]){
+  const r=k?x.right:x.left,mode=$(k?"right":"left").value;
+  const line=el("div","","line");
+  line.append(el("strong",label(mode)),el("b",fmt(r.ms)+" мс"));
+  const sizes=r.batches.length>2&&r.batches.every(v=>v===r.batches[0])?
+    r.batches.length+" × "+r.batches[0]:r.batches.join(" + ");
+  $("caption"+k).replaceChildren(line,el("p","TP "+r.tp+" · FP "+r.fp+" · FN "+(f.boxes.length-r.tp)+
+    " · окна "+r.origins.length+" × "+r.tile+" · вызовы "+r.batches.length+" ("+sizes+")"));
+  const image=$("scene"+k).querySelector("image");
+  image.setAttribute("width",f.w);
+  image.setAttribute("height",f.h);
+  image.setAttribute("href",f.photo);
+ }
+ $("tags").replaceChildren();
+ const ids=[...new Set([...x.gain,...x.loss,...x.marks])].sort((a,b)=>a-b);
+ for(const i of ids){
+  const change=x.gain.includes(i)?"+ ":x.loss.includes(i)?"− ":"";
+  const tag=action((f.marks[i]?"◆ ":"")+change+"GT "+i,()=>focusGT(selected===i?null:i));
+  tag.dataset.gt=i;
+  tag.className=x.gain.includes(i)?"gain":x.loss.includes(i)?"loss":"ref";
+  const why=f.marks[i];
+  tag.title=(change?(x.gain.includes(i)?"Только справа":"Только слева"):"Исходный пропуск")+
+    (why?" · frozen25 · "+(causes[why]||why):"");
+  $("tags").append(tag);
+ }
+ $("tags").hidden=!ids.length;
+ focusGT(null);
+}
+function pan(scene){
+ let start=null;
+ scene.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary||!subset.length)return;
+  start={x:e.clientX,y:e.clientY,cx,cy,gt:e.target.getAttribute("data-gt"),moved:false};
+  scene.setPointerCapture(e.pointerId);
+ };
+ scene.onpointermove=e=>{
+  if(!start||!e.isPrimary)return;
+  const dx=e.clientX-start.x,dy=e.clientY-start.y;
+  if(Math.abs(dx)+Math.abs(dy)>4)start.moved=true;
+  if(start.moved&&zoom>1){
+   cx=start.cx-dx/(zoom*scene.clientWidth);
+   cy=start.cy-dy/(zoom*scene.clientHeight);
+   resize();
+  }
+ };
+ scene.onpointerup=e=>{
+  if(start&&e.isPrimary&&!start.moved&&start.gt!==null)focusGT(Number(start.gt));
+  start=null;
+ };
+ scene.onpointercancel=()=>{start=null};
+}
+function init(){
+ put("meta","Songdo Vision v2 · RF-DETR Small COCO · MPS · вход 512 · диагностическая выборка из "+
+   d.frames.length+" кадров · "+total(d.frames,f=>f.boxes.length).toLocaleString("ru-RU")+
+   " автомобилей · запасная сетка на "+nWeak+" кадрах.");
+ const warnings=[];
+ for(const [c,ids] of Object.entries(d.missing)){
+  if(ids.length)warnings.push((c==="evaluation"?"Основная серия":"Pilot 01")+" · неполные режимы пропущены — "+
+    ids.map(label).join(", ")+".");
+ }
+ if([...Object.values(modes),...Object.values(short)].some(s=>s.changed)){
+  warnings.push("Выходы отдельных повторов различаются. Здесь показано качество первого повтора. Метрики каждого повтора приведены в repeats.csv.");
+ }
+ if(warnings.length){$("partial").hidden=false;put("partial",warnings.join(" "))}
+ for(const b of [1,8]){
+  headline(b);
+  $("b"+b).disabled=!ordered.some(k=>modes[k].batch===b);
+  $("b"+b).onclick=()=>metrics(b);
+ }
+ batches();
+ if(!ordered.length){
+  for(const id of ["metrics","examples","groups","scores"])$(id).hidden=true;
+  return;
+ }
+ if(!ordered.some(k=>modes[k].batch===batch))batch=modes[ordered[0]].batch;
+ metrics(batch);
+ put("historical","Из "+nMarks+" исходных");
+ $("group").replaceChildren(new Option("Все группы",""),...groups.map(g=>new Option(g,g)));
+ const events=[["","Все кадры"],["changed","Изменился набор GT"],["gain","Находки справа"],["loss","Потери справа"],
+  ["added","FP стало больше"],["removed","FP стало меньше"],["mark","Из исходных "+nMarks],
+  ["found","Справа найдены из "+nMarks],["miss","Справа пропущены из "+nMarks],
+  ...markTypes.map(t=>["cause:"+t,"frozen25 · "+(causes[t]||t)])];
+ $("event").replaceChildren(...events.map(([id,text])=>new Option(text,id)));
+ for(const b of [1,8])for(const lhs of ["pilot02","grid"]){
+  const a=key(lhs,b),right=key("pilot04",b);
+  if(modes[a]&&modes[right])$("presets").append(action((lhs==="grid"?"Сетка":"02")+" → 04 · B = "+b,
+    ()=>choosePair(a,right,false)));
+ }
+ for(const id of ["left","right"]){
+  $(id).replaceChildren(...ordered.map(k=>new Option(label(k),k)));
+  $(id).onchange=()=>{
+   const old=subset[index]?.f.id;
+   const a=$("left").value,b=$("right").value;
+   rows=d.frames.map(f=>compare(f,a,b));
+   breakdown(a,b);
+   filter();
+   const pos=subset.findIndex(x=>x.f.id===old);
+   if(pos>=0&&pos!==index)navigate(pos);
+  };
+ }
+ for(const id of ["group","branch","event"])$(id).onchange=filter;
+ for(const id of ["tp","fp","fn","mark","windows","gt","diff"])$(id).onchange=paint;
+ $("reset").onclick=()=>jump("","","",false);
+ $("frame").onchange=()=>navigate($("frame").selectedIndex);
+ $("prev").onclick=()=>navigate(index-1);
+ $("next").onclick=()=>navigate(index+1);
+ $("zoom").oninput=()=>{zoom=Number($("zoom").value);paint()};
+ $("fit").onclick=()=>focusGT(null);
+ pan($("scene0"));pan($("scene1"));
+ const a=[key("pilot02",batch),key("grid",batch),...ordered].find(k=>modes[k]);
+ const b=[key("pilot04",batch),...ordered].find(k=>modes[k]&&k!==a)||a;
+ choosePair(a,b,false);
+}
+init();
+</script>
+</body>
+</html>

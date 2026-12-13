@@ -47,3 +47,7 @@ lightning_logs/
 *.tif*
 *.mp4
 *.log
+!src/volokitin_vision/datasets/
+build/
+dist/
+*.whl
