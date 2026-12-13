@@ -151,7 +151,7 @@ def main(argv=None):
     ):
         parser.error("This queue requires the RF-DETR batch adapter")
     _, protocol_sha256, diagnostic = locked()
-    if config == diagnostic:
+    if any({**config, "split": split} == diagnostic for split in args.splits):
         parser.error("Run the latency diagnostic separately on one idle GPU")
     if args.output.is_symlink():
         raise ValueError("Output must not be a symlink")

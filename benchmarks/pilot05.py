@@ -105,7 +105,8 @@ def fit(items, output):
 
     torch.set_num_threads(2)
     x = np.concatenate([r.features for r in items])
-    y = np.concatenate([selection.labels(r.windows, r.boxes, r.coarse, r.fine) for r in items])
+    y = np.concatenate([selection.labels(r.windows, r.boxes, r.coarse, r.fine, limit=r.limit)
+                        for r in items])
     np.savez(output / "training.npz", features=x, targets=y)
     models, logs = {}, {}
     for j, target in enumerate(selection.OBJECTIVES):

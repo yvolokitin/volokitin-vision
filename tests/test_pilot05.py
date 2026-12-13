@@ -43,6 +43,7 @@ class ReplayTests(unittest.TestCase):
         fine = [Detection(1, "person", .8, truth[1], 1, windows[1]),
                 Detection(1, "person", .7, (130, 10, 140, 20), 1, windows[1])]
         self.assertEqual(labels(windows, truth, coarse, fine).tolist(), [[1, 0, -1], [1, 1, .5]])
+        self.assertEqual(labels(windows, truth, coarse, fine, limit=1).tolist(), [[1, 0, -1], [1, 1, 0]])
         self.assertEqual(merge(windows, [1], coarse, fine), coarse + fine)
         self.assertEqual(merge(windows, [], coarse, fine), coarse)
         self.assertEqual(merge(windows, [0, 1], coarse, fine), fine)

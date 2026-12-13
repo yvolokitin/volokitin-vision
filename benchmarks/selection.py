@@ -45,14 +45,14 @@ def merge(windows, selected, coarse, proposals, *, iou=IOU):
     return nms(keep, iou)
 
 
-def labels(windows, truth, coarse, proposals):
+def labels(windows, truth, coarse, proposals, *, limit=None):
     """Counts use original GT centres. Gain includes losses and changes in FP."""
     base = [d for d in coarse if d.score > SCORE]
     fine = [d for d in proposals if d.score > SCORE]
     before, fp, missed = match(truth, base, IOU)
     rows = []
     for i, win in enumerate(windows):
-        after, extra, _ = match(truth, merge(windows, [i], base, fine), IOU)
+        after, extra, _ = match(truth, merge(windows, [i], base, fine)[:limit], IOU)
         rows.append([sum(_inside(b, win) for b in truth),
                      sum(_inside(truth[j], win) for j in missed),
                      len(after) - len(before) - 0.5 * (len(extra) - len(fp))])

@@ -37,6 +37,14 @@ class QueueTests(unittest.TestCase):
         self.run = self.enterContext(patch.object(queue.subprocess, "run", side_effect=self.fake))
         self.log = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
 
+    def test_locked_latency_profile_cannot_enter_the_parallel_queue(self):
+        config = self.base / "train.json"
+        queue._write(config, {**locked()[2], "split": "train"})
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            queue.main([*self.args, "--config", str(config), "--splits", "train", "valid"])
+        self.run.assert_not_called()
+        self.assertFalse(self.output.exists())
+
     def fake(self, cmd, *, env, **kwargs):
         self.assertEqual(cmd[1:5], ["-m", "benchmarks.collect", "--device", "cuda"])
         self.assertEqual(env["HF_HUB_OFFLINE"], "1")
