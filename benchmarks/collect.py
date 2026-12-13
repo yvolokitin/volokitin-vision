@@ -83,8 +83,10 @@ def _memory(device):
 
 
 def _validate(config):
-    if set(config) - {"adapter"} != {"split", "seed", "warmup", "repeats", "score", "iou", "methods"}:
+    if set(config) - {"adapter", "batch_merge"} != {"split", "seed", "warmup", "repeats", "score", "iou", "methods"}:
         raise ValueError("Expected the keys in configs/hires.json")
+    if config.get("batch_merge", "nms") not in ("nms", "seam_nms"):
+        raise ValueError("Expected nms or seam_nms for batch_merge")
     if "adapter" in config and (not isinstance(config["adapter"], str) or not config["adapter"].strip()):
         raise ValueError("Specify a registered adapter name")
     if config["split"] not in ("train", "valid"):
@@ -96,8 +98,10 @@ def _validate(config):
     if not isinstance(config["methods"], dict) or not config["methods"]:
         raise ValueError("Specify named methods")
     for options in config["methods"].values():
-        if options.get("mode") not in ("whole", "tiled", "native"):
-            raise ValueError("Expected whole, tiled or native mode")
+        if options.get("mode") not in ("whole", "tiled", "context", "native"):
+            raise ValueError("Expected whole, tiled, context or native mode")
+        if options["mode"] == "context" and config.get("batch_merge") != "seam_nms":
+            raise ValueError("The context method requires batch_merge=seam_nms")
         if set(options) - {"mode", "input_size", "tile_size", "overlap", "batch_size"}:
             raise ValueError(f"Unknown method option in {options}")
         if options["mode"] == "native" and set(options) - {"mode"}:
@@ -147,7 +151,9 @@ def _measure(dataset, config, output, factory, protocol, digest, diagnostic):
     if diagnostic and classes != ["person"]:
         raise ValueError("Diagnostic requires a person-only COCO dataset")
     # Freeze the original grid baseline separately from the product seam policy.
-    options = dict(classes=classes, score=config["score"], iou=config["iou"], merger=nms)
+    batch_merge = config.get("batch_merge", "nms")
+    options = dict(classes=classes, score=config["score"], iou=config["iou"],
+                   merger=nms if batch_merge == "nms" else None)
     sizes = {}
     for frame in frames:
         sizes.setdefault((frame.width, frame.height), []).append(frame)
@@ -156,7 +162,7 @@ def _measure(dataset, config, output, factory, protocol, digest, diagnostic):
         "protocol_sha256": digest, "max_detections_per_frame": limit,
         "method_order": list(config["methods"]),
         "num_queries": getattr(adapter, "num_queries", None),
-        "batch_merge": "nms", "warmup_per_method_per_size": config["warmup"],
+        "batch_merge": batch_merge, "warmup_per_method_per_size": config["warmup"],
         "model": type(model).__name__, "backend": adapter.backend, "version": adapter.version,
         "weights_sha256": getattr(adapter, "weights_sha256", None),
         "device": adapter.device, "dtype": getattr(adapter, "dtype", None),
@@ -252,6 +258,8 @@ def _verify(output, meta):
             raise ValueError("Invalid frame detection limit")
         if meta["method_order"] != list(cfg["methods"]):
             raise ValueError("Benchmark method order mismatch")
+        if meta.get("batch_merge", "nms") != cfg.get("batch_merge", "nms"):
+            raise ValueError("Benchmark merge policy mismatch")
     else:
         warnings.warn("Legacy schema 1: candidate and measurement contents have no SHA-256", UserWarning)
     frames = {f["image_id"]: f for f in meta["frames"]}
@@ -289,6 +297,15 @@ def _verify(output, meta):
             if stats["score"] != cfg["score"] or stats["iou"] != expected_iou:
                 raise ValueError(f"Inconsistent score floor or merge IoU at {key}")
             sizes = stats["batch_sizes"]
+            if requested["mode"] == "context":
+                index = stats["overview_tile_id"]
+                whole = [0, 0, row["width"], row["height"]]
+                if index is None:
+                    if stats["windows"] != [whole]:
+                        raise ValueError(f"Missing overview at {key}")
+                elif (type(index) is not int or index < 1 or index != len(stats["windows"]) - 1
+                      or stats["windows"][index] != whole or sizes[-1:] != [1]):
+                    raise ValueError(f"Invalid overview at {key}")
             if (not sizes or any(type(n) is not int or n <= 0 for n in sizes)
                     or sum(sizes) != len(stats["windows"])):
                 raise ValueError(f"Invalid batch sizes or input count at {key}")
