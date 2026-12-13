@@ -3,6 +3,9 @@
 [The development decision](decision.md) pins the person-only evaluation and
 the stopping rule. [Pilots 05 and 06](pilot05.md) describe the exploratory routing experiment,
 the native detector prototype and the optional CUDA quality queue.
+[Pilot 07](pilot07.md) examines tile boundaries. [Pilot 08](pilot08.md) tests
+input resolution and [Pilot 09](pilot09.md) compares local detail features
+with pretrained and fine-tuned controls on the same development frames.
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a

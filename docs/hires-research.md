@@ -11,6 +11,24 @@ Our shipped detector is [RF-DETR Small](https://github.com/roboflow/rf-detr)
 loop, checkpoint format and measurement tools. The separately trained
 [CarMap CNN](legacy.md) predicts car-centre priorities on Songdo only.
 
+## Local detail and ranking
+
+[Pilot 09](../benchmarks/pilot09.md) established a one-frame learning control.
+On the same UAVid development split, [Pilot 10](../benchmarks/pilot10.md)
+found frequent overlaps with horizontally shifted labels before filtering.
+Track that control alongside recall whenever changing grid density or anchor
+sizes. Improving a learned score failed to transfer to both locations.
+Horizontal reflection improved small AP at both locations but retained just
+one small match at the pooled error budget and needs two forward passes.
+
+[Pilot 11](../benchmarks/pilot11.md) compared a height-conditioned regressor
+with two matched controls over three initializations. It reduced the size
+error for figures below 12 pixels in only one pair out of three at each
+location relative to the original detector. Keep the one-pass baseline.
+Before adding another scale branch, measure the effect of label conventions
+and grid phase on known-size objects. Use independent locations to check
+that a lower regression error also improves detection at a fixed error budget.
+
 ## Model boundary
 
 A [FrameDetector](../src/volokitin_vision/detectors/__init__.py) receives one
