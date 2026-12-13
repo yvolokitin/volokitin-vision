@@ -1,5 +1,8 @@
 # Full-frame benchmark
 
+[Pilot 05 and 06](pilot05.md) describe the budgeted routing experiment,
+the native detector prototype and the optional CUDA quality queue.
+
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a
 model category by both name and ID. Provide local COCO weights, or replace

@@ -1,5 +1,8 @@
 # VV-HiRes research plan
 
+See [Pilots 05 and 06](../benchmarks/pilot05.md) for executable window selection,
+the experimental native-resolution detector and the first negative results.
+
 The long-term goal is a fine-tunable detector for small objects in very large
 images with a reproducible training recipe and redistributable pretrained
 weights. State of the art is an empirical claim requiring a fresh comparison.
