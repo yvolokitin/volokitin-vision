@@ -55,17 +55,40 @@ retrospective operating point is unsuitable for deployment.
 
 ## How to read the decision
 
-At the 25% budget, subtract the best small-person recall among uniform,
-coarse and local from the greedy result. Repeat at a common ceiling of 0.5
-FP/frame. The point rule flags a gain below 0.05 at fixed score **or** a
-nonpositive gain at the common ceiling. Gains are fractions.
+For the comparison version `best-route-or-whole-v1`, measure small-person
+recall of `gt_greedy@25` against the strongest of **all seven** alternatives.
+They are uniform, coarse and local at the same 25% window budget, and each
+whole-frame pass (512, 960, 1536, 2048). The set of whole-frame methods is
+derived from the SHA-256-checked diagnostic configuration. Missing methods or
+inconsistent scene counts invalidate the comparison. The full grid remains a
+reported reference outside this budget. Input resolutions have different
+costs. This comparison tests potential recall and confers no speed guarantee.
 
-Use 10,000 paired bootstrap draws of entire capture groups. Each draw
-reselects the strongest cheap route and recomputes pooled recall at the
-original validation thresholds. Intervals are conditional on those thresholds,
-with no correction for their selection. Draws without small labels are
-excluded and counted. Per-scene tables and sparse/dense subsets use these
-same global thresholds. A scene is dense at a mean of ≥5 people/frame.
+Select winners separately at score >0.25 and at a common ceiling of 0.5
+FP/frame. For each operating point, `best_whole`, `best_cheap` and
+`best_baseline` identify the winners. Ties follow configuration order within
+a family and prefer whole frames between families. The reported `gain`
+subtracts best-baseline recall from guided recall. `cheap_minus_whole`
+compares the strongest cheap route with the strongest whole frame. The point
+rule flags a guided gain below 0.05 at fixed score **or** a nonpositive guided
+gain at the common ceiling. Gains are fractions.
+
+Use 10,000 paired bootstrap draws of entire capture groups. In each draw
+pool counts, reselect the best whole-frame method and cheap route, and use
+the stronger of those two as the baseline. Both contrasts reuse this draw.
+Hold per-method validation thresholds fixed as specified by the protocol.
+The resampled FP rate can differ from the original ceiling. Intervals are
+conditional on the thresholds with no correction for their selection.
+Draws without small labels are excluded. Each interval reports the count of
+usable draws in `valid_draws`. Per-scene tables and sparse/dense subsets use
+the same global thresholds. A scene is dense at a mean of ≥5 people/frame.
+
+This analysis revision follows review of Pilot 05 and its replay. It reuses
+the existing collection protocol and adds whole-frame comparators to the
+decision. The version and list of comparators are recorded in
+`decision.comparison`. Results without that field used a weaker baseline.
+Keep those reports intact. Use a new output path and treat retrospective
+reanalysis of the same scenes as exploratory.
 
 - `STOP` requires the upper endpoint of either 95% interval to trigger the rule.
 - `CONTINUE` requires both lower endpoints to clear it.

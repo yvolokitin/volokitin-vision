@@ -5,6 +5,9 @@
 First public alpha of Volokitin Vision for Python 3.11–3.13. Distributed under Apache-2.0.
 
 - Run RF-DETR Small on whole images or overlapping tiles. Restore full-image coordinates, merge detections at tile boundaries and export JSON, COCO results and overlays.
+- Select `--mode context` to check tile boundaries against a full-frame prediction. The default `tiled` mode uses local evidence. Both modes keep seam decisions consistent across score thresholds.
+- Recover eligible training boxes missed by every grid crop and record coverage in the version 3 tile manifest.
+- Respect the output umask, check hard-link support before inference and report a missing local weights file in offline mode.
 - Validate COCO splits, fine-tune on custom classes, reload a standalone checkpoint and evaluate predictions on full frames.
 - Use `Model`, `VVHiResSmall`, `load_model` and `register_adapter` from `volokitin_vision`. Add batch or full-frame detectors through the `volokitin_vision.detectors` entry point group.
 - Keep the base install lightweight. Select `[rfdetr]` for inference, `[train]` for fine-tuning or `[detail]` for the experimental native model.

@@ -32,7 +32,8 @@ information to identify a cause. The original 04b result stores full
 boxes only on repeat one and fingerprints on all three. 04c stores all
 boxes. These trials measured RGB input to boxes, including CPU processing
 and GPU synchronization, excluding decoding and scoring. Ratios divide
-mean frame latencies after averaging the three repeats of each frame.
+mean frame latencies. Pilot 03 measured each frame once per method.
+Pilots 04b and 04c averaged three repeats of each frame before aggregation.
 
 ## Verify the originals without a GPU
 

@@ -1,0 +1,17 @@
+{
+  "split": "valid",
+  "adapter": "rfdetr",
+  "seed": 415,
+  "warmup": 1,
+  "repeats": 1,
+  "score": 0.0,
+  "iou": 0.5,
+  "batch_merge": "seam_nms",
+  "methods": {
+    "whole-512": {"mode": "whole", "input_size": 512, "batch_size": 1},
+    "whole-1536": {"mode": "whole", "input_size": 1536, "batch_size": 1},
+    "whole-2048": {"mode": "whole", "input_size": 2048, "batch_size": 1},
+    "tiled-1024": {"mode": "tiled", "tile_size": 1024, "overlap": 192, "input_size": 512, "batch_size": 4},
+    "context-1024": {"mode": "context", "tile_size": 1024, "overlap": 192, "input_size": 512, "batch_size": 4}
+  }
+}

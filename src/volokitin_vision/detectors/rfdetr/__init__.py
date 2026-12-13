@@ -1,6 +1,7 @@
 """RF-DETR Small 1.13.2. Only this adapter knows its head and checkpoint layout."""
 import hashlib
 from importlib.metadata import version
+import os
 from pathlib import Path
 import pickle
 import struct
@@ -83,9 +84,20 @@ class RFSmall:
             raise ValueError("Supply either RF-DETR weights or a VV checkpoint")
         if checkpoint is None:
             options = {}
+            if weights is None and os.getenv("HF_HUB_OFFLINE", "").strip().lower() in {"1", "yes", "on", "true"}:
+                # RF-DETR uses an independent downloader for its COCO assets.
+                from rfdetr.assets.model_weights import get_model_cache_dir
+
+                weights = Path(get_model_cache_dir()) / "rf-detr-small.pth"
+                if not weights.is_file():
+                    raise FileNotFoundError(f"Offline mode: supply --weights or place RF-DETR Small at {weights}")
             if weights is not None:
                 options["pretrain_weights"] = str(Path(weights).expanduser().resolve(strict=True))
-            self.model = RFDETRSmall(device=self.device, **options)
+            try:
+                self.model = RFDETRSmall(device=self.device, **options)
+            except (pickle.UnpicklingError, EOFError, struct.error, IndexError, KeyError, TypeError,
+                    OverflowError, AttributeError) as exc:
+                raise ValueError("Invalid RF-DETR Small weights. For a VV model use --checkpoint.") from exc
             if (self.model.model_config.num_classes != 90 or len(COCO_CLASSES) != 80
                     or self.model.class_names != list(COCO_CLASSES.values())):
                 raise ValueError("Expected RF-DETR Small COCO weights. For VV runs use from_checkpoint().")

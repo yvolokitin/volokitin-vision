@@ -58,6 +58,22 @@ class BenchmarkTests(unittest.TestCase):
         self.cfg = json.loads((Path(__file__).resolve().parents[1] / "configs/hires.json").read_text())
         self.ds = load_dataset(root)
 
+    def test_overview_is_distinct_and_counted_in_product_benchmarks(self):
+        cfg = json.loads((Path(__file__).resolve().parents[1] / "configs/context.json").read_text())
+        cfg["methods"]["context-1024"].update(tile_size=7, overlap=1)
+        with self.assertRaisesRegex(ValueError, "batch_merge"):
+            collect(self.ds, dict(cfg, batch_merge="nms"), self.output, Stub)
+        result = collect(self.ds, cfg, self.output, Stub)
+        self.assertEqual(verify(self.output), result)
+        self.assertEqual(json.loads((self.output/"manifest.json").read_text())["batch_merge"], "seam_nms")
+        for line in (self.output/"frames.jsonl").read_text().splitlines():
+            row = json.loads(line)
+            if row["method"] == "context-1024":
+                self.assertEqual(row["stats"]["overview_tile_id"], 2)
+                self.assertEqual(row["stats"]["batch_sizes"], [2, 1])
+                self.assertEqual(row["stats"]["windows"][-1], [0, 0, 10, 7])
+                self.assertEqual(len(row["candidates"]), 6)
+
     def test_collection_warmups_replay_and_missing_id(self):
         model = Stub()
         result = collect(self.ds, self.cfg, self.output, lambda: model)

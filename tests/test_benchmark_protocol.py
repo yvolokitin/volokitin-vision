@@ -18,16 +18,18 @@ from volokitin_vision.tiling import grid
 
 class RuleTests(unittest.TestCase):
     def setUp(self):
-        self.protocol, _, _ = protocol.locked()
+        self.protocol, _, cfg = protocol.locked()
         self.spec = self.protocol["diagnostic"]
         self.spec.update(min_scenes_with_small=2, min_small_people=2)
         self.tracks = {}
-        for route in ["gt_greedy", *self.spec["cheap_routes"]]:
-            guided = route == "gt_greedy"
-            self.tracks[route + "@25"] = [
-                dict(group=name, image_id=i, gt=[(1, 1023, 31), (2, 1024, 32)],
+        whole = [name for name, options in cfg["methods"].items() if options["mode"] == "whole"]
+        routes = [f"{name}@25" for name in ("gt_greedy", *self.spec["cheap_routes"])]
+        for name in [*whole, *routes]:
+            guided = name == "gt_greedy@25"
+            self.tracks[name] = [
+                dict(group=scene, image_id=i, gt=[(1, 1023, 31), (2, 1024, 32)],
                      hits=[(1, .9)] if guided else [(2, .95)], fp=[])
-                for i, name in enumerate(("a", "a", "b"))
+                for i, scene in enumerate(("a", "a", "b"))
             ]
 
     def test_strict_small_boundary_and_predeclared_decision_threshold(self):
@@ -44,6 +46,81 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(decide.decision(result, self.protocol)["status"], "STOP")
         self.spec["min_scenes_with_small"] = 3
         self.assertEqual(decide.decision(result, self.protocol)["status"], "INCONCLUSIVE")
+
+    def _verdict(self):
+        return decide.decision(decide.summarize(self.tracks, self.protocol), self.protocol)
+
+    def test_whole_can_stop_a_previously_positive_routing_decision(self):
+        self.tracks["whole-2048"] = self.tracks["gt_greedy@25"]
+        result = self._verdict()
+        self.assertEqual(result["status"], "STOP")
+        self.assertTrue(result["point_stop"])
+        for metric in ("fixed", "matched"):
+            row = result[metric]
+            self.assertEqual(row["best_baseline"], "whole-2048")
+            self.assertEqual(row["gain"], 0.)
+            self.assertEqual(row["cheap_minus_whole"], {"gain": -1., "ci": [-1., -1.]})
+
+    def test_strongest_whole_can_change_at_the_fp_ceiling(self):
+        for row in self.tracks["whole-2048"]:
+            row.update(hits=[(1, .4)], fp=[.4])
+        for row in self.tracks["whole-1536"]:
+            row.update(hits=[(1, .2)])
+        verdict = self._verdict()
+        self.assertEqual(verdict["fixed"]["best_whole"], "whole-2048")
+        self.assertEqual(verdict["matched"]["best_whole"], "whole-1536")
+        self.assertEqual(verdict["matched"]["gain"], 0.)
+        # Only the matched operating point ties the guide once the noisy method is removed.
+        for row in self.tracks["whole-2048"]:
+            row.update(hits=[])
+        verdict = self._verdict()
+        self.assertEqual(verdict["fixed"]["gain"], 1.)
+        self.assertEqual(verdict["status"], "STOP")
+
+    def test_reselect_on_each_scene_draw_within_and_across_families(self):
+        for challenger in ("whole-960", "local@25"):
+            with self.subTest(challenger=challenger):
+                for name, target in (("whole-512", "a"), (challenger, "b")):
+                    for row in self.tracks[name]:
+                        row["hits"] = [(1, .9)] if row["group"] == target else []
+                verdict = self._verdict()
+                for metric in ("fixed", "matched"):
+                    row = verdict[metric]
+                    self.assertEqual(row["best_baseline"], "whole-512")
+                    self.assertEqual(row["gain"], 1 / 3)
+                    # Resampling b twice changes the winner. Keeping 512 would give +1.
+                    self.assertEqual(row["ci"], [0., 1 / 3])
+                    expected = [-1., 1.] if challenger == "local@25" else [-1., -2 / 3]
+                    self.assertEqual(row["cheap_minus_whole"]["ci"], expected)
+                self.assertEqual(verdict["status"], "INCONCLUSIVE")
+                for row in self.tracks[challenger]:
+                    row["hits"] = []
+
+    def test_incomplete_or_unpaired_baselines_are_ineligible(self):
+        missing = self.tracks.pop("whole-960")
+        with self.assertRaisesRegex(ValueError, "Missing decision method: whole-960"):
+            self._verdict()
+        self.tracks["whole-960"] = missing[:-1]
+        with self.assertRaisesRegex(ValueError, "Unpaired decision cohort"):
+            self._verdict()
+
+    def test_equal_counts_do_not_imply_paired_observations(self):
+        subset = self.tracks["whole-2048"]
+        original = subset[0]
+        for change in (dict(image_id=99), dict(image_id=1), dict(group="b"),
+                       dict(gt=[(1, 960, 31), (2, 1024, 32)])):
+            subset[0] = dict(original, **change)
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "Unpaired decision cohort"):
+                self._verdict()
+
+    def test_cheap_route_may_still_win_and_extra_methods_do_not_enter(self):
+        self.tracks["local@25"] = self.tracks["gt_greedy@25"]
+        self.tracks["whole-unregistered"] = self.tracks["gt_greedy@25"]
+        verdict = self._verdict()
+        self.assertEqual(verdict["matched"]["best_baseline"], "local@25")
+        self.assertEqual(verdict["matched"]["cheap_minus_whole"]["gain"], 1.)
+        self.assertEqual(verdict["comparison"]["whole"],
+                         ["whole-512", "whole-960", "whole-1536", "whole-2048"])
 
     def test_tied_false_positives_cancel_fixed_gain(self):
         for row in self.tracks["gt_greedy@25"]:

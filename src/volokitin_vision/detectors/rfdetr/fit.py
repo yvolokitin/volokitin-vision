@@ -91,6 +91,8 @@ def fit(source, dataset, output_dir, settings):
                         base_sha256=source.weights_sha256, manifest_sha256=sha256(prepared / "manifest.json"),
                         categories=[asdict(c) for c in dataset.categories], settings=cfg)
         adapter, history = _optimize(source, prepared / "train", dataset.categories, metadata, output_dir / "model.pt")
+    manifest = json.loads((prepared / "manifest.json").read_text(encoding="utf-8"))
+    history["tile_coverage"] = manifest["splits"]["train"]["coverage"]
     return adapter, metadata, history
 
 
