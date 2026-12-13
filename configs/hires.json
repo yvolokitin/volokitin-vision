@@ -1,0 +1,13 @@
+{
+  "split": "valid",
+  "seed": 415,
+  "warmup": 1,
+  "repeats": 3,
+  "score": 0.01,
+  "iou": 0.5,
+  "methods": {
+    "whole-512": {"mode": "whole", "input_size": 512, "batch_size": 1},
+    "whole-960": {"mode": "whole", "input_size": 960, "batch_size": 1},
+    "grid-1024": {"mode": "tiled", "tile_size": 1024, "overlap": 192, "input_size": 512, "batch_size": 4}
+  }
+}
