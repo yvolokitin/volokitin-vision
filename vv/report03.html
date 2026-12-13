@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Volokitin Vision · Songdo 03</title>
+<style>
+:root{
+ --ink:#142738;--muted:#516577;--line:#d6e0e5;--paper:#fff;--bg:#eff3f5;
+ --sea:#016b62;--wash:#e1f4ee;--dark:#102a38;--accent:#a8f4dc;
+ font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+main{width:min(1496px,95vw);margin:auto;padding-bottom:24px}
+header,.brand,.row,.tools,.toggles,nav,.legend,.legend button,.key,.bar{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:16px 0;border-bottom:1px solid #c8d7dc;font-size:13px}
+.brand{font-size:12px;letter-spacing:1.55px;font-weight:800;gap:10px}
+nav,.tools,.legend,.toggles{gap:8px;flex-wrap:wrap}
+nav{gap:18px}
+a{color:var(--sea);text-underline-offset:3px}
+nav a{text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+h1{font-size:clamp(23px,2.4vw,36px);line-height:1.15;letter-spacing:-.03em}
+h2{font-size:18px;line-height:1.25;letter-spacing:-.02em}
+small,.small,.hint,footer,details p,.tools label,.legend{color:var(--muted);font-size:13px}
+.hint,details p{margin-top:8px}
+.intro{padding:23px 0 18px}
+#meta{margin-top:6px}
+button,select{font:inherit;color:inherit;background:var(--paper);border:1px solid #b7c8d0;padding:6px 10px;border-radius:7px;cursor:pointer;min-height:34px}
+select{max-width:100%;font-weight:550;color:var(--ink)}
+button:hover,select:hover{border-color:var(--sea)}
+button[aria-pressed=true]{color:white;background:var(--sea);border-color:var(--sea)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #028f83;outline-offset:3px}
+.tools label,.toggles label,.key,.legend button{display:inline-flex;align-items:center;gap:6px}
+.toggles label{cursor:pointer}
+input{width:15px;height:15px;accent-color:var(--sea);margin:0}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);background:var(--dark);color:white;border-radius:12px;overflow:hidden}
+.summary div{padding:16px 20px}
+.summary div+div{border-left:1px solid #33505f}
+.summary small{color:#c8dbe2}
+.summary strong{display:block;font-size:clamp(23px,2.1vw,32px);font-weight:650;letter-spacing:-.035em;margin:2px 0}
+.summary span{display:block;color:var(--accent);font-size:13px}
+.panel,details{background:var(--paper);border-radius:12px;border:1px solid var(--line);min-width:0;margin-top:16px;scroll-margin-top:12px}
+.panel{overflow:hidden}
+.pad{padding:17px 19px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;white-space:nowrap}
+th,td{border-top:1px solid #e3eaed;padding:8px 8px}
+th{background:#f5f8fa;color:var(--muted);font-weight:600;font-size:12px}
+td:first-child,th:first-child{text-align:left;padding-left:19px;position:sticky;left:0;background:inherit}
+td:last-child,th:last-child{padding-right:19px}
+thead tr{background:#f5f8fa}
+tbody tr{background:white;cursor:pointer}
+tbody tr:hover{background:#f1f8f6}
+tbody tr.active{background:var(--wash);font-weight:650;color:#064e46}
+#oracle tr{cursor:default}
+tr.active td:first-child{box-shadow:inset 4px 0 var(--sea)}
+td button,.legend button{background:transparent;border:0;padding:0;min-height:20px;text-align:left;font-weight:600}
+td button:hover,.legend button:hover{text-decoration:underline}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.duo{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px}
+.legend{gap:8px 18px;margin:12px 0 0}
+.legend button.active{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+#plot{display:block;width:100%;touch-action:pan-y}
+#plot text{fill:var(--muted);font-size:12px}
+#readout{min-height:1.5em}
+.bar{margin:17px 0 12px;border-radius:5px;height:17px;overflow:hidden;background:var(--bg)}
+.bar span{height:100%}
+#reasons{display:grid;gap:2px}
+#reasons button{display:grid;grid-template-columns:12px 1fr auto 70px;gap:8px;align-items:center;text-align:left;border-color:transparent;padding:5px 8px}
+#reasons button:not([aria-pressed=true]):hover{background:#eff7f5}
+#reasons button span:last-child{text-align:right}
+#viewer{overflow:auto;background:#102532;max-height:78vh}
+#scene{display:block;max-width:none;margin:auto}
+#scene text{font-weight:650;fill:white;font-size:38px;paint-order:stroke;stroke:#0a1a26;stroke-width:6px}
+.toggles{padding:14px 19px;gap:12px 20px;font-size:13px}
+#tp{accent-color:#008260} #fp{accent-color:#cc364f} #fn{accent-color:#b86d03}
+#heat{accent-color:#bd481e}
+.scale{width:56px;height:9px;border-radius:4px;background:linear-gradient(90deg,#ebedf0,#7531a8,#f34f33,#ffe048)}
+details{padding:14px 19px}
+summary{font-weight:650;cursor:pointer}
+footer{padding:16px 0 0;font-size:12px}
+@media(max-width:980px){
+ .duo{grid-template-columns:1fr;gap:0}
+ .summary div{padding:13px 15px}
+ .summary span,.summary small{font-size:12px}
+}
+@media(max-width:680px){
+ main{width:94vw}
+ header{gap:8px;padding:12px 0}
+ .intro{padding:16px 0}
+ .summary{grid-template-columns:repeat(2,1fr)}
+ .summary div:nth-child(3){border:0}
+ .summary div{padding:11px 12px}
+ .pad,.toggles,details{padding:13px}
+ .tools{gap:6px}
+ .tools label{flex-wrap:wrap;max-width:100%}
+ td,th{padding:8px;font-size:12px}
+ td:first-child,th:first-child{padding-left:12px}
+ h2{font-size:17px}
+ .legend,.hint,.small,.toggles{font-size:12px}
+ .toggles{gap:10px}
+ #reasons button{grid-template-columns:10px 1fr auto 55px;font-size:13px;gap:5px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 28 28"><rect width="28" height="28" rx="7" fill="#00685f"/><path d="M5 8l5 12 4-9 4 9 5-12" fill="none" stroke="#dcfff3" stroke-width="2.5" stroke-linejoin="round"/></svg>VOLOKITIN VISION <span class="small">/ 03</span></div>
+ <nav><a href="#metrics">Метрики</a><a href="#quality">Кривые и ошибки</a><a href="#frames">Кадры</a><a href="#geometry" id="geoLink" hidden>Охват</a></nav>
+</header>
+<div class="row intro">
+ <div><h1>Автомобили на 4К-снимках Songdo</h1><p class="small" id="meta"></p></div>
+ <div class="tools"><label>Режим <select id="method"></select></label></div>
+</div>
+<div id="comparisons" hidden style="margin-bottom:14px">
+ <div class="tools" role="group" aria-label="Условия сравнения"></div>
+</div>
+<div class="summary" aria-live="polite">
+ <div><small>Ускорение к сетке</small><strong id="speed"></strong><span id="latency"></span></div>
+ <div><small>Полнота · Recall</small><strong id="recall"></strong><span id="delta"></span></div>
+ <div><small>Точность · Precision</small><strong id="precision"></strong><span id="calibration"></span></div>
+ <div><small>Вызовы RF-DETR на кадр</small><strong id="calls"></strong><span id="counts"></span></div>
+</div>
+
+<section class="panel" id="metrics">
+ <div class="pad">
+  <h2 id="target"></h2>
+  <p class="hint" id="targetNote"></p>
+  <p class="hint" id="outcome"></p>
+ </div>
+ <div class="scroll">
+  <table>
+   <thead><tr>
+    <th>Режим</th><th>Precision</th><th title="Разница Precision с сеткой, процентные пункты">Δ P п.п.</th><th>Recall</th><th title="Разница полноты с полной сеткой в процентных пунктах">Δ R п.п.</th>
+    <th>Ускорение</th><th>Среднее, мс</th><th>Медиана, мс</th><th>P95, мс</th><th>FPS</th><th>Вызовы</th>
+    <th>TP</th><th>FP</th><th>FN</th><th>Порог</th><th>Precision, подб.</th><th>Recall, подб.</th>
+   </tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </div>
+ <p class="small pad">Выбери строку для разбора метода. Прокрути таблицу вправо, чтобы увидеть число верных и ложных детекций, пропуски и результат на выборке подбора порогов.</p>
+</section>
+<div class="duo" id="quality">
+ <section class="panel pad">
+  <div class="row">
+   <h2>Precision и Recall</h2>
+   <div class="tools">
+    <select id="split" aria-label="Выборка для кривой"><option value="evaluation">Проверка</option><option value="validation">Подбор</option></select>
+    <button id="focus" aria-pressed="false">Приблизить</button>
+   </div>
+  </div>
+  <svg id="plot" role="img" aria-label="Кривые Precision и Recall" viewBox="0 0 600 305"></svg>
+  <p class="small" id="readout" aria-live="polite"></p>
+  <div class="legend" id="legend"></div>
+  <p class="hint">Точки показывают рабочие пороги. При подборе пунктир отмечает целевую точность. Наведи указатель на кривую для чтения значений. Меняется только график.</p>
+ </section>
+ <section class="panel pad">
+  <div class="row"><h2>Почему пропущены машины</h2><button id="clear" disabled>Все причины</button></div>
+  <p class="hint" id="missTotal"></p>
+  <div class="bar" id="bar"></div>
+  <div id="reasons"></div>
+  <p class="hint" id="explain"></p>
+  <p class="hint">Выбери причину, чтобы оставить в просмотре только кадры с такими пропусками. Метрики и доли рассчитаны по всей проверочной выборке.</p>
+  <a id="show" href="#frames">Перейти к кадрам ↓</a>
+ </section>
+</div>
+
+<section class="panel" id="frames">
+ <div class="row pad">
+  <div><h2 id="name"></h2><p class="hint" id="sceneInfo"></p></div>
+  <div class="tools">
+   <select id="viewMethod" aria-label="Режим на снимке"></select>
+   <button id="prev" aria-label="Предыдущий кадр">←</button><select id="frame" aria-label="Номер кадра"></select><button id="next" aria-label="Следующий кадр">→</button>
+   <button id="zoom" aria-label="Изменить масштаб">2×</button>
+  </div>
+ </div>
+ <div id="viewer"><svg id="scene" role="img" aria-label="Кадр с окнами и результатами детекции">
+  <image id="photo" preserveAspectRatio="none"/>
+  <image id="heatLayer" preserveAspectRatio="none"/>
+  <g id="overlay"></g>
+ </svg></div>
+ <div class="toggles">
+  <label><input id="tp" type="checkbox" checked>Верно <b id="numTP"></b></label>
+  <label><input id="fp" type="checkbox" checked>Лишние <b id="numFP"></b></label>
+  <label><input id="fn" type="checkbox" checked>Пропуски <b id="numFN"></b></label>
+  <label><input id="windows" type="checkbox" checked>Окна</label>
+  <label><input id="heat" type="checkbox">Карта селектора</label>
+  <select id="version" aria-label="Версия карты"><option value="v1">v1</option><option value="v2" selected>v2</option></select>
+  <span class="key small">0 <span class="scale"></span><span id="maxHeat"></span></span>
+ </div>
+ <p class="small pad" id="frameNote"></p>
+</section>
+<section class="panel" id="geometry" hidden>
+ <div class="pad"><h2>Сколько машин целиком помещается в окна</h2>
+  <p class="hint">Геометрический охват на проверочных кадрах. Селектор выбирает окна по снимку. Для сравнения рассчитано размещение по известной разметке при таком же лимите. Детектор в этом расчёте не участвует.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Окна</th><th>Селектор</th><th>По разметке</th><th>Верхняя граница</th><th>Разрыв, п.п.</th><th>Кадры с точным решением</th></tr></thead>
+  <tbody id="oracle"></tbody>
+ </table></div>
+ <p class="small pad">Для фиксированного бюджета размер окна составляет 1088 × 1088 пикселей. Для Pilot 02 размер и бюджет зависят от кадра. Если поиск по разметке не доказал оптимальность, разрыв показывает нижнюю оценку.</p>
+</section>
+<details open><summary>Как читать отчёт</summary>
+ <p>Учитываем класс car. Предсказания сопоставлены с разметкой при IoU ≥ 0,5 в порядке убывания уверенности. Каждая рамка разметки засчитывается один раз. Precision показывает долю верных находок среди предсказаний, Recall — долю найденных машин среди размеченных. Одна машина на разных кадрах учитывается несколько раз.</p>
+ <p>Для подбора порога T выбираем максимальный Recall при Precision не ниже цели. В режимах с проверкой слабых рамок к детекциям с уверенностью выше T добавляем рамки с уверенностью выше 0,6 × T, если максимум карты v2 в области 3 × 3 вокруг центра рамки достигает 0,05.</p>
+ <p>Ускорение равно среднему времени полной сетки, делённому на среднее время метода. P95 — время, за которое обрабатывается 95% кадров. FPS показывает число кадров в секунду. Для каждого метода указано среднее число вызовов детектора на один кадр.</p>
+ <p>Окна и рамки отображены поверх уменьшенных снимков. Зелёный цвет обозначает верную детекцию, красный — лишнюю, пунктир — пропуск. Подсказка на рамке показывает уверенность или причину пропуска. Карты v1 и v2 можно сравнить на любом кадре. Цвет соответствует значению сигмоиды в четвёртой степени. Шкала линейная и одинакова для всех карт, верхние значения показаны жёлтым.</p>
+</details>
+<footer>Снимки и разметка © Robert Fonod, Haechan Cho, Hwasoo Yeo, Nikolas Geroliminis (2026) · <a href="https://doi.org/10.5281/zenodo.21728430">Songdo Vision v2</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Снимки уменьшены для просмотра с наложением окон, карт и рамок.</footer>
+</main>
+<script>
+"use strict";
+const d=/*DATA*/;
+const $=id=>document.getElementById(id);
+let keys=Object.keys(d.methods);
+const palette=["#2a4256","#b35712","#665493","#bb3559","#287aa5","#7c6632","#00796d","#8c4973","#5c7935","#6236cb","#9c6836","#258d9c","#b72c7c"];
+const colors=Object.fromEntries(keys.map((key,i)=>[key,palette[i%palette.length]]));
+const reasons={
+ outside:["Вне окон","#355993","Машина оказалась за пределами выбранных окон."],
+ cut:["Обрезаны окном","#9061b0","Окна захватили только часть машины."],
+ detector:["Детектор","#058377","Машина попала в окно, но детектор не нашёл подходящую рамку."],
+ filter:["Фильтр","#c46624","Подходящую рамку исключили при подавлении дублей, проверке по карте или сопоставлении с разметкой."],
+ threshold:["Порог уверенности","#b53853","Ни одна подходящая рамка не прошла нижний порог уверенности."]
+};
+let active=keys.includes("dynamic")?"dynamic":"grid";
+let cause="", subset=d.frames, index=0, zoom=1;
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n).replace(".",","):"—";
+const pct=x=>Number.isFinite(x)?fmt(x*100)+"%":"—";
+const number=x=>Number.isFinite(x)?x.toLocaleString("ru-RU"):"—";
+const signed=x=>(x>0?"+":"")+fmt(x);
+const text=(id,value)=>{$(id).textContent=value};
+function el(tag,props={}){
+ return Object.assign(document.createElement(tag),props);
+}
+function icon(color){
+ const dot=el("span",{className:"dot"});
+ dot.style.backgroundColor=color;
+ return dot;
+}
+function methodButton(key){
+ const button=el("button",{className:"key"+(key===active?" active":""),onclick:()=>change(key)});
+ button.append(icon(colors[key]),d.methods[key].label);
+ return button;
+}
+function metrics(){
+ const m=d.methods[active], e=m.evaluation;
+ text("speed",fmt(e.speedup)+"×");
+ text("latency",fmt(e.mean_ms)+" мс · "+fmt(e.fps,1)+" кадр/с");
+ text("recall",pct(e.recall));
+ text("delta",active==="grid"?"Полная сетка":signed(e.delta_pp)+" п.п. к сетке");
+ text("precision",pct(e.precision));
+ text("calibration",m.frozen?"Фиксированный порог "+number(m.threshold):"При подборе "+pct(m.validation.precision));
+ text("calls",fmt(e.calls));
+ text("counts","Найдено "+number(e.tp)+" из "+number(d.gt));
+ if(d.protocol && typeof e.meets_goal==="boolean"){
+  const p=d.protocol;
+  const verdict=active==="grid"?"Полная сетка служит эталоном.":m.label+(e.meets_goal?" выполняет все три условия.":" не выполняет все три условия одновременно.");
+  text("outcome",verdict+" Порог ускорения "+number(p.min_speedup)+"×, допустимая потеря Recall "+number(p.max_recall_loss_pp)+" п.п., отклонение Precision до "+number(p.precision_tolerance_pp)+" п.п.");
+ }
+ $("rows").replaceChildren();
+ for(const key of keys){
+  const method=d.methods[key], a=method.evaluation, v=method.validation;
+  const row=el("tr",{className:key===active?"active":"",onclick:()=>change(key)});
+  const head=el("td"), button=methodButton(key);
+  button.onclick=null;
+  head.append(button);
+  row.append(head);
+  for(const value of [pct(a.precision),signed((a.precision-d.methods.grid.evaluation.precision)*100),pct(a.recall),signed(a.delta_pp),fmt(a.speedup)+"×",fmt(a.mean_ms),
+      fmt(a.median_ms),fmt(a.p95_ms),fmt(a.fps),fmt(a.calls),number(a.tp),number(a.fp),number(a.fn),
+      fmt(method.threshold,4)+(method.frozen?" *":""),pct(v.precision),pct(v.recall)]){
+   row.append(el("td",{textContent:value}));
+  }
+  $("rows").append(row);
+ }
+}
+function svg(node,tag,attributes,content){
+ const child=document.createElementNS("http://www.w3.org/2000/svg",tag);
+ for(const [key,value] of Object.entries(attributes)) child.setAttribute(key,value);
+ if(content!==undefined) child.textContent=content;
+ node.append(child);
+ return child;
+}
+function plot(){
+ const chart=$("plot"), split=$("split").value, focus=$("focus").getAttribute("aria-pressed")==="true";
+ chart.replaceChildren();
+ $("legend").replaceChildren(...keys.map(methodButton));
+ const left=54,right=582,top=30,bottom=264;
+ const minimum=field=>Math.min(...keys.map(key=>d.methods[key][split][field]).filter(Number.isFinite));
+ const lo=x=>focus?Math.max(0,Math.floor((x-.04)*10)/10):0;
+ const r0=lo(minimum("recall")),p0=lo(Math.min(d.target,minimum("precision")));
+ const x=r=>left+(right-left)*(r-r0)/(1-r0);
+ const y=p=>bottom-(bottom-top)*(p-p0)/(1-p0);
+ const line=(x1,y1,x2,y2,stroke)=>svg(chart,"line",{x1,y1,x2,y2,stroke});
+ for(let i=0;i<=5;i++){
+  const r=r0+(1-r0)*i/5,p=p0+(1-p0)*i/5;
+  line(x(r),top,x(r),bottom,"#dbe4e9");
+  line(left,y(p),right,y(p),"#dbe4e9");
+  svg(chart,"text",{x:x(r),y:bottom+17,"text-anchor":"middle"},fmt(r*100,0));
+  svg(chart,"text",{x:left-8,y:y(p)+4,"text-anchor":"end"},fmt(p*100,0));
+ }
+ svg(chart,"text",{x:left,y:16},"Precision, %");
+ svg(chart,"text",{x:right,y:300,"text-anchor":"end"},"Recall, %");
+ if(!d.fixed)line(left,y(d.target),right,y(d.target),"#526775").setAttribute("stroke-dasharray","5 4");
+ const clip=svg(svg(chart,"defs",{}),"clipPath",{id:"plotArea"});
+ svg(clip,"rect",{x:left-2,y:top-2,width:right-left+4,height:bottom-top+4});
+ const curves=svg(chart,"g",{"clip-path":"url(#plotArea)"});
+ const order=keys.filter(k=>k!==active&&k!=="grid");
+ if(active!=="grid")order.push("grid");
+ order.push(active);
+ const hover=[];
+ for(const key of order){
+  const m=d.methods[key], a=m[split], selected=key===active, ref=key==="grid";
+  const points=[];
+  let last="";
+  for(const [r,p] of m.pr[split]){
+   const point=fmtCoord(x(r))+","+fmtCoord(y(p));
+   if(last!==point)points.push(point);
+   last=point;
+   if(r>=r0&&p>=p0)hover.push([x(r),y(p),key,r,p]);
+  }
+  svg(curves,"polyline",{points:points.join(" "),stroke:colors[key],fill:"none",
+     "stroke-width":selected?2.6:ref?1.9:1.3,opacity:selected||ref?1:.36});
+  if(Number.isFinite(a.precision)&&Number.isFinite(a.recall)){
+   svg(curves,"circle",{cx:x(a.recall),cy:y(a.precision),r:selected?6:4,fill:colors[key],stroke:"white","stroke-width":1.5});
+  }
+ }
+ const cursor=svg(chart,"circle",{r:4,stroke:"white","stroke-width":1.5,visibility:"hidden"});
+ const describe=(key,r,p)=>text("readout",d.methods[key].label+" · Recall "+pct(r)+" · Precision "+pct(p));
+ const restore=()=>{
+  cursor.setAttribute("visibility","hidden");
+  const a=d.methods[active][split];
+  describe(active,a.recall,a.precision);
+ };
+ chart.onpointerleave=restore;
+ chart.onpointermove=event=>{
+  const loc=new DOMPoint(event.clientX,event.clientY).matrixTransform(chart.getScreenCTM().inverse());
+  let candidate=null,best=22*22;
+  for(const point of hover){
+   const dist=(point[0]-loc.x)**2+(point[1]-loc.y)**2;
+   if(dist<=best){candidate=point;best=dist}
+  }
+  if(!candidate){restore();return}
+  const [cx,cy,key,r,p]=candidate;
+  cursor.setAttribute("cx",cx);
+  cursor.setAttribute("cy",cy);
+  cursor.setAttribute("fill",colors[key]);
+  cursor.setAttribute("visibility","visible");
+  describe(key,r,p);
+ };
+ restore();
+}
+const fmtCoord=n=>Math.round(n*10)/10;
+function errors(){
+ const m=d.methods[active], n=m.evaluation.fn;
+ text("missTotal",m.label+" · "+number(n)+" из "+number(d.gt));
+ $("bar").replaceChildren();
+ $("reasons").replaceChildren();
+ for(const [key,[label,color,description]] of Object.entries(reasons)){
+  const amount=m.reasons[key], share=n?amount/n:0;
+  const segment=el("span",{title:label+" · "+amount});
+  segment.style.backgroundColor=color;
+  segment.style.width=(100*share)+"%";
+  $("bar").append(segment);
+  const button=el("button",{disabled:!amount,title:description,onclick:()=>filter(key===cause?"":key)});
+  button.setAttribute("aria-pressed",key===cause);
+  button.append(icon(color),el("span",{textContent:label}),el("b",{textContent:number(amount)}),
+      el("span",{textContent:n?fmt(share*100,1)+"%":"—"}));
+  $("reasons").append(button);
+ }
+ $("clear").disabled=!cause;
+ text("explain",cause?reasons[cause][2]+" Кадров с этой причиной — "+subset.length+".":"Каждый пропуск отнесён ровно к одной категории.");
+}
+function filter(key){
+ cause=key;
+ subset=cause?d.frames.filter(f=>Object.values(f.results[active].misses).includes(cause)):d.frames;
+ $("frame").replaceChildren(...subset.map(f=>new Option(f.name,f.id)));
+ index=0;
+ errors();
+ draw();
+}
+function geometry(){
+ if(!d.oracle)return;
+ $("geometry").hidden=$("geoLink").hidden=false;
+ const rows=Object.entries(d.oracle.fixed);
+ rows.push(["Pilot 02",d.oracle.pilot02]);
+ for(const [label,o] of rows){
+  const tr=el("tr");
+  for(const value of [label,pct(o.selector_coverage),pct(o.oracle_coverage),pct(o.oracle_upper_coverage),
+    fmt(o.gap_pp),o.exact_frames+" / "+o.frames])tr.append(el("td",{textContent:value}));
+  $("oracle").append(tr);
+ }
+}
+function resize(){
+ const f=subset[index];
+ const fit=Math.min($("viewer").clientWidth,window.innerHeight*.76*f.w/f.h);
+ $("scene").style.width=Math.max(1,fit*zoom)+"px";
+ $("scene").style.height=Math.max(1,fit*zoom*f.h/f.w)+"px";
+}
+function draw(){
+ const f=subset[index],m=d.methods[active],r=f.results[active], layer=$("overlay");
+ $("frame").selectedIndex=index;
+ text("name",m.label+" · "+(index+1)+" / "+subset.length+(cause?" · "+reasons[cause][0]:""));
+ text("sceneInfo",f.w+" × "+f.h+" · группа "+f.group+" · машин "+f.boxes.length+" · окон "+r.windows.length+
+      " · вызовов "+r.calls+" · "+fmt(r.ms)+" мс");
+ $("scene").setAttribute("viewBox","0 0 "+f.w+" "+f.h);
+ for(const id of ["photo","heatLayer"]){
+  const image=$(id);
+  image.setAttribute("width",f.w);
+  image.setAttribute("height",f.h);
+  image.setAttribute("href",id==="photo"?f.photo:f.heat[$("version").value]);
+ }
+ $("heatLayer").setAttribute("visibility",$("heat").checked?"visible":"hidden");
+ layer.replaceChildren();
+ if($("windows").checked)r.windows.forEach(([x,y,side],j)=>{
+  const rect=svg(layer,"rect",{x:x+3,y:y+3,width:side-6,height:side-6,fill:"#198df4","fill-opacity":.08,
+     stroke:"white","stroke-width":4});
+  svg(rect,"title",{},"Окно "+(j+1)+" · "+side+" × "+side+" · ("+x+", "+y+")");
+  svg(layer,"text",{x:x+16,y:y+50},j+1);
+ });
+ const mark=(x,y,w,h,color,miss,tip)=>{
+  const box={x,y,width:w,height:h,fill:"none","vector-effect":"non-scaling-stroke"};
+  svg(layer,"rect",{...box,stroke:"#0b1c2a","stroke-opacity":.87,"stroke-width":3.4});
+  const rect=svg(layer,"rect",{...box,stroke:color,"stroke-width":miss?2.3:1.8,"pointer-events":"all",
+     "stroke-dasharray":miss?"5 2":"none"});
+  svg(rect,"title",{},tip);
+ };
+ let hits=0;
+ for(const [x,y,x2,y2,score,match] of r.detections){
+  const ok=match>=0;
+  if(ok)hits++;
+  if($(ok?"tp":"fp").checked)mark(x,y,x2-x,y2-y,ok?"#4cffbb":"#ff445e",false,
+       (ok?"Верно":"Лишняя рамка")+" · "+fmt(score,4));
+ }
+ let missed=0;
+ for(const [gt,reason] of Object.entries(r.misses)){
+  if(cause&&reason!==cause)continue;
+  missed++;
+  if($("fn").checked)mark(...f.boxes[gt],"#ffe050",true,reasons[reason][0]);
+ }
+ text("numTP",hits);
+ text("numFP",r.detections.length-hits);
+ text("numFN",cause?missed+" из "+Object.keys(r.misses).length:missed);
+ text("frameNote",(cause?"Показаны пропуски группы «"+reasons[cause][0]+"». ":"")+
+      "Номера окон соответствуют порядку обработки. Карта выбирается отдельно для просмотра и не меняет предсказания.");
+ resize();
+}
+function change(key){
+ const id=subset[index].id;
+ active=key;
+ $("method").value=$("viewMethod").value=key;
+ $("version").value=d.methods[key].heat||"v2";
+ const preserve=cause&&d.methods[key].reasons[cause]>0;
+ if(cause)filter(preserve?cause:"");
+ index=Math.max(0,subset.findIndex(f=>f.id===id));
+ metrics();
+ plot();
+ errors();
+ draw();
+}
+function navigate(to){
+ index=(to+subset.length)%subset.length;
+ draw();
+ $("viewer").scrollTo(0,0);
+}
+text("meta","RF-DETR Small · "+d.device.toUpperCase()+" · проверка на "+d.frames.length+" кадрах · машин "+number(d.gt));
+const modes={primary:{target:d.target,methods:d.methods,results:d.frames.map(f=>f.results)},...d.controls};
+const names={primary:"Основное сравнение · "+number(d.target*100)+"%",frozen25:"Pilot 02 · оба T = 0,25",validation80:"Сильные пики · 80%"};
+function selectMode(name){
+ const mode=modes[name], fixed=name==="frozen25";
+ const current=subset[index].id;
+ d.fixed=fixed;
+ d.target=mode.target;
+ d.methods=mode.methods;
+ keys=Object.keys(mode.methods);
+ d.frames.forEach((f,i)=>f.results=mode.results[i]);
+ subset=d.frames; index=subset.findIndex(f=>f.id===current); cause="";
+ $("frame").replaceChildren(...subset.map(f=>new Option(f.name,f.id)));
+ text("target",fixed?"Контроль исходных порогов Pilot 02":"Сравнение при целевой Precision "+pct(d.target));
+ const note=fixed?"Оба порога зафиксированы до Pilot 03. У динамического режима сохранена проверка слабых рамок от 0,15.":
+  "Пороги выбирали на отдельной выборке. На проверочных кадрах фактическая точность может отличаться от цели.";
+ text("targetNote",note+(keys.some(k=>d.methods[k].frozen)?" Звёздочкой отмечен фиксированный порог.":""));
+ text("maxHeat","≥ "+number(d.heat_max));
+ for(const id of ["method","viewMethod"]){
+  $(id).replaceChildren(...keys.map(k=>new Option(d.methods[k].label,k)));
+  $(id).onchange=()=>change($(id).value);
+ }
+ if(d.controls){
+  $("comparisons").hidden=false;
+  $("comparisons").firstElementChild.replaceChildren(...Object.keys(modes).map(k=>{
+   const button=el("button",{textContent:names[k],onclick:()=>selectMode(k)});
+   button.setAttribute("aria-pressed",k===name?"true":"false");
+   return button;
+  }));
+ }
+ change(keys.includes("dynamic")?"dynamic":keys[keys.length-1]);
+}
+$("focus").onclick=()=>{
+ $("focus").setAttribute("aria-pressed",$("focus").getAttribute("aria-pressed")!=="true");
+ plot();
+};
+$("split").onchange=plot;
+$("clear").onclick=()=>filter("");
+$("frame").onchange=()=>navigate($("frame").selectedIndex);
+$("prev").onclick=()=>navigate(index-1);
+$("next").onclick=()=>navigate(index+1);
+$("version").onchange=()=>{$("heat").checked=true;draw()};
+for(const id of ["tp","fp","fn","windows","heat"])$(id).onchange=draw;
+$("zoom").onclick=()=>{
+ const view=$("viewer"),old=zoom;
+ zoom=zoom===4?1:zoom*2;
+ const x=(view.scrollLeft+view.clientWidth/2)/old,y=(view.scrollTop+view.clientHeight/2)/old;
+ text("zoom",(zoom===4?1:zoom*2)+"×");
+ resize();
+ view.scrollTo(x*zoom-view.clientWidth/2,y*zoom-view.clientHeight/2);
+};
+window.addEventListener("resize",resize);
+geometry();
+selectMode("primary");
+</script>
+</body>
+</html>

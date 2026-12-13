@@ -5,6 +5,7 @@ import hashlib
 import re
 import shutil
 import subprocess
+import time
 import zlib
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -17,6 +18,48 @@ MD5 = {
     "train": "521fff93d9a2d0034d1133188cde8fb6",
     "test": "4a84cebf5accd465e08e01bee6a3524e",
 }
+# Полная длина из Content-Range train.zip в записи Zenodo 21728430.
+ARCHIVE_BYTES = {"train": 12_900_897_193}
+TRANSIENT_CURL = {5, 6, 7, 16, 18, 28, 52, 55, 56, 92, 95}
+MAX_ATTEMPTS = 25
+MAX_STALLS = 5
+
+
+def _resume(part: Path, split: str) -> None:
+    """Каждый новый процесс curl заново определяет позицию по длине .part."""
+    expected = ARCHIVE_BYTES.get(split)
+    stalls = 0
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        if part.is_symlink() or (part.exists() and not part.is_file()):
+            raise ValueError(f"Недопустимый путь {part}")
+        before = part.stat().st_size if part.exists() else 0
+        if expected is not None:
+            if before > expected:
+                raise ValueError(f"Размер {part} превышает ожидаемые {expected:,} байт.")
+            if before == expected:
+                return  # Остановка после загрузки, но до проверки MD5 и переименования.
+        print(f"{split}.zip, попытка {attempt}/{MAX_ATTEMPTS}, скачано {before:,} байт", flush=True)
+        try:
+            # Встроенные повторы curl учитывают HTTP 429 и Retry-After.
+            # После обрыва (код 18) нужен отдельный запуск с --continue-at -.
+            subprocess.run([
+                "curl", "--disable", "--fail", "--location", "--proto", "=https",
+                "--retry", "2", "--retry-max-time", "90", "--connect-timeout", "30",
+                "--speed-limit", "1", "--speed-time", "120",
+                "--continue-at", "-", "--output", str(part), f"{BASE}/{split}.zip?download=1",
+            ], check=True)
+            return
+        except subprocess.CalledProcessError as error:
+            after = part.stat().st_size if part.exists() else 0
+            if after == expected:
+                return  # На диск уже попал весь файл. Проверим MD5.
+            stalls = stalls + 1 if after == before else 0
+            if (error.returncode not in TRANSIENT_CURL or after < before
+                    or stalls >= MAX_STALLS or attempt == MAX_ATTEMPTS):
+                raise
+            delay = min(60, 5 * 2**stalls)
+            print(f"curl {error.returncode}, скачано {after:,} байт. Повтор через {delay} с.", flush=True)
+            time.sleep(delay)
 
 
 def _archive(root: Path, split: str) -> Path:
@@ -26,10 +69,7 @@ def _archive(root: Path, split: str) -> Path:
         raise ValueError(f"Недопустимая ссылка на архив в {root}")
     path = target if target.exists() else part
     if path == part:
-        subprocess.run([
-            "curl", "--fail", "--location", "--proto", "=https", "--retry", "5",
-            "--continue-at", "-", "--output", str(part), f"{BASE}/{target.name}?download=1",
-        ], check=True)
+        _resume(part, split)
     print(f"Проверяю MD5 {path}")
     with path.open("rb") as file:
         if hashlib.file_digest(file, "md5").hexdigest() != MD5[split]:

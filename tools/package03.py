@@ -1,0 +1,68 @@
+"""Build the portable inference kit from a frozen Pilot 02 snapshot and Pilot 03 results."""
+import argparse
+import hashlib
+from pathlib import Path
+import tempfile
+import os
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT = "VV-Pilot03-RTX"
+
+
+def members(inputs, results):
+    for pattern in ("vv/*.py", "vv/*.html", "vv/songdo40.json", "tests/test_*.py",
+                    "tools/*.py", "experiments/*.md", "experiments/*.csv", "experiments/pilot03.json",
+                    "README.md", "DATASETS.md", "requirements*.txt"):
+        for path in sorted(ROOT.glob(pattern)):
+            yield str(path.relative_to(ROOT)), path
+    yield "START.md", ROOT / "experiments/rtx03.md"
+    for name in ("manifest.json", "index1000.json", "split/split.json", "split/orb.csv", "split/sift.csv"):
+        yield "inputs/"+name, inputs / name
+    for label in ("frozen25", "validation80"):
+        for member in ("summary.csv", "timings.csv", "points.json"):
+            yield f"reference/{label}/{member}", results / label / member
+    # The snapshot has an explicit, pre-Pilot-03 list of content hashes.
+    snapshot = inputs / "baseline02"
+    yield "inputs/baseline02/SHA256SUMS", snapshot / "SHA256SUMS"
+    for line in (snapshot / "SHA256SUMS").read_text().splitlines():
+        sha, name = line.split("  ", 1)
+        path = snapshot / name
+        if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
+            raise ValueError(f"Modified baseline file {name}")
+        yield "inputs/baseline02/"+name, path
+    for name in ("environment.json","thresholds.json","summary.csv","precision_recall.csv","replay02.json",
+                 "operating_points.csv","reasons.csv","groups.csv","timings.csv","validation_gates.csv","oracle/summary.json"):
+        yield "reference/"+name, results / name
+
+
+def package(inputs, results, dest):
+    if dest.exists() or dest.is_symlink():
+        raise FileExistsError(dest)
+    sums = {}
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        path = Path(tmp) / dest.name
+        with ZipFile(path, "x", ZIP_DEFLATED, compresslevel=6) as z:
+            for name, file in members(inputs, results):
+                if (name in sums or Path(name).is_absolute() or ".." in Path(name).parts or
+                        file.is_symlink() or file.suffix.lower() in {".jpg",".jpeg",".png",".pth",".zip",".part"}
+                        or (file.suffix == ".pt" and file.name != "selector.pt")):
+                    raise ValueError(f"Unexpected member {name}")
+                payload = file.read_bytes()
+                sums[name] = hashlib.sha256(payload).hexdigest()
+                z.writestr(KIT+"/"+name, payload)
+            z.writestr(KIT+"/SHA256SUMS", "".join(f"{sha}  {name}\n" for name,sha in sums.items()))
+        with ZipFile(path) as z:
+            if z.testzip() is not None or len(z.infolist()) != len(sums)+1:
+                raise ValueError("Corrupt archive")
+        os.link(path, dest)
+    print(hashlib.sha256(dest.read_bytes()).hexdigest(), dest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("--results", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    package(args.inputs, args.results, args.out)
