@@ -18,6 +18,7 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from benchmarks.collect import _validate, verify
+from benchmarks.protocol import locked
 from volokitin_vision.datasets import load_dataset
 from volokitin_vision.detectors.rfdetr.classes import COCO
 
@@ -59,6 +60,8 @@ def _check(folder, job, *, completed):
     if folder.is_symlink() or not folder.is_dir():
         raise ValueError(f"Invalid job directory: {folder}")
     checksums = {name: _hash(folder / name) for name in RESULTS}
+    if job["include_logs"]:
+        checksums["run.log"] = _hash(folder / "run.log")
     receipt = {"sha256": checksums, "input_sha256": job["input_sha256"]}
     if completed and ((folder / "verified.json").is_symlink()
                       or _read(folder / "verified.json") != receipt):
@@ -66,7 +69,8 @@ def _check(folder, job, *, completed):
     meta = _read(folder / "manifest.json")
     frames = [[f["image_id"], f["pixel_sha256"]] for f in meta["frames"]]
     if (meta["config"] != job["config"] or meta["device"] != "cuda"
-            or meta["weights_sha256"] != COCO_SHA256 or frames != job["frames"]):
+            or meta["weights_sha256"] != COCO_SHA256 or frames != job["frames"]
+            or meta.get("protocol_sha256") != job["protocol_sha256"]):
         raise ValueError(f"Unexpected result inputs: {folder}")
     if verify(folder) != _read(folder / "summary.json"):
         raise ValueError(f"Invalid summary: {folder}")
@@ -88,6 +92,8 @@ def _worker(gpu, jobs, output, roots, weights):
         print(f"GPU {gpu} start {name}, log {tmp / 'run.log'}", flush=True)
         with (tmp / "run.log").open("x") as log:
             subprocess.run(argv, env=env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
+        if job["include_logs"]:
+            (tmp / "run.log").rename(tmp / "result/run.log")
         _check(tmp / "result", job, completed=False)
         (tmp / "result").rename(output / name)
         print(f"GPU {gpu} verified {name}", flush=True)
@@ -96,6 +102,7 @@ def _worker(gpu, jobs, output, roots, weights):
 def _bundle(output, jobs):
     archive = output / "results.zip"
     members = ["queue.json"] + [f"{key}/{f}" for key in jobs for f in (*RESULTS, "verified.json")]
+    members.extend(f"{key}/run.log" for key, job in jobs.items() if job["include_logs"])
     if archive.is_symlink():
         raise ValueError("Unexpected archive symlink")
     if archive.exists():
@@ -128,6 +135,8 @@ def main(argv=None):
     parser.add_argument("--splits", nargs="+", choices=("train", "valid"), default=["train", "valid"])
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--include-logs", action="store_true",
+                        help="Include run.log in private archives. Logs may contain local paths")
     args = parser.parse_args(argv)
     gpus = args.gpus.split(",")
     if (not 1 <= len(gpus) <= 4 or len(set(gpus)) != len(gpus)
@@ -137,6 +146,13 @@ def main(argv=None):
         parser.error("Repeated split")
     config = _read(args.config)
     _validate(config)
+    if config.get("adapter", "rfdetr") != "rfdetr" or any(
+        spec["mode"] == "native" for spec in config["methods"].values()
+    ):
+        parser.error("This queue requires the RF-DETR batch adapter")
+    _, protocol_sha256, diagnostic = locked()
+    if config == diagnostic:
+        parser.error("Run the latency diagnostic separately on one idle GPU")
     if args.output.is_symlink():
         raise ValueError("Output must not be a symlink")
     output = args.output.resolve()
@@ -159,6 +175,7 @@ def main(argv=None):
         for split in args.splits:
             jobs[f"{name}-{split}"] = dict(
                 dataset=name, input_sha256=digest, config={**config, "split": split},
+                protocol_sha256=protocol_sha256, include_logs=args.include_logs,
                 frames=[[f.image_id, f.pixel_sha256] for f in getattr(data, split)])
     for i, job in enumerate(jobs.values()):
         job["gpu"] = gpus[i % len(gpus)]

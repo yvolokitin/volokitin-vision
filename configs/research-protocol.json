@@ -1,5 +1,5 @@
 {
-  "status": "proposal, locked only for a development diagnostic",
+  "status": "v2, locked for development routing only. Public and held-out tracks remain proposals.",
   "purpose": "Reject a low-value route before training a learned one",
   "review_date": "2026-12-13",
   "public_track": {
@@ -22,7 +22,9 @@
     "fp_per_frame": [0.1, 0.5, 1.0],
     "few_shot_frames": [2, 10, 50],
     "seeds": [17, 42, 91],
-    "uncertainty": "paired bootstrap resampling whole scenes, 10000 replicates"
+    "uncertainty": "paired bootstrap resampling whole scenes at observed thresholds",
+    "bootstrap_replicates": 10000,
+    "bootstrap_seed": 415
   },
   "latency": {
     "hardware": "one RTX 3090 24 GiB",
@@ -38,12 +40,25 @@
     "detector": "RF-DETR Small",
     "version": "1.13.2",
     "weights_sha256": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
-    "config": "configs/hires.json",
+    "config": "configs/diagnostic.json",
+    "config_sha256": "3901f20bf47c96e9ce1341516134974778f9fa9c3d026c7bc51047cab3195e50",
+    "max_candidates_per_input": 500,
+    "frame_merge": "nms",
+    "greedy_target": "small_tp",
+    "cheap_routes": ["uniform", "coarse", "local"],
+    "min_scenes_with_small": 20,
+    "min_small_people": 1500,
+    "dense_mean_people_per_frame": 5,
     "score_exclusive": 0.25,
     "iou": 0.5,
     "budgets_pct": [10, 25, 50, 100],
     "decision_budget_pct": 25,
-    "stop_if": "Greedy GT gains under 5 percentage points of small-person recall over the strongest cheap route at 25 percent, or no gain at matched FP per frame",
+    "stop_if": {
+      "fixed_gain_below": 0.05,
+      "matched_gain_at_most": 0.0,
+      "matched_fp_per_frame": 0.5,
+      "confidence": 0.95
+    },
     "falsification": "Evaluate on separate dense and sparse scenes. Report uncertainty before funding a learned routing experiment."
   }
 }

@@ -1,6 +1,7 @@
 # Full-frame benchmark
 
-[Pilot 05 and 06](pilot05.md) describe the budgeted routing experiment,
+[The development decision](decision.md) pins the person-only evaluation and
+the stopping rule. [Pilots 05 and 06](pilot05.md) describe the exploratory routing experiment,
 the native detector prototype and the optional CUDA quality queue.
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
@@ -22,13 +23,18 @@ Keep hardware, backend, weights, precision and source IDs fixed within compariso
 
 ## What to read
 
-- `manifest.json` records model identity, weight SHA-256, software versions,
+- `manifest.json` records model identity, weight SHA-256 when provided, software versions,
   runtime if reported by the adapter, dtype, device, hardware, head mapping,
-  detector output limit per input and the complete
-  configuration. Its SHA-256 uses the configuration encoded as sorted, compact
+  detector output limit per input and the complete configuration. The
+  `config_sha256` field uses the configuration encoded as sorted, compact
   Python JSON with ASCII escapes and UTF-8 bytes. Each split-local frame ID
   includes the upright RGB digest, original dimensions, groups and ground truth
   as pairs of dataset category ID and absolute xyxy. The split is in the config.
+  Schema 2 hashes the exact frame log bytes and the canonical manifest excluding
+  its own digest. Keep a separate copy of the manifest hash to check provenance.
+  Local checksums detect accidental changes. They provide no authentication.
+  Older schema 1 logs display a warning and `legacy-unhashed` in the summary.
+  They remain readable for exploratory replay and cannot drive a locked decision.
 - `frames.jsonl` contains one measured request per line in execution order.
   Join rows to the manifest on image ID, split and run hashes. Within `stats`,
   `windows` gives the actual ordered source crops. The square detector input
@@ -37,10 +43,16 @@ Keep hardware, backend, weights, precision and source IDs fixed within compariso
   dimensions. `candidates` stores source-coordinate predictions before external
   merging, `detections` after merging. Both include tile provenance. With the
   default config only scores **above 0.01** survive, subject to the model's
-  per-input limit. There is no additional global top-k. Curves below this floor
+  per-input limit. Schema 2 also applies a shared top 500 per frame across all
+  classes after merging. `stats.before_frame_cap` reports the preceding count.
+  The batch baseline explicitly uses class-wise NMS to preserve the routing
+  comparison. Production tiled prediction uses a separate seam merger.
+  Curves below this floor
   or beyond the returned proposals cannot be reconstructed.
-- `summary.json` reports mean, median and nearest-rank p95 per stage across all
-  measured requests for each method. The verifier checks the entire expected
+- `summary.json` reports mean, median and nearest-rank p95 per stage, method
+  and original resolution under `by_resolution`. Below 20 requests p95 is null.
+  Check scene count independently, as many repeats can share a scene.
+  The verifier checks the entire expected
   frame × method × repeat product, dimensions and run metadata. It fails on
   missing, unexpected or duplicated rows. With `--score`, verification also
   recomputes class-wise precision and recall at a chosen IoU from the first
@@ -50,19 +62,26 @@ Keep hardware, backend, weights, precision and source IDs fixed within compariso
 ## Timing scope
 
 The supplied config is a smoke comparison of whole-frame RF-DETR at 512 and
-960 and a complete overlapping grid at 512. Each method warms up once before
-three measured repeats. A seeded generator shuffles frames per repeat and
+960 and a complete overlapping grid at 512. Each method receives ten warmups
+per distinct source resolution before five measured repeats. A seeded generator shuffles frames per repeat and
 methods within each frame. One frame is requested at a time. `total` covers
 decoded RGB through the final boxes including planning, crops, transfers, network
-execution, projection, merging and synchronization. `decode` covers reading,
+execution, projection, merging, frame limit and synchronization. `decode` covers reading,
 orientation and RGB conversion separately. Startup, verification and JSON writes
 are outside both. CUDA records peak allocated tensor bytes per request including
 resident model tensors. MPS reports current allocator and driver bytes only.
 Peak process RSS covers the process lifetime, including startup and validation.
 
-To run another architecture, pass a zero-argument model factory to
+Select a registered model through `--adapter` or the top-level `adapter` config
+key. If both are given they must agree. For a native DetailNet checkpoint
+set `"adapter": "detail"` and `"methods": {"detail": {"mode": "native"}}`,
+then provide `--checkpoint`. For general collection, `--require-groups` checks
+that every train and validation image declares a capture `group_id`.
+The development diagnostic requires this automatically.
+
+Alternatively, pass a zero-argument model factory to
 `benchmarks.collect.collect(dataset, config, output, factory)`. Provide the same
 prediction result and adapter metadata, plus a method with `"mode": "native"`
 for an internally routed model. Smoke measurements are for checking the
-instrumentation. Freeze the evaluation protocol and increase warmups, repeats
-and independent scenes before making performance claims.
+instrumentation. Freeze the evaluation protocol and obtain independent
+scenes before making performance claims.

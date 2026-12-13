@@ -28,12 +28,14 @@ python -m benchmarks.pilot_ap --records "$RUN/valid" --output "$RUN/ap.json"
 Omit `--learn` to do a baseline replay without PyTorch. The AP command requires
 pycocotools. Each source goes through whole 512, whole 960, a 1024 grid with
 192 pixels of overlap, and a 512 grid with 96 pixels of overlap. Both grids
-use input size 512. The smoke config uses one warmup, one measured request
+use input size 512. The smoke config uses one warmup per method and source size, one measured request
 and a score floor of 0.01. Use a separate protocol for latency. The AP report
 uses the first repeat, 101 recall points, IoU 0.50 to 0.95 and up to 500
 post-merge detections per image. Small is strictly below 1,024 original
 pixels squared. Undefined AP is null. The floor and output caps truncate the
-curve. This is a local COCO-style diagnostic.
+curve. This is a local COCO-style diagnostic. New collections use the global
+frame cap throughout. Schema 1 archives keep their original uncapped routing
+counts and 500-box AP. Do not mix schemas across splits.
 
 ### Routing
 
@@ -94,7 +96,10 @@ Repeat `--dataset NAME=PATH` for independent cohorts and list up to four free
 devices, for example `--gpus 0,1,2,3`. Remove `--dry-run` to launch. To resume,
 use the same arguments with `--resume`. The queue checks input and result
 hashes, validates every expected record and writes `results.zip`. It includes
-ground truth, relative paths and metadata. Keep it private. Concurrent jobs
+ground truth, relative paths and metadata. Keep it private. The manifest
+includes cuDNN and driver information where available. To attach each
+`run.log` explicitly, add `--include-logs` on all launches including resume.
+Logs may disclose local paths. Concurrent jobs
 share resources and cannot establish comparable timing.
 
 ## Interpretation and next comparison

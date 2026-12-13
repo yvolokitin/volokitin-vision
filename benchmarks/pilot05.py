@@ -32,6 +32,7 @@ class Example:
     coarse: list
     fine: list
     baselines: dict
+    limit: int | None = None
 
     @property
     def boxes(self):
@@ -47,6 +48,9 @@ def examples(dataset, records, split, output):
         json.dump(info, f, allow_nan=False)
     by_id = {r["image_id"]: r for r in info["frames"]}
     manifest = json.loads((records / "manifest.json").read_text())
+    if manifest["score_exclusive"] != FLOOR or info["greedy_target"] != "all_tp":
+        raise ValueError("Pilot 05 requires the original floor and all-person target")
+    limit = manifest.get("max_detections_per_frame")
     groups = {r["image_id"]: r["groups"] for r in manifest["frames"]}
     rows = {}
     with (records / "frames.jsonl").open() as f:
@@ -86,13 +90,14 @@ def examples(dataset, records, split, output):
                         or not d.window[1] <= t < b <= d.window[3]):
                     raise ValueError(f"Invalid candidate at {key}")
             baselines[method] = [Detection(**d) for d in row["detections"]]
-            if nms(candidates, IOU) != baselines[method]:
+            if nms(candidates, IOU)[:limit] != baselines[method]:
                 raise ValueError(f"Candidate replay mismatch for {method} at {key}")
         coarse = baselines["whole-512"]
         fine = [Detection(**d) for d in rows[key, "grid-1024"]["candidates"]]
         x = selection.features(diag["windows"], diag["gradient"], coarse)
-        items.append(Example(frame, diag["windows"], diag["routes"], x, coarse, fine, baselines))
-    return items, {k: info[k] for k in ("backend", "version", "device", "dtype", "weights_sha256")}
+        items.append(Example(frame, diag["windows"], diag["routes"], x, coarse, fine, baselines, limit))
+    identity = {k: info[k] for k in ("backend", "version", "device", "dtype", "weights_sha256", "protocol_sha256")}
+    return items, dict(identity, max_detections_per_frame=limit)
 
 
 def fit(items, output):
@@ -121,22 +126,23 @@ def fit(items, output):
     return models
 
 
-def events(item, detections, selected=None):
+def events(frame, detections, selected=None, *, iou=IOU):
     """Match once in descending order. Removing a score suffix preserves prefix matches."""
-    pairs, extra, _ = match(item.boxes, detections, IOU)
-    ids = item.frame.annotation_ids
-    return dict(image_id=item.frame.image_id, group=dict(item.frame.groups)["group_id"],
+    boxes = [box for _, box in frame.boxes]
+    pairs, extra, _ = match(boxes, detections, iou)
+    ids = frame.annotation_ids
+    return dict(image_id=frame.image_id, group=dict(frame.groups)["group_id"],
                 selected=selected, hits=[(ids[i], d.score) for i, d, _ in pairs],
                 fp=[d.score for d in extra],
                 gt=[(i, (x2-x1)*(y2-y1), y2-y1)
-                    for i, (x1, y1, x2, y2) in zip(ids, item.boxes, strict=True)])
+                    for i, (x1, y1, x2, y2) in zip(ids, boxes, strict=True)])
 
 
 def replay(items, models):
     tracks = defaultdict(list)
     for r in items:
         for method, detections in r.baselines.items():
-            tracks[method].append(events(r, detections))
+            tracks[method].append(events(r.frame, detections))
         plans = [(p["strategy"], p["budget_pct"], p["selected"]) for p in r.routes]
         for name, model in models.items():
             order = model.rank(r.features)
@@ -145,36 +151,36 @@ def replay(items, models):
         for name, pct, chosen in plans:
             if pct == 100:  # exactly the full grid, already recorded
                 continue
-            det = selection.merge(r.windows, chosen, r.coarse, r.fine)
-            tracks[f"{name}@{pct}"].append(events(r, det, chosen))
+            det = selection.merge(r.windows, chosen, r.coarse, r.fine)[:r.limit]
+            tracks[f"{name}@{pct}"].append(events(r.frame, det, chosen))
     return tracks
 
 
-def cutoff(rows, limit=0.5):
+def cutoff(rows, limit=0.5, *, floor=FLOOR):
     """Lowest exclusive threshold satisfying the FP/frame cap, without breaking ties."""
     if not rows or limit < 0:
         raise ValueError("Expected frames and a nonnegative FP budget")
     fp = sorted((s for row in rows for s in row["fp"]), reverse=True)
     budget = math.floor(len(rows) * limit)
-    return fp[budget] if len(fp) > budget else FLOOR
+    return fp[budget] if len(fp) > budget else floor
 
 
-def counts(rows, threshold):
+def counts(rows, threshold, *, small_area=SMALL, height_edges=(16, 32, 64, 128)):
     def ratio(a, b):
         return a / b if b else None
 
     gt = tp = fp = small = small_tp = 0
-    height = [[0, 0] for _ in range(5)]
+    height = [[0, 0] for _ in range(len(height_edges) + 1)]
     for row in rows:
         hit = {i for i, s in row["hits"] if s > threshold}
         tp += len(hit)
         fp += sum(s > threshold for s in row["fp"])
         for i, area, h in row["gt"]:
             gt += 1
-            if area < SMALL:
+            if area < small_area:
                 small += 1
                 small_tp += i in hit
-            band = sum(h >= edge for edge in (16, 32, 64, 128))
+            band = sum(h >= edge for edge in height_edges)
             height[band][0] += i in hit
             height[band][1] += 1
     return dict(score_exclusive=threshold, frames=len(rows), gt=gt, tp=tp, fp=fp, fn=gt-tp,

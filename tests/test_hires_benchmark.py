@@ -1,5 +1,7 @@
 """Inject a CPU-only detector to exercise collection and replay."""
 
+from dataclasses import replace
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,7 +9,7 @@ import unittest
 
 from PIL import Image
 
-from benchmarks.collect import collect, replay, verify
+from benchmarks.collect import _digest, _summary, collect, replay, verify
 from volokitin_vision.datasets import load_dataset
 from volokitin_vision.detectors import Category, Prediction
 from volokitin_vision.inference import predict
@@ -59,8 +61,8 @@ class BenchmarkTests(unittest.TestCase):
     def test_collection_warmups_replay_and_missing_id(self):
         model = Stub()
         result = collect(self.ds, self.cfg, self.output, lambda: model)
-        self.assertEqual(model.requests, 3 * (1 + 3 * 2))
-        self.assertEqual(result["whole-960"]["samples"], 6)
+        self.assertEqual(model.requests, 3 * (10 + 5 * 2))
+        self.assertEqual(result["whole-960"]["samples"], 10)
         self.assertEqual(verify(self.output), result)
         manifest = json.loads((self.output / "manifest.json").read_text())
         self.assertEqual(manifest["runtime"], "CPU stub")
@@ -77,6 +79,10 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(replay(self.output, 0.25)["whole-512"]["classes"]["kite"]["fn"], 1)
         with self.assertRaisesRegex(ValueError, "recorded floor"):
             replay(self.output, 0)
+        first["candidates"].pop()
+        records.write_text(json.dumps(first) + "\n" + "".join(lines[1:]))
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            replay(self.output, 0.1)
         records.write_text("".join(lines[1:]))
         with self.assertRaisesRegex(ValueError, "Missing"):
             verify(self.output)
@@ -101,9 +107,14 @@ class BenchmarkTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 verify(self.output)
         update(retries=[{"stage": "crop"}, {"stage": "detector"}, {}], calls=3)
-        self.assertEqual(verify(self.output), expected)
         manifest = self.output / "manifest.json"
         meta = json.loads(manifest.read_text())
+        # A synthetically re-instrumented request needs fresh checksums.
+        meta["frames_sha256"] = hashlib.sha256(records.read_bytes()).hexdigest()
+        del meta["manifest_sha256"]
+        meta["manifest_sha256"] = _digest(meta)
+        manifest.write_text(json.dumps(meta))
+        self.assertEqual(verify(self.output), expected)
         manifest.write_text(json.dumps({**meta, "score_exclusive": 0.0}))
         with self.assertRaisesRegex(ValueError, "Manifest score floor"):
             replay(self.output, 0.0)
@@ -116,3 +127,38 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "floor"):
             collect(self.ds, {**self.cfg, "score": 0.25}, self.output, Stub)
         self.assertFalse(self.output.exists())
+
+    def test_per_resolution_warmup_and_minimum_for_p95(self):
+        stub = Stub()
+        one, two = self.ds.valid
+        Image.new("RGB", (20, 7)).save(two.path)
+        mixed = replace(self.ds, valid=(one, replace(two, width=20)))
+        result = collect(mixed, self.cfg, self.output, lambda: stub)
+        self.assertEqual(stub.requests, 3 * 2 * (10 + 5))
+        groups = result["whole-512"]["by_resolution"]
+        self.assertEqual(set(groups), {"10x7", "20x7"})
+        for item in groups.values():
+            self.assertEqual(item["samples"], 5)
+            self.assertIsNone(item["timings_ms"]["total"]["p95"])
+            self.assertFalse(item["p95_eligible"])
+        self.assertIsNone(_summary(range(19))["p95"])
+        self.assertEqual(_summary(range(20))["p95"], 18)
+
+    def test_require_groups_and_cleanup_failed_run(self):
+        with self.assertRaisesRegex(ValueError, "group_id"):
+            collect(self.ds, self.cfg, self.output, Stub, require_groups=True)
+        with self.assertRaisesRegex(ValueError, "Batch detectors"):
+            collect(self.ds, dict(self.cfg, methods={"frame": {"mode": "native"}}), self.output, Stub)
+        self.assertFalse(self.output.exists())
+
+    def test_native_cap_sorted_across_entire_frame(self):
+        class Dense(Stub):
+            def predict_frame(self, image, score):
+                return [Prediction(8, i / 600., (0, 0, 1, 1)) for i in range(1, 601)]
+
+        cfg = dict(self.cfg, methods={"frame": {"mode": "native"}}, repeats=1, score=0.)
+        collect(self.ds, cfg, self.output, Dense)
+        row = json.loads((self.output / "frames.jsonl").read_text().splitlines()[0])
+        self.assertEqual(len(row["candidates"]), 600)
+        self.assertEqual(len(row["detections"]), 500)
+        self.assertEqual(row["detections"][-1]["score"], 101 / 600.)

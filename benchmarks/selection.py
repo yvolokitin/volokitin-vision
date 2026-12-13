@@ -37,12 +37,12 @@ def features(windows, gradients, coarse):
     return np.asarray(rows, dtype=np.float32)
 
 
-def merge(windows, selected, coarse, proposals):
+def merge(windows, selected, coarse, proposals, *, iou=IOU):
     active = set(selected)
     regions = [windows[i] for i in active]
     keep = [d for d in coarse if not any(_inside(d.xyxy, w) for w in regions)]
     keep.extend(d for d in proposals if d.tile_id in active)
-    return nms(keep, IOU)
+    return nms(keep, iou)
 
 
 def labels(windows, truth, coarse, proposals):

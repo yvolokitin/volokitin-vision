@@ -13,6 +13,7 @@ from zipfile import ZipFile
 from PIL import Image
 
 from benchmarks.collect import _digest, verify
+from benchmarks.protocol import locked
 from tools import pilot05_queue as queue
 
 
@@ -47,19 +48,33 @@ class QueueTests(unittest.TestCase):
         frame = dict(image_id=source.image_id, width=4, height=6, pixel_sha256=source.pixel_sha256)
         common = dict(config_sha256=_digest(cfg), weights_sha256=queue.COCO_SHA256,
                       backend="stub", version="1", device="cuda")
-        queue._write(folder / "manifest.json", dict(
-            config=cfg, frames=[frame], score_exclusive=cfg["score"], **common))
+        common["protocol_sha256"] = locked()[1]
+        meta = dict(schema=2, config=cfg, frames=[frame], method_order=list(cfg["methods"]), score_exclusive=cfg["score"],
+                    max_detections_per_frame=500, **common)
         stages = "decode plan crop detector project merge total".split()
         with (folder / "frames.jsonl").open("x") as stream:
             for repeat in range(cfg["repeats"]):
                 for name, method in cfg["methods"].items():
                     stats = dict(**method, score=cfg["score"], iou=cfg["iou"], batch_sizes=[1],
+                                 before_frame_cap=0,
                                  windows=[[0, 0, 4, 6]], calls=1, retries=[],
                                  timings_ms=dict.fromkeys(stages, 1.))
                     row = dict(method=name, split=cfg["split"], repeat=repeat, stats=stats,
                                candidates=[], detections=[], **frame, **common)
                     stream.write(json.dumps(row) + "\n")
+        meta["frames_sha256"] = queue._hash(folder / "frames.jsonl")
+        meta["manifest_sha256"] = _digest(meta)
+        queue._write(folder / "manifest.json", meta)
         queue._write(folder / "summary.json", verify(folder))
+
+    def test_explicit_private_log_bundle(self):
+        queue.main(self.args + ["--include-logs"])
+        with ZipFile(self.output / "results.zip") as z:
+            self.assertIn("tiny-train/run.log", z.namelist())
+            self.assertIn("tiny-valid/run.log", z.namelist())
+        (self.output / "tiny-valid/run.log").write_text("changed")
+        with self.assertRaisesRegex(ValueError, "Changed result files"):
+            queue.main(self.args + ["--include-logs", "--resume"])
 
     def test_dry_run_and_parallel_resume(self):
         queue.main(self.args + ["--dry-run"])
