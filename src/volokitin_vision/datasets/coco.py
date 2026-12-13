@@ -5,12 +5,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image
 
 from ..detectors import Category
+from ..images import open_rgb
 
 Box = tuple[int, tuple[float, float, float, float]]
 ANNOTATIONS = "_annotations.coco.json"
@@ -39,9 +41,7 @@ class Dataset:
 
 
 def read_frame(path: Path) -> Image.Image:
-    with Image.open(path) as image:
-        ImageOps.exif_transpose(image, in_place=True)
-        return image.convert("RGB")
+    return open_rgb(path)
 
 
 def pixel_digest(image: Image.Image) -> str:
@@ -100,14 +100,14 @@ def _xyxy(annotation: dict, width: int, height: int) -> tuple[float, float, floa
     # Allow roundoff when the right or bottom edge coincides with the image edge.
     if not (0 <= x < x + w <= width + 1e-6 and 0 <= y < y + h <= height + 1e-6):
         raise ValueError(error)
-    if x >= width or y >= height:
-        raise ValueError(error)
+    if min(w, h, width - x, height - y) < 1:
+        raise ValueError(f"{error}: each source side must cover at least one pixel")
     return x, y, min(x + w, width), min(y + h, height)
 
 
 def _groups(image: dict) -> tuple[tuple[str, str], ...]:
     groups = []
-    for key in ("group_id", "video_id", "sequence_id"):
+    for key in ("group_id", "video_id", "sequence_id", "scene_id"):
         if key in image:
             value = image[key]
             if type(value) not in (int, str) or not str(value).strip():
@@ -134,6 +134,7 @@ def _load_split(directory: Path) -> tuple[tuple[Category, ...], tuple[Frame, ...
 
     frames = []
     paths = set()
+    pixels = {}
     for image_id, image in images.items():
         name = image.get("file_name")
         if not isinstance(name, str) or not name.strip() or Path(name).is_absolute():
@@ -147,21 +148,30 @@ def _load_split(directory: Path) -> tuple[tuple[Category, ...], tuple[Frame, ...
             if rgb.size != (width, height):
                 raise ValueError(f"{name}: EXIF-oriented size {rgb.size} differs from COCO {(width, height)}")
             digest = pixel_digest(rgb)
+        if digest in pixels:
+            raise ValueError(f"Duplicate image pixels: {pixels[digest]} and {path}")
+        pixels[digest] = path
         anns = objects[image_id]
+        boxes = tuple((a["category_id"], _xyxy(a, width, height)) for a in anns)
+        if len(set(boxes)) != len(boxes):
+            raise ValueError(f"Duplicate same-category bbox in image {image_id}")
         frames.append(Frame(
             path=path, image_id=image_id, width=width, height=height,
-            boxes=tuple((a["category_id"], _xyxy(a, width, height)) for a in anns),
+            boxes=boxes,
             annotation_ids=tuple(a["id"] for a in anns),
             groups=_groups(image), pixel_sha256=digest,
         ))
     return categories, tuple(frames)
 
 
-def load_dataset(root: str | Path) -> Dataset:
+def load_dataset(root: str | Path, *, require_groups: bool = False) -> Dataset:
     """Read preassigned train/valid splits, rejecting shared pixels or declared groups.
 
     Image and annotation IDs are local to a split. The same integer category ID
     must denote the same name across both splits. Head indices follow sorted IDs.
+    Set require_groups for video or multi-view data. A common key on every
+    image lets us compare declared group IDs. Pixel hashes alone cannot detect
+    related scenes after a crop or lossy re-encoding.
     """
     root = Path(root).expanduser().resolve()
     splits = {}
@@ -182,4 +192,13 @@ def load_dataset(root: str | Path) -> Dataset:
         for key, value in frame.groups:
             if (key, value) in groups:
                 raise ValueError(f"Shared {key}={value}: {groups[key, value]} and {frame.path}")
+    shared_keys = set(dict(train[0].groups))
+    for frame in (*train, *valid):
+        shared_keys.intersection_update(dict(frame.groups))
+    if not shared_keys:
+        msg = ("Cannot verify scene separation. Supply a common group_id, video_id, "
+               "sequence_id or scene_id field on every train and valid image.")
+        if require_groups:
+            raise ValueError(msg)
+        warnings.warn(msg, stacklevel=2)
     return Dataset(root, categories, train, valid)

@@ -1,8 +1,12 @@
 """RF-DETR 1.13.2 training boundary. Use the detector's native matching and auxiliary losses."""
 from collections import defaultdict
+from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import asdict
+from importlib.metadata import version
 import json
 import math
+import platform
 import random
 
 from PIL import Image
@@ -11,15 +15,16 @@ from torchvision.transforms import functional as tv
 from rfdetr.config import TrainConfig
 from rfdetr.models.lwdetr import build_criterion_from_config
 
-from . import sha256
+from ...datasets import prepare
+from . import _input_size, sha256
 
 
-def _sample(directory, image, annotations, model, device):
+def _sample(directory, image, annotations, model, device, input_size=512):
     width, height = image["width"], image["height"]
     with Image.open(directory / image["file_name"]) as crop:
         rgb = tv.to_tensor(crop.convert("RGB"))
     # Match the RF-DETR inference transform, including the square warp.
-    rgb = tv.resize(rgb, [512, 512], antialias=False)
+    rgb = tv.resize(rgb, [input_size, input_size], antialias=False)
     rgb = tv.normalize(rgb, model.means, model.stds)
     boxes, labels = [], []
     for ann in annotations:
@@ -51,11 +56,49 @@ def _adapt(adapter, categories):
     return net
 
 
-def fit(source, directory, categories, metadata, checkpoint):
+@contextmanager
+def _seed(device, seed):
+    """Keep the caller's RNG streams and deterministic-algorithm policy intact."""
+    devices = [] if device == "cpu" else [torch.cuda.current_device() if device == "cuda" else 0]
+    deterministic = torch.are_deterministic_algorithms_enabled()
+    warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    with torch.random.fork_rng(devices=devices, device_type=device):
+        torch.random.default_generator.manual_seed(seed)
+        if device != "cpu":
+            getattr(torch, device).manual_seed(seed)
+        try:
+            if not deterministic and device != "mps":
+                torch.use_deterministic_algorithms(True, warn_only=True)
+            yield
+        finally:
+            torch.use_deterministic_algorithms(deterministic, warn_only=warn_only)
+
+
+def fit(source, dataset, output_dir, settings):
+    size = settings["input_size"]
+    if size is None:
+        size = source.settings.get("input_size", source.default_input_size)
+    cfg = dict(settings, input_size=_input_size(size), optimizer="AdamW", weight_decay=0.0001,
+               backbone="frozen", classification="new", device=source.device)
+    prepared = prepare(dataset, output_dir / "tiles", tile_size=cfg["tile_size"], overlap=cfg["overlap"],
+                       min_side=cfg["min_side"], min_visibility=cfg["min_visibility"], include_valid=False)
+    with _seed(source.device, cfg["seed"]):
+        cfg.update(deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
+                   deterministic_warn_only=torch.is_deterministic_algorithms_warn_only_enabled(),
+                   bitwise_reproducibility_guaranteed=False)
+        metadata = dict(format="vv-hires/1", backend=source.backend, rfdetr=source.version,
+                        python=platform.python_version(), torch=version("torch"), torchvision=version("torchvision"),
+                        base_sha256=source.weights_sha256, manifest_sha256=sha256(prepared / "manifest.json"),
+                        categories=[asdict(c) for c in dataset.categories], settings=cfg)
+        adapter, history = _optimize(source, prepared / "train", dataset.categories, metadata, output_dir / "model.pt")
+    return adapter, metadata, history
+
+
+def _optimize(source, directory, categories, metadata, checkpoint):
     cfg = metadata["settings"]
     rng = random.Random(cfg["seed"])
-    torch.manual_seed(cfg["seed"])
     adapter = deepcopy(source)
+    adapter.settings = dict(cfg)
     model = adapter.model
     net = _adapt(adapter, categories)
     criterion, _ = build_criterion_from_config(model.model_config, TrainConfig(dataset_dir=None))
@@ -63,7 +106,7 @@ def fit(source, directory, categories, metadata, checkpoint):
     params = [p for p in net.parameters() if p.requires_grad]
     optimizer = torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     start = net.class_embed.weight.detach().clone()
-    data = json.loads((directory / "_annotations.coco.json").read_text())
+    data = json.loads((directory / "_annotations.coco.json").read_text(encoding="utf-8"))
     annotations = defaultdict(list)
     for row in data["annotations"]:
         annotations[row["image_id"]].append(row)
@@ -73,7 +116,7 @@ def fit(source, directory, categories, metadata, checkpoint):
     for _ in range(cfg["epochs"]):
         rng.shuffle(images)
         for offset in range(0, len(images), batch):
-            samples = [_sample(directory, image, annotations[image["id"]], model, adapter.device)
+            samples = [_sample(directory, image, annotations[image["id"]], model, adapter.device, cfg["input_size"])
                        for image in images[offset:offset + batch]]
             tensors, targets = zip(*samples)
             optimizer.zero_grad(set_to_none=True)
@@ -82,7 +125,7 @@ def fit(source, directory, categories, metadata, checkpoint):
             weights = criterion.weight_dict
             loss = torch.stack([value * weights[k] for k, value in terms.items() if k in weights]).sum()
             if not torch.isfinite(loss):
-                raise FloatingPointError(f"Nonfinite loss at step {len(losses)}")
+                raise RuntimeError(f"Nonfinite loss at step {len(losses)}")
             loss.backward()
             torch.nn.utils.clip_grad_norm_(params, 0.1, error_if_nonfinite=True)
             optimizer.step()

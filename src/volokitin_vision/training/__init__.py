@@ -1,12 +1,11 @@
-"""Single-device supervised fine-tuning on traceable COCO tiles."""
-from dataclasses import asdict, dataclass
-from importlib.metadata import version
-from pathlib import Path
+"""Validate splits and publish a complete training run from a trainable adapter."""
+from dataclasses import dataclass
+import hashlib
 import math
-import platform
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from ..datasets import load_dataset, prepare
-from ..detectors.rfdetr import sha256
+from ..datasets import load_dataset
 from ..export import write_json
 
 
@@ -18,28 +17,45 @@ class Run:
 
 
 def fine_tune(adapter, dataset, epochs, output_dir, *, batch_size=2, tile_size=1024, overlap=192,
-              lr=0.0001, seed=42):
-    """Fit decoder and heads, preserve the original model and save a standalone snapshot."""
-    from ..models.hires import VVHiResSmall
-    from ..detectors.rfdetr.fit import fit
+              lr=0.0001, seed=42, input_size=None, min_side=1.0, min_visibility=0.25, require_groups=False):
+    """Run adapter.fit on validated full frames in a private staging directory.
 
-    if any(type(n) is not int or n < 1 for n in (epochs, batch_size)) or not math.isfinite(lr) or lr <= 0:
+    The adapter owns preprocessing, optimization and the format of model.pt.
+    It returns an independent trained adapter, configuration and report fields.
+    The public directory only appears when all outputs are ready.
+    """
+    from ..models.hires import Model
+
+    if not callable(getattr(adapter, "fit", None)):
+        raise ValueError("This detector does not support training. Select a trainable adapter.")
+    if (any(type(n) is not int or n < 1 for n in (epochs, batch_size))
+            or type(lr) not in (int, float) or not math.isfinite(lr) or lr <= 0):
         raise ValueError("epochs and batch_size must be positive integers, lr must be finite and positive")
-    data = load_dataset(dataset)
-    out = Path(output_dir).expanduser().resolve()
-    out.mkdir(parents=True, exist_ok=False)
-    prepared = prepare(data, out / "tiles", tile_size=tile_size, overlap=overlap)
+    if type(seed) is not int or not 0 <= seed < 2**63:
+        raise ValueError("seed must be an integer in [0, 2**63)")
     settings = dict(epochs=epochs, batch_size=batch_size, tile_size=tile_size, overlap=overlap,
-                    lr=lr, seed=seed, input_size=512, optimizer="AdamW", weight_decay=0.0001,
-                    backbone="frozen", classification="new", device=adapter.device)
-    metadata = dict(format="vv-hires/1", backend=adapter.backend, rfdetr=adapter.version,
-                    python=platform.python_version(), torch=version("torch"), torchvision=version("torchvision"),
-                    base_sha256=adapter.weights_sha256, manifest_sha256=sha256(prepared / "manifest.json"),
-                    categories=[asdict(c) for c in data.categories], settings=settings)
-    write_json(out / "config.json", metadata)
-    checkpoint = out / "model.pt"
-    trained, history = fit(adapter, prepared / "train", data.categories, metadata, checkpoint)
-    model = VVHiResSmall._from_adapter(trained)
-    report = out / "report.json"
-    write_json(report, {**metadata, **history, "checkpoint_sha256": trained.weights_sha256})
-    return Run(checkpoint, report, model)
+                    lr=lr, seed=seed, input_size=input_size, min_side=min_side,
+                    min_visibility=min_visibility, require_groups=require_groups)
+    out = Path(output_dir).expanduser().absolute()
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(f"Expected a new training directory: {out}")
+    data = load_dataset(dataset, require_groups=require_groups)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp) / "run"
+        stage.mkdir()
+        trained, metadata, history = adapter.fit(data, stage, settings)
+        if tuple(trained.categories) != data.categories:
+            raise ValueError("Trained adapter categories differ from the dataset")
+        checkpoint = stage / "model.pt"
+        if checkpoint.is_symlink() or not checkpoint.is_file() or not checkpoint.stat().st_size:
+            raise ValueError("Training adapter must save a standalone model.pt")
+        with checkpoint.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        write_json(stage / "config.json", metadata)
+        write_json(stage / "report.json", {**metadata, **history, "checkpoint_sha256": digest})
+        model = Model(trained)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(f"Expected a new training directory: {out}")
+        stage.rename(out)
+    return Run(out / "model.pt", out / "report.json", model)
