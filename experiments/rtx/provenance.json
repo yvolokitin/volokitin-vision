@@ -1,0 +1,88 @@
+{
+  "archives": {
+    "VV-Pilot03-RTX.zip": "73692d2dedc7333b06f81ef1e4a5da99aefa7ea429ff8353d42721f4a410b37d",
+    "VV-RTX03-results.zip": "d2f536a3af0e8eb4ccacad171a383c9d0af3a161602786c30acbd165fd9dd83a",
+    "VV-RTX04.zip": "9c8f35e3d3ffb71ab6e8bc5bbc3959e0f5a336edfe201f222ec934c4e6b2aa51",
+    "VV-RTX04b-results.zip": "fe88ad39d016fec685f531d84b56714ad7a9d3bf4c0b72fdb5f36ef8dc6d1218",
+    "VV-RTX04b.zip": "03fb0f5a343bb5128efb070c59f3ff379f5a22735ce7f7b2fee0d0102f42120d",
+    "VV-RTX04c-results.zip": "b90ca0cc9f70f17a55257e83283ad2adbf28f600bb91d998d4cd984d3d70799c",
+    "VV-RTX04c.zip": "f38a89412db22d6d34bb10bdec32d3f735fe5408cd68162dc5f80017b4c37b1c"
+  },
+  "inputs": {
+    "pilot03/baseline02/SHA256SUMS": "19db23517981f08a4ba6ee4eee2baab1fe374a3f36de0a7d3daa29b13f29dfdd",
+    "pilot03/baseline02/baseline.json": "69769640a4c552f912b8f193e19f2366f778aa78ab5da404978b4c9688843f51",
+    "pilot03/baseline02/comparisons/m4-pilot01-adaptive-1024/report.json": "f63352a11e6cf02c1f783bdb692d3263bf430ba797e7b285c911e7fe1c86e0a5",
+    "pilot03/baseline02/comparisons/m4-pilot01-buffer-1024/report.json": "2aeabf93d3b2392107fc499f46cd5bb87005ad8fc5bfb93c3f97d7ce06c68eae",
+    "pilot03/baseline02/comparisons/songdo02-pilot/report.json": "59ca5ad3aee4008937f64b051b944d6aa0f02cd051494e088d02bae41ba808e6",
+    "pilot03/baseline02/runs/m4-selector108/selector.pt": "a355ecfd46962edaa782b46b7cb211e1c9a714cafe6fe47df8cfb7d9a0acb8f8",
+    "pilot03/index1000.json": "10dc458d01c816663cd58828185c75c1a8227573d10002ff4c18bdc344c4c700",
+    "pilot03/m4/frozen25/misses.csv": "d450e123e8340def7f36aef2ab7e326c0d54032def7e52659d43089d26440ebb",
+    "pilot03/m4/frozen25/report.json": "c012afd2a9cae3095bb3279ceeb47771ee8a025dec373528d8f24965636f8c35",
+    "pilot03/manifest.json": "1fcd3e1144a9af778b64921f69c1910331500d05b88dbb3012834bf1520f1db0",
+    "pilot03/split/orb.csv": "4c6179d1be155c91ee49b993634bb66a7a888bb31192da5761281f14ccaa63df",
+    "pilot03/split/sift.csv": "dff732ee6834cfd0403f722b236f7ab756173ac76d8508e3850e2eb5b0e8dc22",
+    "pilot03/split/split.json": "b0b3b6718d40ff0ee492bf53b12b6538a7e332340c3abcf98ccbc9af50b7cfd9",
+    "weights/rf-detr-small.pth": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33"
+  },
+  "mac": {
+    "config.json": "5c21438d53c7c47be5e3f2a121a10b50d3e04da9130331eb5a5dae33e1b6a632",
+    "inputs/frames.json": "f1af265d7121f7f958450d12d3a3f71fd02698074ce63e6c3f0daf8b7e75d960",
+    "inputs/order.json": "e936ec0873d99a9398318b19649b9426fb7baba301f5dc270277cdf9ddd25b61",
+    "inputs/pilot01-proof.json": "69c2dda02b7818064646ec6a05a38c39bef579bd9134d711c67dcfc3e45d19ed"
+  },
+  "sources": {
+    "04": {
+      "code_sha256": {
+        "bench.py": "a8c5f6b69922c04cbc4cecb81211836b73a7a2297ad0db72c337430c0bc6938b",
+        "vv/__init__.py": "4f100db8452071c16995c958cb8a48055411bcb2ac3adc222444563b7b245a4a",
+        "vv/compare.py": "f2f6c2e1d5f3e2c4229314bdaf3623c9e9accd0d9df5d93706045864548d2547",
+        "vv/dynamic.py": "3fd8d8d37f02f3870be9be97233b4deb4a6101d16c193e9833ac9cc9506b3c99",
+        "vv/inference04.py": "8339bec871d3731b4fcd6d5054b9c06182d7a08e5934246a837cd2ac43ff0e06",
+        "vv/paths.py": "649998b3418f4aaee12bd63b8cc68c05e2841a5947646db559131c4219374ea7",
+        "vv/prepare.py": "fb2350235a1ab56e88af0f76020fc40a7354ada95aa639a093a5006d76243258",
+        "vv/seams.py": "27537d2316681b74c2823131759ff4429642e55a05de09d20cab20dabc04c821",
+        "vv/selector.py": "4320e1f33ecc20b9357ffc8a2f51287c6fa0e6302d7a44c133c0692938039614",
+        "vv/train.py": "ee57c89ed1227778e28cae6feb2a5a42b40cc60b675794d0044bfac93e6c4118"
+      },
+      "launcher_sha256": "74cbb63a9ceb80cac8b88a1c0e9fce12cf32c49314d7a0e6e74cdea8c2cebf18",
+      "package_sha256": "6f2ec0aa4646d1e1b3e5493af42f752a26851e1cfa84eeae53b5174cab77bbd0"
+    },
+    "04b": {
+      "code_sha256": {
+        "bench.py": "f9fc57563271db9958d3d9a49fdbd5d22e41226a6bc51a59bdd9290c5a40e7ea",
+        "experiments/config04b.json": "adc4a7d1a325bf947d5f736a5023de87de7c27f19dc9590ce96ddff2de6b1574",
+        "vv/__init__.py": "4f100db8452071c16995c958cb8a48055411bcb2ac3adc222444563b7b245a4a",
+        "vv/compare.py": "f2f6c2e1d5f3e2c4229314bdaf3623c9e9accd0d9df5d93706045864548d2547",
+        "vv/dynamic.py": "3fd8d8d37f02f3870be9be97233b4deb4a6101d16c193e9833ac9cc9506b3c99",
+        "vv/inference04.py": "8339bec871d3731b4fcd6d5054b9c06182d7a08e5934246a837cd2ac43ff0e06",
+        "vv/inference04b.py": "01a8e14f3f897a6e7a22c6593014d17abfa226450c10b3aac6862a287ae700c0",
+        "vv/paths.py": "649998b3418f4aaee12bd63b8cc68c05e2841a5947646db559131c4219374ea7",
+        "vv/prepare.py": "fb2350235a1ab56e88af0f76020fc40a7354ada95aa639a093a5006d76243258",
+        "vv/seams.py": "27537d2316681b74c2823131759ff4429642e55a05de09d20cab20dabc04c821",
+        "vv/selector.py": "4320e1f33ecc20b9357ffc8a2f51287c6fa0e6302d7a44c133c0692938039614",
+        "vv/train.py": "ee57c89ed1227778e28cae6feb2a5a42b40cc60b675794d0044bfac93e6c4118"
+      },
+      "launcher_sha256": "e08a7bc4ddb2db74fe00e0c49f4eb369f8d6dfec8e269ca6b32b2b6294f571b1",
+      "package_sha256": "1130b542099d8a4d82d8a284381ae04510644d071ce1ca116b2c0b3a4d711fb5"
+    },
+    "04c": {
+      "code_sha256": {
+        "bench.py": "b1afe1fb20a5dab074eae8a530a91a5b664242b0c3b7e4deff4cf946a3f10a85",
+        "experiments/config04b.json": "adc4a7d1a325bf947d5f736a5023de87de7c27f19dc9590ce96ddff2de6b1574",
+        "vv/__init__.py": "4f100db8452071c16995c958cb8a48055411bcb2ac3adc222444563b7b245a4a",
+        "vv/compare.py": "f2f6c2e1d5f3e2c4229314bdaf3623c9e9accd0d9df5d93706045864548d2547",
+        "vv/dynamic.py": "3fd8d8d37f02f3870be9be97233b4deb4a6101d16c193e9833ac9cc9506b3c99",
+        "vv/fast04c.py": "61160dc6c42a15ef72cc04d5e513870974992923b4ab414e8c0f52b847215429",
+        "vv/inference04.py": "8339bec871d3731b4fcd6d5054b9c06182d7a08e5934246a837cd2ac43ff0e06",
+        "vv/inference04b.py": "01a8e14f3f897a6e7a22c6593014d17abfa226450c10b3aac6862a287ae700c0",
+        "vv/paths.py": "649998b3418f4aaee12bd63b8cc68c05e2841a5947646db559131c4219374ea7",
+        "vv/prepare.py": "fb2350235a1ab56e88af0f76020fc40a7354ada95aa639a093a5006d76243258",
+        "vv/seams.py": "27537d2316681b74c2823131759ff4429642e55a05de09d20cab20dabc04c821",
+        "vv/selector.py": "4320e1f33ecc20b9357ffc8a2f51287c6fa0e6302d7a44c133c0692938039614",
+        "vv/train.py": "ee57c89ed1227778e28cae6feb2a5a42b40cc60b675794d0044bfac93e6c4118"
+      },
+      "launcher_sha256": "71e5c0646d07a912437bc0d34d04a6112b802c55ec9f3059c64071ac3c4dd2d1",
+      "package_sha256": "2a83731b3e284baf0fa0302b36bfdfebf0f7fb2a5c0214a1af2edd96a37b9fb1"
+    }
+  }
+}

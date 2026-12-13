@@ -51,6 +51,8 @@ def main():
     parser.add_argument("--lock", type=Path, help="Replay thresholds calibrated on a different device")
     args = parser.parse_args()
     inputs, run = args.inputs, args.out
+    if not args.config.is_file():
+        parser.error("Pass --config /path/to/experiments/pilot03.json from the repository or kit")
     config = read(args.config)
     if (config["methods"] != list(LABELS) or config["threshold_step"] != .0025 or
             config["iou"] != .5 or config["warmup_frames"] < 1 or config["repeats"] < 1):

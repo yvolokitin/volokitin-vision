@@ -34,7 +34,7 @@ for(let j=0;j<slices.length;j++){
 }
 document.documentElement.innerHTML='<body>VV04B_OK_'+views+'</body>';
 """
-with tempfile.TemporaryDirectory(dir=root / "cache") as tmp,(root / "logs/chrome.log").open("w") as log:
+with tempfile.TemporaryDirectory() as tmp,(Path(tmp) / "chrome.log").open("w") as log:
     base = [chrome, "--headless=new", "--disable-background-networking", "--no-first-run",
             "--disable-gpu", "--no-default-browser-check", "--disable-extensions",
             "--disable-sync", "--host-resolver-rules=MAP * ~NOTFOUND", "--hide-scrollbars",
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(dir=root / "cache") as tmp,(root / "logs/chrome
     trial.write_text(page.read_text().replace("</script>",checks+"</script>"))
     result=run("tests",["--dump-dom"],trial)
     if b"<body>VV04B_OK_72</body>" not in result:raise RuntimeError('UI validation failed')
-    shot=root/"logs/report.png"
+    shot=Path(tmp)/"report.png"
     run("shot",["--screenshot="+str(shot)],page)
     assert shot.stat().st_size>50000
 print(json.dumps(dict(browser='Chrome',slices=9,bases=2,filters=4,views=72,ok=True)))

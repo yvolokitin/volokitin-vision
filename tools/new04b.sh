@@ -6,7 +6,7 @@ export VV_DATA="${VV_DATA:-$HOME/vision-data}"
 export BASE="${BASE:-$VV_DATA/pilot04/20261212T234025Z-m4}"
 template="$(cd "$(dirname "$0")/../.." && pwd)"
 export RUN="${1:-$VV_DATA/pilot04b/$(date -u +%Y%m%dT%H%M%SZ)-rerun}"
-[[ $RUN == "$VV_DATA/pilot04b/"* ]] && [[ -f "$template/pilot04b.patch" ]] || exit 2
+[[ $RUN == "$VV_DATA/pilot04b/"* ]] && [[ -f "$template/pilot04b.patch" ]] || { echo "Expected isolated archive with patch and valid RUN path. See experiments/pilot04/README.md." >&2; exit 2; }
 mkdir "$RUN"
 mkdir "$RUN"/{inputs,logs,cache}
 export PYTHONDONTWRITEBYTECODE=1 MPLCONFIGDIR="$RUN/cache/mpl" XDG_CACHE_HOME="$RUN/cache" TMPDIR="$RUN/cache"

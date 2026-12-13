@@ -277,6 +277,8 @@ def main():
 
 
 if __name__=='__main__':
+    from .freeze04 import require_run
+    require_run("config.json", "inputs/frames.json", "before.sha256")
     try:main()
     except Exception as error:
         status('error',error=repr(error))

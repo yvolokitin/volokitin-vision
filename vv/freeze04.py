@@ -21,6 +21,17 @@ PRIMARY=['grid','fixed','six','pilot02','pilot04']
 FILTERS=['pilot02_strict','pilot04_strict','grid_support','six_support']
 
 
+def require_run(*files):
+    """Refuse to write to a checkout parent or an installed Python prefix."""
+    if not __debug__:
+        raise SystemExit("The historical runners require Python assertions. Remove -O.")
+    if (Path(__file__).resolve().parent != SRC / "vv" or
+            not all((ROOT / name).is_file() for name in files) or
+            not (ROOT / "inputs").is_dir() or not (ROOT / "cache").is_dir()):
+        raise SystemExit("Expected an isolated Pilot 04 run with RUN/src/vv and RUN/inputs. "
+                         "See experiments/pilot04/README.md.")
+
+
 def sha(file):
     with file.open('rb') as f:
         return hashlib.file_digest(f,'sha256').hexdigest()

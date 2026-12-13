@@ -330,6 +330,8 @@ def main():
     args = parser.parse_args()
     try:
         build(args.index, args.out, baseline=args.baseline, workers=args.workers)
+    except ImportError as exc:
+        parser.exit(1, f"{exc}. Install OpenCV with pip install 'volokitin-vision[legacy]'\n")
     except (OSError, ValueError, KeyError) as exc:
         parser.exit(1, f"{exc}\n")
 

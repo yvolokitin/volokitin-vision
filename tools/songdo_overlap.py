@@ -13,7 +13,10 @@ from io import StringIO
 import json
 from pathlib import Path
 
-import cv2 as cv
+try:
+    import cv2 as cv
+except ImportError as exc:
+    raise SystemExit("Install OpenCV with pip install 'volokitin-vision[legacy]'") from exc
 import numpy as np
 
 

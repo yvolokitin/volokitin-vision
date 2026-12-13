@@ -13,6 +13,17 @@ EDGE = ["grid_support","fixed_support","six_support","pilot04"]
 THREAD = ["six_support","six_support_thread","six_support_edge","six_support_edge_thread"]
 
 
+def original_hashes(inventory, paths, root):
+    """Match the entire file set under one old root, even for common names."""
+    relative = {p: p.relative_to(root).as_posix() for p in paths}
+    suffix = "/" + next(iter(relative.values()))
+    prefixes = {key[:-len(suffix)] for key in inventory if key.endswith(suffix)}
+    matches = [base for base in prefixes if all(base + "/" + key in inventory for key in relative.values())]
+    if len(matches) != 1:
+        raise ValueError(f"Missing or ambiguous source location for {root}")
+    return {path: inventory[matches[0] + "/" + name] for path, name in relative.items()}
+
+
 def check():
     import vv
     assert Path(vv.__file__).resolve()==SRC/"vv/__init__.py"
@@ -33,12 +44,14 @@ def check():
     assert command('git','--no-optional-locks','status','--porcelain=v1','-uall')==(I/'git-before.txt').read_text().strip()
     files=[REPO/os.fsdecode(name) for name in (PARENT/'inputs/source-files.z').read_bytes().split(b'\0') if name]
     original=read(PARENT/'inputs/sha256.json')
-    for f in files:
-        assert sha(f)==original[str(f)],str(f)
+    for f, expected in original_hashes(original, files, REPO).items():
+        assert sha(f)==expected,str(f)
     cfg=read(I/'pilot04.json')
-    assert sha(NET)==cfg['selector_sha256']==original[str(NET)]
-    assert sha(DETECTOR)==cfg['detector_sha256']==original[str(DETECTOR)]
     frames,order=read(I/'frames.json'),read(I/'order.json')
+    images = [IMAGES/f['file_name'] for group in ('evaluation', 'validation') for f in frames[group]]
+    inputs = original_hashes(original, [NET, DETECTOR, *images], DATA)
+    assert sha(NET)==cfg['selector_sha256']==inputs[NET]
+    assert sha(DETECTOR)==cfg['detector_sha256']==inputs[DETECTOR]
     seen=set()
     checksums={}
     for cohort,n in [('evaluation',175),('validation',126)]:
@@ -50,7 +63,7 @@ def check():
             assert f['file_name']==f"{f['id']:05}.jpg" and f['split']==cohort
             file=IMAGES/f['file_name']
             checksums[str(file)]=sha(file)
-            assert checksums[str(file)]==original[str(file)]
+            assert checksums[str(file)]==inputs[file]
     checksums.update({str(f):sha(f) for f in files+[NET,DETECTOR]})
     assert sum(len(s["boxes"]) for s in frames['evaluation'])==6212
     assert cfg['validation_selection']==read(PARENT/'selection.json')['validation_ids']==order['validation'][2:14]
