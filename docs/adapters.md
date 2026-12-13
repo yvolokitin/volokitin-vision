@@ -21,7 +21,7 @@ The factory accepts keyword arguments `device`, `weights` and `checkpoint`.
 It must return an initialized adapter, or a trainer for a model that has no
 initial weights. Reject unsupported modes and incompatible weights explicitly.
 Built-in names take precedence and ambiguous plugin names fail. Select with
-`vv predict photo.png --adapter my-detector --mode native --checkpoint model.pt`
+`volokitin-vision predict photo.png --adapter my-detector --mode native --checkpoint model.pt`
 or set `"adapter": "my-detector"` in a collection config.
 
 ## Inference

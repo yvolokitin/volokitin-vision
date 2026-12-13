@@ -1,0 +1,3 @@
+#!/bin/sh
+# Opt in per command by adding compat/bin to PATH in an activated venv.
+exec python -m volokitin_vision "$@"

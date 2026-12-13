@@ -1,1 +1,1 @@
-"""User-facing models. CarMap is an explicit, independent Songdo profile."""
+"""User-facing models and adapter-independent operations."""

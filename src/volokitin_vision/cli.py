@@ -29,7 +29,7 @@ def _doctor():
 
 
 def _parser():
-    parser = argparse.ArgumentParser(prog="vv", description="High-resolution object detection")
+    parser = argparse.ArgumentParser(prog="volokitin-vision", description="High-resolution object detection")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="action", required=True)
     subs.add_parser("doctor", help="Show environment and available accelerators")
@@ -45,7 +45,7 @@ def _parser():
         group = sub.add_mutually_exclusive_group()
         group.add_argument("--weights", type=Path, help="Local RF-DETR Small COCO weights")
         if action != "train":
-            group.add_argument("--checkpoint", type=Path, help="Standalone VV model.pt from vv train")
+            group.add_argument("--checkpoint", type=Path, help="Standalone model.pt from volokitin-vision train")
         if action == "classes":
             continue
         sub.add_argument("--tile-size", type=int, default=1024 if action == "train" else None)
@@ -141,12 +141,14 @@ def main():
             body = json.dumps(_run(args, staged), indent=2, ensure_ascii=False, allow_nan=False)
         print(body)
     except ImportError as exc:
-        extra = "train" if args.action == "train" else "rfdetr"
-        if getattr(args, "adapter", None) == "detail":
-            extra = "detail"
-        parser.exit(1, f"vv: {exc}. Install the required dependencies: pip install 'volokitin-vision[{extra}]'\n")
+        adapter = getattr(args, "adapter", None)
+        if adapter not in ("rfdetr", "detail"):
+            parser.exit(1, f"{parser.prog}: {exc}\n")
+        extra = "train" if adapter == "rfdetr" and args.action == "train" else adapter
+        requirement = f"volokitin-vision[{extra}]=={__version__}" if __version__ != "source" else f".[{extra}]"
+        parser.exit(1, f"{parser.prog}: {exc}. Install with python -m pip install '{requirement}'\n")
     except (ValueError, OSError, RuntimeError) as exc:
-        parser.exit(1, f"vv: {exc}\n")
+        parser.exit(1, f"{parser.prog}: {exc}\n")
 
 
 if __name__ == "__main__":

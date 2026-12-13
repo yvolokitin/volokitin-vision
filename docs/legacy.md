@@ -1,8 +1,30 @@
-# Songdo compatibility guide
+# Compatibility with development checkouts
+
+## CLI migration
+
+The public package exposes `volokitin-vision` and `python -m volokitin_vision`.
+The original module invocation `python -m volokitin_vision.cli` still works.
+Keep existing arguments and change only the program name. Another
+[PyPI project](https://pypi.org/project/vv/0.0.7/) installs a `vv` executable.
+Use a fresh virtual environment when moving from a development build.
+
+For an unchanged shell script that calls `vv`, activate your virtual environment
+and run from this checkout on macOS or Linux.
+
+```bash
+PATH="$PWD/compat/bin:$PATH" vv --version
+PATH="$PWD/compat/bin:$PATH" ./my-old-script.sh
+```
+
+The [wrapper](../compat/bin/vv) uses the active Python interpreter. This
+override lasts for that command only. The wheel never writes a `vv` executable.
+
+## Songdo
 
 This is the historical car-detection workflow from the original README.
-The `vv` Python package retains the old `python -m vv.*` commands, reports
-and mode IDs. The new [VV-HiRes API](../README.md) has its own class mapping,
+The checkout retains the old `python -m vv.*` commands, reports, VV-CarMap
+and mode IDs. These require the source tree. The `legacy` extra adds OpenCV.
+The [VV-HiRes API](../README.md) has its own class mapping,
 geometry, training and evaluation. Historical experiment notes are preserved
 in their original language.
 

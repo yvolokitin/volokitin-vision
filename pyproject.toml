@@ -1,29 +1,55 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
 
 [project]
 name = "volokitin-vision"
-version = "0.4.0.dev0"
+version = "0.4.0a1"
+authors = [{name = "Volokitin Vision contributors"}]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-description = "High-resolution detection, evaluation and fine-tuning with RF-DETR Small"
+description = "High-resolution object detection, tiled inference, evaluation and fine-tuning with RF-DETR Small"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = ["Pillow>=10.1,<14", "numpy>=1.26,<3"]
+keywords = ["computer vision", "object detection", "tiled inference", "RF-DETR", "COCO"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+
+[project.urls]
+Homepage = "https://github.com/yvolokitin/volokitin-vision"
+Documentation = "https://github.com/yvolokitin/volokitin-vision#readme"
+Source = "https://github.com/yvolokitin/volokitin-vision"
+Changelog = "https://github.com/yvolokitin/volokitin-vision/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 detail = ["torch>=2.6"]
-rfdetr = ["rfdetr==1.13.2"]
-train = ["rfdetr[train]==1.13.2"]
+rfdetr = ["rfdetr==1.13.2", "torch>=2.6", "torchvision>=0.21"]
+train = ["rfdetr[train]==1.13.2", "torch>=2.6", "torchvision>=0.21"]
+# OpenCV for historical commands run from the source checkout.
 legacy = ["opencv-python-headless>=4.9"]
 
 [project.scripts]
-vv = "volokitin_vision.cli:main"
+volokitin-vision = "volokitin_vision.cli:main"
 
-[tool.setuptools]
-package-dir = {"" = "src", vv = "vv"}
-packages = ["vv", "volokitin_vision", "volokitin_vision.models", "volokitin_vision.models.carmap", "volokitin_vision.models.hires", "volokitin_vision.detectors", "volokitin_vision.detectors.rfdetr", "volokitin_vision.datasets", "volokitin_vision.training", "volokitin_vision.inference", "volokitin_vision.tiling", "volokitin_vision.evaluation", "volokitin_vision.export"]
+[tool.hatch.build]
+skip-excluded-dirs = true
+exclude = ["/src/volokitin_vision/models/carmap"]
+dev-mode-dirs = ["src"]
 
-[tool.setuptools.package-data]
-vv = ["*.html", "songdo40.json"]
+[tool.hatch.build.targets.wheel]
+core-metadata-version = "2.4"
+include = ["/src/volokitin_vision/**/*.py"]
+sources = ["src"]
+
+[tool.hatch.build.targets.sdist]
+core-metadata-version = "2.4"
+include = ["/src/volokitin_vision/**/*.py", "/CHANGELOG.md", "/LICENSE", "/README.md", "/pyproject.toml"]

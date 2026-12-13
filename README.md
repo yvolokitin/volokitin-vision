@@ -7,40 +7,46 @@ with a full-resolution image pipeline. RF-DETR predicts the classes, scores and
 boxes. Volokitin Vision handles coverage, batching, coordinate restoration,
 merging, dataset checks, fine-tuning, checkpoints and evaluation.
 
-[Apache-2.0](LICENSE) · [Training](#train-on-your-own-classes) · [Measurements](experiments/hires/README.md) ·
-[Benchmarks](benchmarks/README.md) · [Research roadmap](docs/hires-research.md) ·
-[Songdo compatibility](docs/legacy.md)
+**0.4.0a1** is the first public alpha. Pin the version for reproducible runs.
+The Python API, CLI options and checkpoint formats may change during the alpha.
 
-To reproduce the earlier car detection experiments, start with
-[Pilot 01](experiments/pilot01/README.md) for grid baselines,
-[Pilot 02](experiments/pilot02/README.md) for dynamic windows,
-[Pilot 03](experiments/pilot03/README.md) for held-out frames at previously seen locations or
-[Pilots 04 and 04b](experiments/pilot04/README.md) for the fallback grid.
-In those car experiments one Mac session reached 2.078×. On a
-[3090](experiments/rtx/README.md) the same candidate achieved 1.507×.
-The 2× target remains unmet on that GPU.
+[Apache-2.0](https://github.com/yvolokitin/volokitin-vision/blob/main/LICENSE) · [Training](https://github.com/yvolokitin/volokitin-vision#train-on-your-own-classes) ·
+[Detector adapters](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/adapters.md) · [Changelog](https://github.com/yvolokitin/volokitin-vision/blob/main/CHANGELOG.md) ·
+[Measurements](https://github.com/yvolokitin/volokitin-vision/blob/main/experiments/hires/README.md) · [Benchmarks](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/README.md) ·
+[Research roadmap](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/hires-research.md) · [Songdo compatibility](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md)
 
 ## Install
 
-Use Python 3.11–3.13. The full local workflow was exercised with Python 3.12
-on Apple Silicon. From the checkout on macOS or Linux run
+Use Python 3.11–3.13. For inference on macOS or Linux, start in a clean environment.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install '.[train]'
-vv doctor
-vv --help
-vv classes
+python -m pip install 'volokitin-vision[rfdetr]==0.4.0a1'
+volokitin-vision doctor
+volokitin-vision --help
+volokitin-vision classes
 ```
 
-For inference alone use `python -m pip install '.[rfdetr]'`. For geometry, COCO
-validation and offline tests use `python -m pip install .`. On Linux with an
-NVIDIA GPU install a [matching PyTorch and torchvision build](https://pytorch.org/get-started/locally/)
+| Install with `python -m pip install` | Features |
+| --- | --- |
+| `volokitin-vision==0.4.0a1` | Offline classes, image geometry, tiling, COCO validation, metrics and custom adapters. Only NumPy and Pillow are required. |
+| `'volokitin-vision[rfdetr]==0.4.0a1'` | Pretrained RF-DETR Small inference and evaluation. |
+| `'volokitin-vision[train]==0.4.0a1'` | RF-DETR inference and fine-tuning. Install this extra before the training example below. |
+| `'volokitin-vision[detail]==0.4.0a1'` | Experimental native PyTorch detector, trained from scratch. |
+| `'volokitin-vision[legacy]==0.4.0a1'` | OpenCV dependency for historical scripts in the source checkout. |
+
+The command also works as `python -m volokitin_vision`. For scripts written
+against the development checkout, replace the leading `vv` with
+`volokitin-vision` or see the [compatibility instructions](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md).
+The unrelated [vv project](https://pypi.org/project/vv/) installs a command of that name.
+This wheel installs only `volokitin-vision`.
+
+On Linux with an NVIDIA GPU install a [matching PyTorch and torchvision build](https://pytorch.org/get-started/locally/)
 before installing the extras. Use `--device auto` to prefer CUDA, then MPS,
 then CPU. An explicitly requested unavailable device raises an error.
 Use `--device mps` on an Apple Silicon Mac or
-`CUDA_VISIBLE_DEVICES=0 vv predict street_4k.jpg --device cuda --classes person --json people.json`
+`CUDA_VISIBLE_DEVICES=0 volokitin-vision predict street_4k.jpg --device cuda --classes person --json people.json`
 on a single RTX 3090.
 
 By default RF-DETR downloads its official Small COCO weights on first use.
@@ -63,11 +69,11 @@ depth integer and floating point samples are rejected before RGB conversion
 where Pillow exposes their original depth.
 
 ```bash
-vv predict street_4k.jpg --classes person --json people.json --overlay people.jpg
-vv predict street_8k.jpg --classes person bicycle car --batch-size 4 \
+volokitin-vision predict street_4k.jpg --classes person --json people.json --overlay people.jpg
+volokitin-vision predict street_8k.jpg --classes person bicycle car --batch-size 4 \
   --tile-size 1024 --overlap 192 --score 0.25 --iou 0.5 \
   --json scene.json --overlay scene.jpg --coco results.json --image-id 8
-vv predict street_4k.jpg --mode whole --input-size 960 --json whole.json
+volokitin-vision predict street_4k.jpg --mode whole --input-size 960 --json whole.json
 ```
 
 ```python
@@ -84,7 +90,7 @@ scene.save_coco("api-results.json", image_id=8)
 
 - `classes=None` keeps all supported classes. The COCO map contains 80 names.
   An empty list, a single string or an unknown name raises `ValueError`.
-  Quote multi-word CLI names such as `"traffic light"`. Use `vv classes` offline.
+  Quote multi-word CLI names such as `"traffic light"`. Use `volokitin-vision classes` offline.
 - Coordinates are absolute xyxy pixel edges after EXIF orientation. Right and
   bottom are exclusive. JSON includes backend, version, device, width, height,
   package version, weight hash, rejection counters, stage timings in milliseconds, window origins, class name, dataset category ID
@@ -105,7 +111,7 @@ scene.save_coco("api-results.json", image_id=8)
   Unobserved gaps, occlusion and dense overlapping people can still produce
   incorrect joins or duplicates. Compare `--mode whole --input-size 960` on
   close-ups. Use `merger=volokitin_vision.tiling.nms` in Python for the old
-  grid policy. See the [before/after checks](experiments/hires/README.md).
+  grid policy. See the [before/after checks](https://github.com/yvolokitin/volokitin-vision/blob/main/experiments/hires/README.md).
 
 ## Train on your own classes
 
@@ -142,14 +148,14 @@ the pixel check cannot identify. Use COCO Detection from AnnotateIt if it
 matches this schema. A native AnnotateIt export was unavailable for validation.
 
 ```bash
-vv train --dataset my_dataset --epochs 1 --batch-size 2 --output-dir my_run
-vv classes --checkpoint my_run/model.pt
-vv predict unseen_8k.jpg --checkpoint my_run/model.pt --json predictions.json --overlay custom.jpg
-vv evaluate --checkpoint my_run/model.pt --dataset my_dataset --match-iou 0.5 --json metrics.json
+volokitin-vision train --dataset my_dataset --epochs 1 --batch-size 2 --output-dir my_run
+volokitin-vision classes --checkpoint my_run/model.pt
+volokitin-vision predict unseen_8k.jpg --checkpoint my_run/model.pt --json predictions.json --overlay custom.jpg
+volokitin-vision evaluate --checkpoint my_run/model.pt --dataset my_dataset --match-iou 0.5 --json metrics.json
 ```
 
 The Python equivalent below uses a new output directory. The two example
-files in [examples](examples) can also be run directly.
+files in [examples](https://github.com/yvolokitin/volokitin-vision/tree/main/examples) can also be run directly.
 
 ```python
 from volokitin_vision import VVHiResSmall
@@ -209,16 +215,18 @@ with well-separated object centers. Full-frame gradients are memory-intensive
 and the head can represent one center per class per 8 × 8 cell.
 
 ```bash
-python -m pip install '.[detail]'
-vv train --adapter detail --dataset small_dataset --tile-size 128 --output-dir native_run
-vv predict example.png --adapter detail --mode native --checkpoint native_run/model.pt
+python -m pip install 'volokitin-vision[detail]==0.4.0a1'
+volokitin-vision train --adapter detail --dataset small_dataset --tile-size 128 --output-dir native_run
+volokitin-vision predict example.png --adapter detail --mode native --checkpoint native_run/model.pt
 ```
 
-[Adapter registration and checkpoint ownership](docs/adapters.md) cover
-installed plugins and Python factories. [The locked diagnostic](benchmarks/decision.md)
+[Adapter registration and checkpoint ownership](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/adapters.md) cover
+installed plugins and Python factories. [The locked diagnostic](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/decision.md)
 defines the evidence needed before the next routing study.
 
 ## Development
+
+Run these commands from a [source checkout](https://github.com/yvolokitin/volokitin-vision) in a fresh environment.
 
 ```bash
 python -m pip install -e .
@@ -234,8 +242,8 @@ VV_INTEGRATION=1 VV_WEIGHTS="$RF_HOME/rf-detr-small.pth" VV_DATASET=my_dataset \
   python -m unittest discover -s tests -p test_hires_integration.py -v
 ```
 
-The library lives in [src/volokitin_vision](src/volokitin_vision). The
-independent [vv](vv) package retains Songdo commands, original algorithms and
-model export entry points. D-FINE is [planned](src/volokitin_vision/detectors/dfine/README.md).
-The [paper directory](papers/paper01/README.md) only describes reproducibility.
-See [dataset provenance](DATASETS.md) and [the legacy guide](docs/legacy.md).
+The library lives in [src/volokitin_vision](https://github.com/yvolokitin/volokitin-vision/tree/main/src/volokitin_vision). The
+checkout also contains [vv](https://github.com/yvolokitin/volokitin-vision/tree/main/vv) for historical Songdo commands, original
+algorithms and model export. This code and VV-CarMap are source-only. D-FINE is [planned](https://github.com/yvolokitin/volokitin-vision/blob/main/src/volokitin_vision/detectors/dfine/README.md).
+The [paper directory](https://github.com/yvolokitin/volokitin-vision/blob/main/papers/paper01/README.md) only describes reproducibility.
+See [dataset provenance](https://github.com/yvolokitin/volokitin-vision/blob/main/DATASETS.md) and [the legacy guide](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md).

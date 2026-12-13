@@ -25,18 +25,28 @@ jobs:
             python: '3.12'
             extras: train
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
       - name: Install CPU PyTorch
         if: matrix.extras == 'train'
         run: python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-      - name: Build and install wheel
+      - name: Check both release formats and build the wheel from the sdist
+        id: build_dist
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12' && matrix.extras == 'base'
         run: |
-          python -m pip wheel . --no-deps -w dist
+          python -m pip install build 'twine>=6.1'
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" python -m build
+          python -m twine check --strict dist/*
+          python tools/check_dist.py dist
+      - name: Build wheel directly
+        if: steps.build_dist.outcome == 'skipped'
+        run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" python -m pip wheel . --no-deps -w dist
+      - name: Install wheel
+        run: |
           wheel=$(echo dist/*.whl)
           if [ "${{ matrix.extras }}" = train ]; then
             python -m pip install "$wheel[train]"
@@ -44,16 +54,18 @@ jobs:
             python -m pip install "$wheel"
           fi
           python -m pip check
+      - name: Check the legacy command in its source checkout
+        run: python -m vv.compare --help
       - name: Exercise installed entry points and tests outside the repository
         working-directory: ${{ runner.temp }}
         env:
           HF_HUB_OFFLINE: '1'
           OMP_NUM_THREADS: '2'
         run: |
-          vv --help
-          vv --version
-          vv classes | python -c "import sys, json; assert len(json.load(sys.stdin)) == 80"
-          python -m vv.compare --help
+          volokitin-vision --help
+          volokitin-vision --version
+          python -m volokitin_vision --version
+          volokitin-vision classes | python -c "import sys, json; assert len(json.load(sys.stdin)) == 80"
           if [ "${{ matrix.extras }}" = train ]; then
             python -c "import torch, torchvision, rfdetr"
           fi
