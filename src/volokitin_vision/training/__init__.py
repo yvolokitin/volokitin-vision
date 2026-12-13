@@ -1,12 +1,12 @@
 """Validate splits and publish a complete training run from a trainable adapter."""
 from dataclasses import dataclass
 import hashlib
+import json
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ..datasets import load_dataset
-from ..export import write_json
 
 
 @dataclass
@@ -52,8 +52,13 @@ def fine_tune(adapter, dataset, epochs, output_dir, *, batch_size=2, tile_size=1
             raise ValueError("Training adapter must save a standalone model.pt")
         with checkpoint.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        write_json(stage / "config.json", metadata)
-        write_json(stage / "report.json", {**metadata, **history, "checkpoint_sha256": digest})
+        # The private directory is published atomically below. No hard link
+        # is required for either file, even on filesystems such as exFAT.
+        report = {**metadata, **history, "checkpoint_sha256": digest}
+        for name, body in (("config.json", metadata), ("report.json", report)):
+            with (stage / name).open("x", encoding="utf-8") as stream:
+                json.dump(body, stream, indent=2, ensure_ascii=False, allow_nan=False)
+                stream.write("\n")
         model = Model(trained)
         if out.exists() or out.is_symlink():
             raise FileExistsError(f"Expected a new training directory: {out}")
