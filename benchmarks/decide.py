@@ -26,7 +26,13 @@ def summarize(tracks, protocol):
     area = product["small_area_px2"]["max_exclusive"]
     edges = product["person_height_bins_px"][1:-1]
     result = {}
+    cohort = None
     for name, rows in tracks.items():
+        ids = {row["image_id"]: (row["group"], sorted(row["gt"])) for row in rows}
+        if cohort is None:
+            cohort = ids
+        if not ids or len(ids) != len(rows) or ids != cohort:
+            raise ValueError(f"Unpaired decision cohort for {name}: check image IDs, groups and ground truth")
         by_group = defaultdict(list)
         for row in rows:
             by_group[row["group"]].append(row)
@@ -52,45 +58,90 @@ def summarize(tracks, protocol):
     return result
 
 
-def _gain(rows, metric, product, confidence):
-    """Paired scene resampling. Reselect the strongest cheap route in each draw."""
-    guided, *cheap = rows
-    groups = sorted(guided["scenes"])
-    scenes = [[item["scenes"][g][metric] for g in groups] for item in rows]
+def _gain(results, guided, cheap, whole, metric, product, confidence):
+    """Compare the guide with the best baseline, paired by capture group."""
+    groups = sorted(results[guided]["scenes"])
+    names = [guided, *whole, *cheap]
+    scenes = [[results[name]["scenes"][g][metric] for g in groups] for name in names]
     gt = np.array([s["small_gt"] for s in scenes[0]])
     tp = np.array([[s["small_tp"] for s in row] for row in scenes])
     if not gt.sum():
-        return dict(gain=None, ci=None, valid_draws=0)
+        return dict(gain=None, ci=None, valid_draws=0, best_baseline=None,
+                    best_whole=None, best_cheap=None, cheap_minus_whole=dict(gain=None, ci=None))
+
+    # Scores are pooled true-positive counts with an identical small-GT denominator.
+    # Ties in each family follow the order in the pinned configuration.
+    first_cheap = 1 + len(whole)
     scores = tp.sum(axis=1)
-    gain = float((scores[0] - max(scores[1:])) / gt.sum())
+    w = 1 + int(scores[1:first_cheap].argmax())
+    c = first_cheap + int(scores[first_cheap:].argmax())
+    best = w if scores[w] >= scores[c] else c
+    gain = float((scores[0] - scores[best]) / gt.sum())
+    cheap_gain = float((scores[c] - scores[w]) / gt.sum())
     rng = np.random.default_rng(product["bootstrap_seed"])
-    draws = []
+    draws, cheap_draws = [], []
     remaining = product["bootstrap_replicates"]
     while remaining:
         n = min(remaining, 256)
         remaining -= n
         multiplicity = rng.multinomial(len(groups), np.full(len(groups), 1 / len(groups)), size=n)
         hits = multiplicity @ tp.T
-        difference = hits[:, 0] - hits[:, 1:].max(axis=1)
         total = multiplicity @ gt
-        draws.extend(difference[total > 0] / total[total > 0])
-    tail = (1 - confidence) / 2
-    interval = np.quantile(draws, (tail, 1 - tail)).tolist() if draws else None
-    return dict(gain=gain, ci=interval, valid_draws=len(draws))
+        valid = total > 0
+        # Both winning methods, and which family wins, can change in each draw.
+        whole_tp = hits[:, 1:first_cheap].max(axis=1)
+        cheap_tp = hits[:, first_cheap:].max(axis=1)
+        difference = hits[:, 0] - np.maximum(whole_tp, cheap_tp)
+        draws.extend(difference[valid] / total[valid])
+        cheap_draws.extend((cheap_tp - whole_tp)[valid] / total[valid])
+
+    def interval(samples):
+        tail = (1 - confidence) / 2
+        return np.quantile(samples, (tail, 1 - tail)).tolist() if samples else None
+
+    return dict(gain=gain, ci=interval(draws), valid_draws=len(draws),
+                best_baseline=names[best], best_whole=names[w], best_cheap=names[c],
+                cheap_minus_whole=dict(gain=cheap_gain, ci=interval(cheap_draws)))
+
+
+def _comparators(results, spec):
+    """Require every whole-frame method from the checked collection configuration."""
+    protocol, _, cfg = locked()
+    if spec["config_sha256"] != protocol["diagnostic"]["config_sha256"]:
+        raise ValueError("Unexpected diagnostic configuration for decision")
+    whole = [name for name, options in cfg["methods"].items() if options["mode"] == "whole"]
+    budget = spec["decision_budget_pct"]
+    guided = f"gt_greedy@{budget}"
+    cheap = [f"{name}@{budget}" for name in spec["cheap_routes"]]
+    if not whole or not cheap:
+        raise ValueError("Both whole-frame and cheap routing baselines are required")
+    cohort = None
+    for name in (guided, *whole, *cheap):
+        if name not in results:
+            raise ValueError(f"Missing decision method: {name}")
+        for metric in ("fixed", "matched"):
+            scenes = results[name]["scenes"]
+            signature = {g: (s[metric]["frames"], s[metric]["gt"], s[metric]["small_gt"])
+                         for g, s in scenes.items()}
+            if cohort is None:
+                cohort = signature
+            if not signature or signature != cohort:
+                raise ValueError(f"Unpaired decision cohort for {name} at {metric}")
+    return guided, cheap, whole
 
 
 def decision(results, protocol):
     """Conservative tri-state decision, distinct from the point-estimate stop rule."""
     spec, product = protocol["diagnostic"], protocol["product_tracks"]
     rule = spec["stop_if"]
-    budget = spec["decision_budget_pct"]
-    rows = [results[f"{name}@{budget}"] for name in ("gt_greedy", *spec["cheap_routes"])]
-    guided = rows[0]
-    groups = sum(s["fixed"]["small_gt"] > 0 for s in guided["scenes"].values())
-    fixed, matched = (_gain(rows, key, product, rule["confidence"]) for key in ("fixed", "matched"))
+    guided, cheap, whole = _comparators(results, spec)
+    groups = sum(s["fixed"]["small_gt"] > 0 for s in results[guided]["scenes"].values())
+    fixed, matched = (_gain(results, guided, cheap, whole, key, product, rule["confidence"])
+                      for key in ("fixed", "matched"))
     a, b = rule["fixed_gain_below"], rule["matched_gain_at_most"]
     result = dict(status="INCONCLUSIVE", fixed=fixed, matched=matched, point_stop=None,
-                  groups_with_small=groups, small_gt=guided["fixed"]["small_gt"])
+                  groups_with_small=groups, small_gt=results[guided]["fixed"]["small_gt"],
+                  comparison=dict(version="best-route-or-whole-v1", guided=guided, cheap=cheap, whole=whole))
     if fixed["gain"] is not None:
         result["point_stop"] = fixed["gain"] < a or matched["gain"] <= b
     if groups < spec["min_scenes_with_small"] or result["small_gt"] < spec["min_small_people"]:
