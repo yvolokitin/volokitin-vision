@@ -84,6 +84,13 @@ the entire 12.9 GB train archive. It verifies MD5 before extraction and supports
 resuming partial transfers. The subset selected by sorted filenames differs
 from the [Pilot 01 archive prefix](../experiments/pilot01/README.md).
 
+An existing `$VV_DATA/songdo-v2/train.zip` can be reused. After an interrupted
+transfer the downloader resumes at the size of `train.zip.part`. It starts
+curl at most 25 times and stops after five consecutive failures without
+progress. Run the same command again to resume. If the server refuses a
+range request, move the partial file aside before restarting. Omit
+`--limit` to extract the remaining images from a verified archive.
+
 ```bash
 python -m vv.download --limit 40
 python -m vv.prepare --limit 40 --dataset pilot --budget 12

@@ -11,6 +11,12 @@ merging, dataset checks, fine-tuning, checkpoints and evaluation.
 [Benchmarks](benchmarks/README.md) · [Research roadmap](docs/hires-research.md) ·
 [Songdo compatibility](docs/legacy.md)
 
+To reproduce the earlier car detection experiments, start with
+[Pilot 01](experiments/pilot01/README.md) for grid baselines,
+[Pilot 02](experiments/pilot02/README.md) for dynamic windows,
+[Pilot 03](experiments/pilot03/README.md) for scene transfer or
+[Pilots 04 and 04b](experiments/pilot04/README.md) for the fallback grid.
+
 ## Install
 
 Use Python 3.11–3.13. The full local workflow was exercised with Python 3.12
