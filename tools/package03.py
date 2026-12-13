@@ -22,6 +22,8 @@ def members(inputs, results):
                     "tools/*.py", "experiments/*.md", "experiments/*.csv", "experiments/pilot03.json",
                     "README.md", "DATASETS.md", "requirements*.txt"):
         for path in sorted(ROOT.glob(pattern)):
+            if path.name == "pilot05_queue.py":
+                continue  # The CUDA queue needs benchmarks/ and the installed VV-HiRes library.
             yield str(path.relative_to(ROOT)), path
     for test in PILOT_TESTS:
         name = f"tests/test_{test}.py"
