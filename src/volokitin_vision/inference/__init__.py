@@ -3,20 +3,22 @@ from pathlib import Path
 from time import perf_counter
 import warnings
 
-from PIL import Image, ImageOps
+from PIL import Image
+
+from ..images import open_rgb
 
 from ..detectors import BatchDetector, FrameDetector
 from ..export import Result
+from ..tiling.seams import seam_nms
 from ..tiling import GridPlanner, WholeImage, nms, project
 
 
 def _read(source):
     if isinstance(source, Image.Image):
-        rgb = ImageOps.exif_transpose(source).convert("RGB")
+        rgb = open_rgb(source)
         return rgb, rgb
     path = Path(source).expanduser().resolve(strict=True)
-    with Image.open(path) as raw:
-        return ImageOps.exif_transpose(raw).convert("RGB"), path
+    return open_rgb(path), path
 
 
 def _classes(categories, names):
@@ -32,8 +34,8 @@ def _classes(categories, names):
 
 
 def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mode=None,
-            tile_size=1024, overlap=192, batch_size=4, score=0.25, iou=0.5,
-            input_size=None, planner=None, merger=nms):
+            tile_size=None, overlap=None, batch_size=4, score=0.25, iou=0.5,
+            input_size=None, planner=None, merger=None):
     """Tile only batch adapters. A native detector owns all internal scheduling and merging."""
     selected = _classes(adapter.categories, classes)
     if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):
@@ -41,12 +43,25 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     native = hasattr(adapter, "predict_frame")
     if mode is None:
         mode = "native" if native else "tiled"
-    if native and (mode != "native" or planner is not None or input_size is not None):
+    if native and (mode != "native" or any(v is not None for v in (planner, input_size, tile_size, overlap))):
         raise ValueError("Native models own routing and input resolution")
     if not native and mode not in ("whole", "tiled"):
         raise ValueError("Batch detectors support whole and tiled modes")
     if planner is not None and mode == "whole":
         raise ValueError("whole mode already defines the single input window")
+    settings = getattr(adapter, "settings", {})
+    def setting(key, value, default):
+        if value is None:
+            return settings.get(key, default)
+        if key in settings and value != settings[key]:
+            warnings.warn(f"Overriding checkpoint {key}={settings[key]} with {value}", UserWarning)
+        return value
+
+    if not native:
+        input_size = setting("input_size", input_size, None)
+        if mode == "tiled" and planner is None:
+            tile_size = setting("tile_size", tile_size, 1024)
+            overlap = setting("overlap", overlap, 192)
     t0 = perf_counter()
     rgb, origin = _read(source)
     decoded = perf_counter()
@@ -65,7 +80,9 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
             raise ValueError("Planner returned no windows or out-of-image coordinates")
     timings = {"decode": (decoded - t0) * 1000, "plan": (perf_counter() - start) * 1000,
                "crop": 0.0, "detector": 0.0, "project": 0.0}
-    candidates = []
+    candidates, joins = [], []
+    known = {c.head_index for c in adapter.categories}
+    dropped = dict(unknown_head=0, invalid_score=0, invalid_box=0, excluded_class=0, below_score=0)
     sizes, retries = [], []
     offset = 0
     while offset < len(windows):
@@ -85,7 +102,13 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
                 rows = adapter.predict_batch(images, score, **options)
             adapter.synchronize()
         except (RuntimeError, MemoryError) as exc:
-            if len(batch) == 1 or (not isinstance(exc, MemoryError) and "out of memory" not in str(exc).lower()):
+            allocation_error = isinstance(exc, MemoryError) or any(
+                message in str(exc).lower() for message in (
+                    "out of memory", "invalid buffer size", "can't allocate memory",
+                    "cannot allocate memory", "failed to allocate memory",
+                )
+            )
+            if len(batch) == 1 or not allocation_error:
                 raise
             batch_size = len(batch) // 2
             retries.append({"stage": stage, "offset": offset, "failed": len(batch), "retry": batch_size})
@@ -99,20 +122,36 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
         for index, (window, predictions) in enumerate(zip(batch, rows, strict=True), offset):
             for p in predictions:
                 category = selected.get(p.head_index)
-                if category is not None and p.score > score:
+                if not 0 <= p.score <= 1:
+                    dropped["invalid_score"] += 1
+                elif category is None:
+                    dropped["excluded_class" if p.head_index in known else "unknown_head"] += 1
+                elif p.score <= score:
+                    dropped["below_score"] += 1
+                else:
                     det = project(p, window, index, category)
                     if det is not None:
                         candidates.append(det)
+                    else:
+                        dropped["invalid_box"] += 1
         offset += len(batch)
         del images, rows
         timings["project"] += (perf_counter() - t) * 1000
     t = perf_counter()
-    detections = list(candidates) if native else merger(candidates, iou)
+    if native:
+        detections = list(candidates)
+    elif merger is None and mode == "tiled":
+        detections = seam_nms(candidates, iou, joins=joins)
+    else:
+        detections = (merger or nms)(candidates, iou)
     adapter.synchronize()
     end = perf_counter()
     timings.update(merge=(end - t) * 1000, total=(end - start) * 1000)
     stats = dict(mode=mode, windows=windows, batch_sizes=sizes, calls=len(sizes) + sum(r["stage"] == "detector" for r in retries),
+                 joins=joins, dropped=dropped, weights_sha256=getattr(adapter, "weights_sha256", None),
                  retries=retries, timings_ms=timings, score=score, iou=None if native else iou,
                  input_size=input_size or getattr(adapter, "default_input_size", None))
+    if native and callable(getattr(adapter, "frame_stats", None)):
+        stats = {**adapter.frame_stats(), **stats}
     return Result(adapter.backend, adapter.version, adapter.device, *rgb.size, detections,
                   stats, candidates, origin)

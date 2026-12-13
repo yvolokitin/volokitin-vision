@@ -1,5 +1,6 @@
 """Class-wise one-to-one matching on full frames after merging."""
 from ..tiling import iou
+from .ap import average_precision
 
 
 def match(boxes, detections, threshold):
@@ -17,7 +18,7 @@ def match(boxes, detections, threshold):
 
 
 def metrics(truth, predicted, categories, iou_threshold=0.5):
-    """Use dataset IDs throughout. Empty precision and recall denominators yield zero."""
+    """Use dataset IDs throughout. Undefined ratios are reported as null."""
     if truth.keys() != predicted.keys():
         raise ValueError("Mismatched ground-truth and prediction image IDs")
     if not 0 < iou_threshold <= 1:
@@ -33,16 +34,24 @@ def metrics(truth, predicted, categories, iou_threshold=0.5):
             fp += len(extra)
             fn += len(missed)
         rows[c.name] = dict(category_id=c.category_id, tp=tp, fp=fp, fn=fn,
-                            precision=tp / max(1, tp + fp), recall=tp / max(1, tp + fn))
+                            precision=tp / (tp + fp) if tp + fp else None,
+                            recall=tp / (tp + fn) if tp + fn else None)
     return dict(iou=iou_threshold, frames=len(truth), classes=rows)
 
 
-def evaluate(model, dataset, *, match_iou=0.5, **options):
+def evaluate(model, dataset, *, match_iou=0.5, ap=False, max_detections=500, **options):
     names = {c.category_id: c.name for c in model.categories}
     if any(names.get(c.category_id) != c.name for c in dataset.categories):
         raise ValueError("Evaluation category IDs and names must match the model")
     classes = [c.name for c in dataset.categories]
     truth = {f.image_id: f.boxes for f in dataset.valid}
+    if ap and options.get("score") is None:
+        options["score"] = 0.0
     predicted = {f.image_id: model.predict(f.path, classes=classes, **options).detections
                  for f in dataset.valid}
-    return metrics(truth, predicted, dataset.categories, match_iou)
+    result = metrics(truth, predicted, dataset.categories, match_iou)
+    if ap:
+        result["average_precision"] = average_precision(
+            truth, predicted, dataset.categories, max_detections=max_detections)
+        result["score_exclusive"] = options["score"]
+    return result

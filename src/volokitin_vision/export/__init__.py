@@ -3,14 +3,20 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFont
 
 from ..detectors import Detection
+from ..images import open_rgb
+from .. import __version__
+from .files import aliases, stage_outputs
 
 
 def write_json(path, data):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    with stage_outputs(json=path) as staged:
+        encode_json(staged["json"], data)
+
+
+def encode_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8")
 
 
@@ -29,12 +35,13 @@ class Result:
     def to_dict(self):
         return {
             "backend": self.backend, "version": self.version, "device": self.device,
+            "package_version": __version__, "weights_sha256": self.stats.get("weights_sha256"),
             "width": self.width, "height": self.height, "coordinates": "EXIF-oriented RGB, pixel xyxy",
             "stats": self.stats, "detections": [asdict(d) for d in self.detections],
         }
 
     def _check_path(self, path):
-        if isinstance(self.source, Path) and Path(path).resolve() == self.source:
+        if isinstance(self.source, Path) and aliases(self.source, path):
             raise ValueError("Choose an output path distinct from the source image")
 
     def save_json(self, path):
@@ -55,9 +62,12 @@ class Result:
 
     def save_overlay(self, path):
         self._check_path(path)
+        with stage_outputs(overlay=path) as staged:
+            self.render_overlay().save(staged["overlay"], quality=95)
+
+    def render_overlay(self):
         if isinstance(self.source, Path):
-            with Image.open(self.source) as raw:
-                image = ImageOps.exif_transpose(raw).convert("RGB")
+            image = open_rgb(self.source)
         else:
             image = self.source.copy()
         if image.size != (self.width, self.height):
@@ -74,6 +84,4 @@ class Result:
             corner = (max(0, min(x, self.width - w - 4)), max(0, y - scale * 7))
             draw.rectangle(draw.textbbox(corner, label, font=font), fill=color)
             draw.text(corner, label, fill="#131726", font=font)
-        path = Path(path)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        image.save(path, quality=95)
+        return image
