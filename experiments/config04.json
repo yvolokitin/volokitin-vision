@@ -1,0 +1,183 @@
+{
+ "seed": 42,
+ "device": "mps",
+ "torch_threads": 4,
+ "mps_fallback": true,
+ "model": "RF-DETR Small COCO",
+ "detector_sha256": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
+ "selector_sha256": "a355ecfd46962edaa782b46b7cb211e1c9a714cafe6fe47df8cfb7d9a0acb8f8",
+ "resolution": 512,
+ "threshold": 0.25,
+ "floor": 0.15,
+ "gate": 0.05,
+ "gate_size": 3,
+ "nms_iou": 0.5,
+ "iou": 0.5,
+ "seams": true,
+ "policy": {
+  "side": 1088,
+  "step": 32,
+  "margin": 64,
+  "min_windows": 4,
+  "max_windows": 8,
+  "min_gain": 3.5,
+  "weak_mass": 12.0
+ },
+ "repeats": 3,
+ "grids": {
+  "grid": [
+   1024,
+   832
+  ],
+  "fixed": [
+   1280,
+   1040
+  ],
+  "six": [
+   1408,
+   1216
+  ],
+  "fallback02": [
+   1536,
+   1152
+  ],
+  "fallback04": [
+   1408,
+   1216
+  ]
+ },
+ "pilot01": [
+  [
+   "grid",
+   1
+  ],
+  [
+   "pilot02",
+   1
+  ],
+  [
+   "grid",
+   2
+  ],
+  [
+   "pilot02",
+   2
+  ],
+  [
+   "grid",
+   4
+  ],
+  [
+   "pilot02",
+   4
+  ],
+  [
+   "grid",
+   8
+  ],
+  [
+   "pilot02",
+   8
+  ],
+  [
+   "grid",
+   15
+  ],
+  [
+   "pilot02",
+   15
+  ]
+ ],
+ "evaluation": [
+  [
+   "grid",
+   1
+  ],
+  [
+   "fixed",
+   1
+  ],
+  [
+   "six",
+   1
+  ],
+  [
+   "pilot02",
+   1
+  ],
+  [
+   "pilot04",
+   1
+  ],
+  [
+   "grid",
+   8
+  ],
+  [
+   "fixed",
+   8
+  ],
+  [
+   "six",
+   8
+  ],
+  [
+   "pilot02",
+   8
+  ],
+  [
+   "pilot04",
+   8
+  ],
+  [
+   "pilot02_strict",
+   1
+  ],
+  [
+   "pilot04_strict",
+   1
+  ],
+  [
+   "grid_support",
+   1
+  ],
+  [
+   "six_support",
+   1
+  ]
+ ],
+ "warmup": [
+  4806,
+  3788
+ ],
+ "validation_selection": [
+  4964,
+  5063,
+  4962,
+  3827,
+  3789,
+  4965,
+  4437,
+  3762,
+  4420,
+  5265,
+  5058,
+  4596
+ ],
+ "selection_candidates": [
+  1,
+  8
+ ],
+ "validation_profile": [
+  4355,
+  5129,
+  4381,
+  5070,
+  5114,
+  4390
+ ],
+ "speedup": 2,
+ "max_abs_precision_pp": 1,
+ "min_recall_pp": -2,
+ "quality_repeat": 1
+}

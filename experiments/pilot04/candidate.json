@@ -1,0 +1,43 @@
+{
+  "device": "mps",
+  "torch_threads": 4,
+  "mps_fallback": true,
+  "model": "RF-DETR Small COCO",
+  "detector_sha256": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
+  "selector_sha256": "a355ecfd46962edaa782b46b7cb211e1c9a714cafe6fe47df8cfb7d9a0acb8f8",
+  "resolution": 512,
+  "threshold": 0.25,
+  "floor": 0.15,
+  "gate": 0.05,
+  "gate_size": 3,
+  "nms_iou": 0.5,
+  "iou": 0.5,
+  "seams": true,
+  "band_px": 4,
+  "method": "six_support_edge_thread",
+  "batch": 8,
+  "side": 1408,
+  "stride": 1216,
+  "windows_4k": 6,
+  "selector": "v2, CPU, m4-selector108",
+  "use_heat_for_planning": false,
+  "executor": "ThreadPoolExecutor(max_workers=1) per frame, CPU map in inference_mode on RGB copy",
+  "postprocess": [
+    "score > floor",
+    "NMS",
+    "seam filter",
+    "weak support",
+    "internal edge rejection for weak boxes only"
+  ],
+  "entrypoint": "vv.inference04b.detect(model, net, rgb, \"six_support_edge_thread\", 8)",
+  "status": "candidate for independent scenes only",
+  "source_sha256": {
+    "src/vv/inference04b.py": "01a8e14f3f897a6e7a22c6593014d17abfa226450c10b3aac6862a287ae700c0",
+    "src/vv/inference04.py": "8339bec871d3731b4fcd6d5054b9c06182d7a08e5934246a837cd2ac43ff0e06",
+    "src/vv/dynamic.py": "3fd8d8d37f02f3870be9be97233b4deb4a6101d16c193e9833ac9cc9506b3c99",
+    "src/vv/compare.py": "f2f6c2e1d5f3e2c4229314bdaf3623c9e9accd0d9df5d93706045864548d2547",
+    "src/vv/selector.py": "4320e1f33ecc20b9357ffc8a2f51287c6fa0e6302d7a44c133c0692938039614",
+    "src/vv/seams.py": "27537d2316681b74c2823131759ff4429642e55a05de09d20cab20dabc04c821",
+    "src/vv/prepare.py": "fb2350235a1ab56e88af0f76020fc40a7354ada95aa639a093a5006d76243258"
+  }
+}

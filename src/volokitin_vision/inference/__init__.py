@@ -1,0 +1,118 @@
+"""Run a native full-frame model or bound the working set of a crop detector."""
+from pathlib import Path
+from time import perf_counter
+import warnings
+
+from PIL import Image, ImageOps
+
+from ..detectors import BatchDetector, FrameDetector
+from ..export import Result
+from ..tiling import GridPlanner, WholeImage, nms, project
+
+
+def _read(source):
+    if isinstance(source, Image.Image):
+        rgb = ImageOps.exif_transpose(source).convert("RGB")
+        return rgb, rgb
+    path = Path(source).expanduser().resolve(strict=True)
+    with Image.open(path) as raw:
+        return ImageOps.exif_transpose(raw).convert("RGB"), path
+
+
+def _classes(categories, names):
+    if names is None:
+        return {c.head_index: c for c in categories}
+    names = () if isinstance(names, str) else tuple(names)
+    if not names:
+        raise ValueError("classes must be a non-empty sequence of names or None")
+    unknown = set(names) - {c.name for c in categories}
+    if unknown:
+        raise ValueError(f"Unknown classes: {sorted(unknown)}")
+    return {c.head_index: c for c in categories if c.name in names}
+
+
+def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mode=None,
+            tile_size=1024, overlap=192, batch_size=4, score=0.25, iou=0.5,
+            input_size=None, planner=None, merger=nms):
+    """Tile only batch adapters. A native detector owns all internal scheduling and merging."""
+    selected = _classes(adapter.categories, classes)
+    if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):
+        raise ValueError("Use a positive integer batch_size and score/IoU in [0, 1]")
+    native = hasattr(adapter, "predict_frame")
+    if mode is None:
+        mode = "native" if native else "tiled"
+    if native and (mode != "native" or planner is not None or input_size is not None):
+        raise ValueError("Native models own routing and input resolution")
+    if not native and mode not in ("whole", "tiled"):
+        raise ValueError("Batch detectors support whole and tiled modes")
+    if planner is not None and mode == "whole":
+        raise ValueError("whole mode already defines the single input window")
+    t0 = perf_counter()
+    rgb, origin = _read(source)
+    decoded = perf_counter()
+    adapter.synchronize()
+    start = perf_counter()
+    if native:
+        windows = [(0, 0, *rgb.size)]
+    else:
+        planner = planner or (GridPlanner(tile_size, overlap) if mode == "tiled" else WholeImage())
+        windows = list(planner(rgb))
+        if not windows or any(
+            any(type(n) is not int for n in (x, y, r, b))
+            or not (0 <= x < r <= rgb.width and 0 <= y < b <= rgb.height)
+            for x, y, r, b in windows
+        ):
+            raise ValueError("Planner returned no windows or out-of-image coordinates")
+    timings = {"decode": (decoded - t0) * 1000, "plan": (perf_counter() - start) * 1000,
+               "crop": 0.0, "detector": 0.0, "project": 0.0}
+    candidates = []
+    sizes, retries = [], []
+    offset = 0
+    while offset < len(windows):
+        batch = windows[offset:offset + batch_size]
+        t = perf_counter()
+        stage = "crop"
+        images = []
+        try:
+            images = [rgb if w == (0, 0, *rgb.size) else rgb.crop(w) for w in batch]
+            timings[stage] += (perf_counter() - t) * 1000
+            stage = "detector"
+            t = perf_counter()
+            if native:
+                rows = [adapter.predict_frame(rgb, score)]
+            else:
+                options = {} if input_size is None else {"input_size": input_size}
+                rows = adapter.predict_batch(images, score, **options)
+            adapter.synchronize()
+        except (RuntimeError, MemoryError) as exc:
+            if len(batch) == 1 or (not isinstance(exc, MemoryError) and "out of memory" not in str(exc).lower()):
+                raise
+            batch_size = len(batch) // 2
+            retries.append({"stage": stage, "offset": offset, "failed": len(batch), "retry": batch_size})
+            warnings.warn(f"Out of memory at window {offset}, retrying with batch_size={batch_size}", RuntimeWarning)
+            timings[stage] += (perf_counter() - t) * 1000
+            del images
+            continue
+        timings["detector"] += (perf_counter() - t) * 1000
+        t = perf_counter()
+        sizes.append(len(batch))
+        for index, (window, predictions) in enumerate(zip(batch, rows, strict=True), offset):
+            for p in predictions:
+                category = selected.get(p.head_index)
+                if category is not None and p.score > score:
+                    det = project(p, window, index, category)
+                    if det is not None:
+                        candidates.append(det)
+        offset += len(batch)
+        del images, rows
+        timings["project"] += (perf_counter() - t) * 1000
+    t = perf_counter()
+    detections = list(candidates) if native else merger(candidates, iou)
+    adapter.synchronize()
+    end = perf_counter()
+    timings.update(merge=(end - t) * 1000, total=(end - start) * 1000)
+    stats = dict(mode=mode, windows=windows, batch_sizes=sizes, calls=len(sizes) + sum(r["stage"] == "detector" for r in retries),
+                 retries=retries, timings_ms=timings, score=score, iou=None if native else iou,
+                 input_size=input_size or getattr(adapter, "default_input_size", None))
+    return Result(adapter.backend, adapter.version, adapter.device, *rgb.size, detections,
+                  stats, candidates, origin)

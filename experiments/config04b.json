@@ -1,0 +1,220 @@
+{
+ "seed": 42,
+ "device": "mps",
+ "torch_threads": 4,
+ "mps_fallback": true,
+ "model": "RF-DETR Small COCO",
+ "detector_sha256": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
+ "selector_sha256": "a355ecfd46962edaa782b46b7cb211e1c9a714cafe6fe47df8cfb7d9a0acb8f8",
+ "resolution": 512,
+ "threshold": 0.25,
+ "floor": 0.15,
+ "gate": 0.05,
+ "gate_size": 3,
+ "nms_iou": 0.5,
+ "iou": 0.5,
+ "seams": true,
+ "policy": {
+  "side": 1088,
+  "step": 32,
+  "margin": 64,
+  "min_windows": 4,
+  "max_windows": 8,
+  "min_gain": 3.5,
+  "weak_mass": 12.0
+ },
+ "repeats": 3,
+ "grids": {
+  "grid": [
+   1024,
+   832
+  ],
+  "fixed": [
+   1280,
+   1040
+  ],
+  "six": [
+   1408,
+   1216
+  ],
+  "fallback02": [
+   1536,
+   1152
+  ],
+  "fallback04": [
+   1408,
+   1216
+  ]
+ },
+ "warmup": [
+  4806,
+  3788
+ ],
+ "validation_selection": [
+  4964,
+  5063,
+  4962,
+  3827,
+  3789,
+  4965,
+  4437,
+  3762,
+  4420,
+  5265,
+  5058,
+  4596
+ ],
+ "speedup": 2,
+ "max_abs_precision_pp": 1,
+ "min_recall_pp": -2,
+ "quality_repeat": 1,
+ "series": {
+  "main": [
+   [
+    "grid",
+    8
+   ],
+   [
+    "grid_support",
+    8
+   ],
+   [
+    "fixed",
+    8
+   ],
+   [
+    "fixed_support",
+    8
+   ],
+   [
+    "six",
+    8
+   ],
+   [
+    "six_support",
+    8
+   ],
+   [
+    "pilot04_strict",
+    8
+   ],
+   [
+    "pilot04",
+    8
+   ],
+   [
+    "grid",
+    15
+   ],
+   [
+    "grid_support",
+    15
+   ]
+  ],
+  "edge": [
+   [
+    "grid_support",
+    8
+   ],
+   [
+    "grid_support_edge",
+    8
+   ],
+   [
+    "fixed_support",
+    8
+   ],
+   [
+    "fixed_support_edge",
+    8
+   ],
+   [
+    "six_support",
+    8
+   ],
+   [
+    "six_support_edge",
+    8
+   ],
+   [
+    "pilot04",
+    8
+   ],
+   [
+    "pilot04_edge",
+    8
+   ]
+  ],
+  "thread": [
+   [
+    "six_support",
+    8
+   ],
+   [
+    "six_support_thread",
+    8
+   ],
+   [
+    "six_support_edge",
+    8
+   ],
+   [
+    "six_support_edge_thread",
+    8
+   ]
+  ]
+ },
+ "selection_candidates": {
+  "grid": [
+   8,
+   15
+  ],
+  "grid_support": [
+   8,
+   15
+  ],
+  "fixed": [
+   8
+  ],
+  "fixed_support": [
+   8
+  ],
+  "six": [
+   8
+  ],
+  "six_support": [
+   8
+  ],
+  "pilot04_strict": [
+   8
+  ],
+  "pilot04": [
+   8
+  ]
+ },
+ "band_px": 4,
+ "replay_methods": [
+  "pilot04",
+  "six_support",
+  "grid_support"
+ ],
+ "comparison_base": [
+  "main",
+  "grid",
+  8
+ ],
+ "thread_validation": "validation_selection",
+ "expected_replay": {
+  "pilot04": {
+   "tp": 5778,
+   "fp": 2541,
+   "removed": 76,
+   "removed_fp": 73,
+   "removed_tp": 3
+  },
+  "six_support": {
+   "tp": 5767,
+   "fp": 2718
+  }
+ }
+}

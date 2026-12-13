@@ -76,7 +76,7 @@
 
 ```bash
 source .venv/bin/activate
-export VV_DATA=/Volumes/Development/vision-data
+export VV_DATA=$HOME/vision-data
 python -m unittest discover -s tests -v
 python "$VV_DATA/Volokitin-Vision-Pilot-01.zip" --device mps --prefix repeat01
 python tools/coco_crop_audit.py "$VV_DATA/songdo-v2/train/coco_annotations.json" \
@@ -104,7 +104,7 @@ for subset in holdout replication; do
 done
 ```
 
-Отдельный замер с исходным порогом для обоих вариантов доступен через `--strict`. Для исследовательских прогонов без запасной сетки использовался `--weak-mass 0`. Для первого варианта селектора нужно заменить `selector108` на `selector151` в команде обучения и выбрать новое имя запуска. Для одного снимка без разметки см. [README](../README.md).
+Отдельный замер с исходным порогом для обоих вариантов доступен через `--strict`. Для исследовательских прогонов без запасной сетки использовался `--weak-mass 0`. Для первого варианта селектора нужно заменить `selector108` на `selector151` в команде обучения и выбрать новое имя запуска. Для одного снимка без разметки см. [README](../docs/legacy.md).
 
 Аудит пересечения сцен требует OpenCV. В этом запуске использован opencv-python-headless 5.1.0.95.
 

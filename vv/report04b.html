@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Volokitin Vision · Pilot 04b</title>
+<style>
+:root{--ink:#142d39;--muted:#506774;--line:#dce6e8;--teal:#086956;--wash:#dcf4ea;
+ color:var(--ink);background:#f3f6f7;font:14px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+main{width:min(1260px,95vw);margin:auto;padding-bottom:24px}
+header,.line,label,.switch{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{padding:18px 0;border-bottom:1px solid #c7d6db}
+header b{font-size:12px;letter-spacing:1.55px}
+header b span{color:var(--teal)}
+h1{font-size:clamp(25px,3vw,39px);line-height:1.16;letter-spacing:-.036em;margin:21px 0 7px}
+h2{font-size:19px;letter-spacing:-.018em;line-height:1.25}
+small,p,label,footer{font-size:13px;color:var(--muted)}
+.intro{font-size:14px;max-width:980px}
+.card,details,.base{margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:white}
+.pad,.base,summary{padding:16px 19px}
+.base{background:#123848;color:white;border:0}
+.base label,.base p{color:#d7e9ef}
+.base p{border-top:1px solid #375c6b;margin-top:12px;padding-top:10px;font-size:14px}
+label{gap:8px;max-width:100%}
+select,button{background:white;color:var(--ink);border:1px solid #b5c9d0;border-radius:6px;max-width:100%;padding:6px 10px;min-height:34px;font:inherit;font-weight:600;cursor:pointer}
+select:hover,button:hover{border-color:var(--teal)}
+button[aria-pressed=true]{background:var(--teal);color:white;border-color:var(--teal)}
+.base button[aria-pressed=true]{background:#98ead0;color:#093b37;border-color:#98ead0}
+button:disabled,option:disabled{opacity:.55;cursor:default}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #10a991;outline-offset:3px}
+.switch{gap:0;flex-wrap:nowrap}
+.switch button{border-radius:0;padding:5px 16px}
+.switch button:first-child{border-radius:6px 0 0 6px}
+.switch button:last-child{border-radius:0 6px 6px 0}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;text-align:right}
+tr{background:white}
+th,td{border-top:1px solid #e2e9eb;padding:8px 10px}
+thead tr{background:#f4f8f9;color:var(--muted)}
+th{font-size:12px;font-weight:600}
+th:first-child,td:first-child{position:sticky;left:0;text-align:left;background:inherit;padding-left:19px;z-index:1}
+th:last-child,td:last-child{padding-right:19px}
+tbody tr:hover{background:#f3faf8}
+tbody tr.divider td{border-top:2px solid #c2d3d9}
+tbody tr.reference{background:#e4f6ef}
+#plot td{font-weight:600;padding-block:12px}
+#plot th{text-align:left}
+#plot th:last-child{text-align:right}
+#plot td:nth-child(n+2):nth-child(-n+4){width:25%}
+.metric{display:grid;grid-template-columns:minmax(80px,1fr) 59px;gap:9px;align-items:center}
+.track{height:16px;background:#e8eef1;position:relative;border-radius:3px;overflow:hidden}
+.track i{position:absolute;height:100%;top:0;background:#b8e4d4}
+.track i.value{height:8px;top:4px;background:#28556a;border-radius:2px}
+.track i.zero{width:1px;background:#123848}
+.yes{color:var(--teal);background:var(--wash);padding:3px 8px;border-radius:12px}
+.pad p{margin-top:7px}
+.note{background:#fff0d6;color:#754216;padding:10px 14px;border-radius:7px;margin-top:12px}
+summary{font-weight:650;cursor:pointer}
+footer{padding:14px 2px 0}
+@media(max-width:720px){
+ header{gap:5px;padding:12px 0}.pad,.base,summary{padding:13px}
+ h2{font-size:17px}td,th{padding:8px;font-size:12px}
+ td:first-child,th:first-child{padding-left:12px}
+ .card,details,.base{margin-top:12px}.intro{font-size:13px}
+ .base label{width:100%;justify-content:space-between}select{font-size:13px;min-width:0}
+}
+</style>
+</head>
+<body>
+<main>
+<header><b>VOLOKITIN VISION <span>/ PILOT 04b</span></b><small>Songdo Vision v2 · RF-DETR Small COCO 512 · MPS · M4 Max</small></header>
+<h1>Адаптивные окна и фиксированные сетки</h1>
+<p class="intro">Сравнение на знакомых кадрах. Для проверки переноса потребуются новые сцены. B задаёт максимум окон одного кадра за вызов детектора.</p>
+<div class="base">
+ <div class="line">
+  <label>Выборка <select id="scope"></select></label>
+  <div class="line"><span>База · строгая сетка 15 × 1024</span><div class="switch" role="group" aria-label="Размер пакета базы"><button id="b8">B = 8</button><button id="b15">B = 15</button></div></div>
+ </div>
+ <p id="baseline" aria-live="polite"></p>
+</div>
+<p class="note" id="warning" hidden></p>
+<section class="card">
+ <div class="pad">
+  <div class="line">
+   <h2>Одинаковые правила для четырёх планов · B = 8</h2>
+   <label>Фильтр <select id="filter">
+    <option value="support">С проверкой слабых рамок</option>
+    <option value="strict">Строгий порог</option>
+    <option value="edge">С проверкой и отсечением у края</option>
+    <option value="control">Контроль серии края</option>
+   </select></label>
+  </div>
+  <p>Показатели даны относительно выбранной строгой базы. Зелёная зона отмечает допустимые значения. Все три условия проверяются одновременно до округления.</p>
+ </div>
+ <div class="scroll"><table id="plot">
+  <thead><tr><th>План</th><th>Ускорение ≥ 2×</th><th>Δ Precision · ±1 п.п.</th><th>Δ Recall ≥ −2 п.п.</th><th>Все три</th></tr></thead>
+  <tbody id="bars"></tbody>
+ </table></div>
+ <div class="pad">
+  <h2>Pilot 04 относительно простых сеток</h2>
+  <p id="pairNote"></p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Сетка</th><th>Сетка, мс</th><th>Pilot 04, мс</th><th>Δ мс</th><th>Ускорение</th><th>Δ TP</th><th>Δ FP</th><th>Δ P, п.п.</th><th>Δ R, п.п.</th></tr></thead>
+  <tbody id="pairs"></tbody>
+ </table></div>
+</section>
+<section class="card">
+ <div class="pad">
+  <h2>Цена карты, смена пакета и отдельный поток</h2>
+  <p>Каждая строка сравнивает два замера одной серии на выбранных кадрах. Δ равна второму значению минус первое. Ускорение равно отношению среднего времени до изменения к среднему после него.</p>
+ </div>
+ <div class="scroll"><table>
+  <thead><tr><th>Изменение</th><th>До, мс</th><th>После, мс</th><th>Δ мс</th><th>Ускорение</th><th>Δ TP</th><th>Δ FP</th><th>Δ P, п.п.</th><th>Δ R, п.п.</th></tr></thead>
+  <tbody id="costs"></tbody>
+ </table></div>
+ <div class="pad">
+  <p>При строгом пороге score &gt; 0,25 фиксированные планы обходятся без карты. Pilot 04 строит карту даже в строгом режиме. Поэтому «+ проверка» у него показывает только изменение фильтра. У фиксированных сеток сюда входит и расчёт карты.</p>
+  <p>Для слабой рамки с 0,15 &lt; score ≤ 0,25 требуется максимум карты v2 ≥ 0,05 в области 3 × 3. Дополнительный фильтр исключает такие рамки в пределах 4 пикселей от внутреннего края хотя бы одного окна, которое целиком содержит рамку. Фактическое окно-источник неизвестно.</p>
+  <p>В серии потока карта CPU рассчитывается во время работы детектора на шести заранее известных окнах. Изменения TP и FP сами по себе не подтверждают идентичность рамок.</p>
+ </div>
+</section>
+<details open>
+ <summary id="rawTitle">Измерения по режимам</summary>
+ <div class="scroll"><table>
+  <thead><tr><th>Режим</th><th>B</th><th>Среднее, мс</th><th>Ускорение</th><th>Кадры ≥ 2×</th><th>Precision</th><th>Recall</th><th>TP</th><th>FP</th><th>FN</th><th>Медиана, мс</th><th>P95, мс</th><th>FPS</th><th>Окна</th><th>Вызовы</th></tr></thead>
+  <tbody id="raw"></tbody>
+ </table></div>
+ <p class="pad">Подсвечена выбранная база. Окна и вызовы указаны в среднем на кадр. Наведите на эти значения, чтобы увидеть суммы. Прочерк означает, что измерение недоступно.</p>
+</details>
+<footer>Качество по первому повтору · micro Precision и Recall при IoU ≥ 0,5 · время от готового RGB до рамок. Среднее, медиана и P95 рассчитаны по средним трёх повторов на каждом кадре. Данные из summary.csv и groups.csv. Переключение базы не выбирает лучший пакет.</footer>
+</main>
+<script>
+"use strict";
+const slices=/*DATA*/;
+const $=id=>document.getElementById(id);
+const fmt=(x,n=2)=>Number.isFinite(x)?x.toFixed(n).replace(".",","):"—";
+const delta=(x,n=2)=>(x>0?"+":"")+fmt(x,n);
+const ratio=x=>Number.isFinite(x)?fmt(x)+"×":"—";
+const pct=x=>fmt(100*x)+"%";
+const plans={grid:"15 × 1024",fixed:"8 × 1280",six:"6 × 1408",pilot04:"Pilot 04"};
+const methods=Object.keys(plans);
+const node=(tag,text="",className="")=>Object.assign(document.createElement(tag),{textContent:text,className});
+const seriesName={main:"Основная",edge:"Край",thread:"Поток"};
+let batch=slices[0].modes["main:grid:8"]?8:15;
+function add(id,values,style=""){
+ const tr=node("tr","",style);
+ for(const value of values){const td=node("td");td.append(value);tr.append(td)}
+ $(id).append(tr);
+}
+function get(modes,plan,filter="support",b=8){
+ const strict=filter==="strict",adaptive=plan==="pilot04";
+ const series=["edge","control"].includes(filter)?"edge":"main";
+ const suffix=strict?(adaptive?"_strict":""):(adaptive?"":"_support")+(filter==="edge"?"_edge":"");
+ return modes[series+":"+plan+suffix+":"+b];
+}
+function diff(a,b){
+ return {speed:a.mean_ms/b.mean_ms,p:100*(b.precision-a.precision),r:100*(b.recall-a.recall)};
+}
+function passed(a,b){
+ const left=Math.max(1,a.tp+a.fp),right=Math.max(1,b.tp+b.fp);
+ return a.mean_ms>=2*b.mean_ms&&100*Math.abs(b.tp*left-a.tp*right)<=left*right&&100*(b.tp-a.tp)>=-2*a.gt;
+}
+function metric(x,lo,hi,okLo,okHi,label){
+ const wrap=node("div","","metric"),track=node("div","","track");
+ const percent=v=>100*(v-lo)/(hi-lo);
+ function segment(from,to,name){
+  const area=node("i","",name);
+  area.style.left=percent(from)+"%";
+  if(name!=="zero")area.style.width=(percent(to)-percent(from))+"%";
+  track.append(area);
+ }
+ segment(okLo,okHi,"range");
+ segment(Math.min(0,x),Math.max(0,x),"value");
+ if(lo<0)segment(0,0,"zero");
+ track.setAttribute("aria-hidden","true");
+ wrap.append(track,node("span",label));
+ return wrap;
+}
+function pair(id,title,a,b,divider=false){
+ if(!a||!b){add(id,[title,...Array(8).fill("—")],divider?"divider":"");return}
+ const d=diff(a,b);
+ add(id,[title,fmt(a.mean_ms),fmt(b.mean_ms),delta(b.mean_ms-a.mean_ms),ratio(d.speed),
+  delta(b.tp-a.tp,0),delta(b.fp-a.fp,0),delta(d.p),delta(d.r)],divider?"divider":"");
+}
+function chart(modes,base){
+ const filter=$("filter").value,rows=methods.map(p=>get(modes,p,filter));
+ const values=rows.map(r=>base&&r?diff(base,r):null);
+ const maxSpeed=1.08*Math.max(2.3,...values.map(v=>v?.speed||0));
+ const limit=1.12*Math.max(2.5,...values.flatMap(v=>v?[Math.abs(v.p),Math.abs(v.r)]:[]));
+ $("bars").replaceChildren();
+ $("pairs").replaceChildren();
+ methods.forEach((plan,i)=>{
+  const d=values[i];
+  if(!d){add("bars",[plans[plan],"—","—","—","—"]);return}
+  add("bars",[plans[plan],metric(d.speed,0,maxSpeed,2,maxSpeed,ratio(d.speed)),
+   metric(d.p,-limit,limit,-1,1,delta(d.p)),metric(d.r,-limit,limit,-2,limit,delta(d.r)),
+   passed(base,rows[i])?node("span","Да","yes"):"Нет"]);
+ });
+ for(let i=0;i<3;i++)pair("pairs",plans[methods[i]],rows[i],rows[3]);
+ $("pairNote").textContent="B = 8 у обеих сторон. Δ показывает результат Pilot 04 минус сетка в той же серии. Ускорение выше 1× означает, что Pilot 04 быстрее.";
+}
+function costs(modes){
+ $("costs").replaceChildren();
+ const compare=(name,a,b,divider=false)=>pair("costs",name,a,b,divider);
+ for(const plan of methods)compare(plans[plan]+" · B = 8 · + проверка",get(modes,plan,"strict"),get(modes,plan));
+ compare("15 × 1024 · B = 15 · + проверка",get(modes,"grid","strict",15),get(modes,"grid","support",15));
+ compare("Сетка · строго · B = 8 → 15",get(modes,"grid","strict"),get(modes,"grid","strict",15),true);
+ compare("Сетка · с проверкой · B = 8 → 15",get(modes,"grid"),get(modes,"grid","support",15));
+ for(const p of methods)compare(plans[p]+" · + фильтр края",get(modes,p,"control"),get(modes,p,"edge"),p==="grid");
+ for(const edge of [false,true]){
+  const id="thread:six_support"+(edge?"_edge":"");
+  compare("6 × 1408"+(edge?" с краем":"")+" · + поток",modes[id+":8"],modes[id+"_thread:8"],!edge);
+ }
+}
+function raw(modes,base){
+ $("raw").replaceChildren();
+ $("rawTitle").textContent="Все измеренные режимы · "+Object.keys(modes).length;
+ let last="";
+ for(const [key,r] of Object.entries(modes)){
+  const [series,method,b]=key.split(":"),plan=method.split("_")[0];
+  const strict=method.endsWith("_strict")||["grid","six","fixed"].includes(method);
+  const title=seriesName[series]+" · "+plans[plan]+(strict?" · строго":" · проверка")+
+    (method.includes("_edge")?" + край":"")+(method.endsWith("_thread")?" + поток":"");
+  const count=batch===8?r.frames_2x:r.frames_2x_grid15;
+  const mean=k=>Object.assign(node("span",fmt(r[k])),{title:"Всего "+r["total_"+k]});
+  add("raw",[title,b,fmt(r.mean_ms),base?ratio(base.mean_ms/r.mean_ms):"—",count??"—",pct(r.precision),
+   pct(r.recall),r.tp,r.fp,r.fn,fmt(r.median_ms),fmt(r.p95_ms),fmt(r.fps),mean("windows"),mean("calls")],
+   (last&&last!==series?"divider ":"")+(base===r?"reference":""));
+  last=series;
+ }
+}
+function update(){
+ const modes=slices[Number($("scope").value)].modes,base=get(modes,"grid","strict",batch);
+ for(const b of [8,15]){
+  $("b"+b).disabled=!get(modes,"grid","strict",b);
+  $("b"+b).setAttribute("aria-pressed",b===batch);
+ }
+ $("baseline").textContent=base?"Кадров "+base.frames+" · автомобилей "+base.gt.toLocaleString("ru-RU")+
+  " · база "+fmt(base.mean_ms)+" мс · Precision "+pct(base.precision)+" · Recall "+pct(base.recall)+
+  " · TP "+base.tp+" · FP "+base.fp:"Недоступна строгая база. Парные сравнения показаны отдельно.";
+ const partial=Object.keys(modes).length<22;
+ $("warning").hidden=!partial;
+ if(partial)$("warning").textContent="Из 22 запланированных режимов доступны "+Object.keys(modes).length+
+  ". Для неполных пар показатели не рассчитываются.";
+ chart(modes,base);costs(modes);raw(modes,base);
+}
+slices.forEach(({scope,group,modes},i)=>{
+ const title=scope==="all"?"Все кадры":(scope==="group"?"Только ":"Без ")+group;
+ $("scope").append(new Option(title+" · "+Object.values(modes)[0].frames,i));
+});
+for(const b of [8,15])$("b"+b).onclick=()=>{batch=b;update()};
+$("scope").onchange=$("filter").onchange=update;
+update();
+</script>
+</body>
+</html>

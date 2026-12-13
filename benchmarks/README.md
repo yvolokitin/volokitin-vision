@@ -1,0 +1,65 @@
+# Full-frame benchmark
+
+From a checkout with the library and RF-DETR installed, use a small COCO Detection
+dataset with preassigned `train` and `valid` splits. Every category must match a
+model category by both name and ID. Provide local COCO weights, or replace
+`--weights` with `--checkpoint` and a compatible VV checkpoint. These commands
+write a **new** directory.
+
+```bash
+python -m benchmarks.collect --dataset "$DATASET" --config configs/hires.json \
+  --output runs/bench-mac --weights "$WEIGHTS" --device mps
+python -m benchmarks.collect --verify runs/bench-mac
+python -m benchmarks.collect --verify runs/bench-mac --score 0.25 --match-iou 0.5
+```
+
+For one RTX 3090 use the same inputs and config with
+`CUDA_VISIBLE_DEVICES=0 python -m benchmarks.collect --dataset "$DATASET" --config configs/hires.json --output runs/bench-3090 --weights "$WEIGHTS" --device cuda`.
+Keep hardware, backend, weights, precision and source IDs fixed within comparisons.
+
+## What to read
+
+- `manifest.json` records model identity, weight SHA-256, software versions,
+  runtime if reported by the adapter, dtype, device, hardware, head mapping,
+  detector output limit per input and the complete
+  configuration. Its SHA-256 uses the configuration encoded as sorted, compact
+  Python JSON with ASCII escapes and UTF-8 bytes. Each split-local frame ID
+  includes the upright RGB digest, original dimensions, groups and ground truth
+  as pairs of dataset category ID and absolute xyxy. The split is in the config.
+- `frames.jsonl` contains one measured request per line in execution order.
+  Join rows to the manifest on image ID, split and run hashes. Within `stats`,
+  `windows` gives the actual ordered source crops. The square detector input
+  side is `input_size`. Partition the crops by `batch_sizes`, with failed calls
+  in `retries`. A native frame model can report a null side and use the original
+  dimensions. `candidates` stores source-coordinate predictions before external
+  merging, `detections` after merging. Both include tile provenance. With the
+  default config only scores **above 0.01** survive, subject to the model's
+  per-input limit. There is no additional global top-k. Curves below this floor
+  or beyond the returned proposals cannot be reconstructed.
+- `summary.json` reports mean, median and nearest-rank p95 per stage across all
+  measured requests for each method. The verifier checks the entire expected
+  frame × method × repeat product, dimensions and run metadata. It fails on
+  missing, unexpected or duplicated rows. With `--score`, verification also
+  recomputes class-wise precision and recall at a chosen IoU from the first
+  measured repeat. Only merged detections above the requested score count.
+  This replay needs neither images nor a model. It does not compute COCO AP.
+
+## Timing scope
+
+The supplied config is a smoke comparison of whole-frame RF-DETR at 512 and
+960 and a complete overlapping grid at 512. Each method warms up once before
+three measured repeats. A seeded generator shuffles frames per repeat and
+methods within each frame. One frame is requested at a time. `total` covers
+decoded RGB through the final boxes including planning, crops, transfers, network
+execution, projection, merging and synchronization. `decode` covers reading,
+orientation and RGB conversion separately. Startup, verification and JSON writes
+are outside both. CUDA records peak allocated tensor bytes per request including
+resident model tensors. MPS reports current allocator and driver bytes only.
+Peak process RSS covers the process lifetime, including startup and validation.
+
+To run another architecture, pass a zero-argument model factory to
+`benchmarks.collect.collect(dataset, config, output, factory)`. Provide the same
+prediction result and adapter metadata, plus a method with `"mode": "native"`
+for an internally routed model. Smoke measurements are for checking the
+instrumentation. Freeze the evaluation protocol and increase warmups, repeats
+and independent scenes before making performance claims.

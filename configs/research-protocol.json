@@ -1,0 +1,49 @@
+{
+  "status": "proposal, locked only for a development diagnostic",
+  "purpose": "Reject a low-value route before training a learned one",
+  "review_date": "2026-12-13",
+  "public_track": {
+    "dataset": "VisDrone2019-DET",
+    "evaluator": "VisDrone2018-DET-toolkit",
+    "train": "train",
+    "select": "val",
+    "report": "test-dev, once after freezing",
+    "max_detections": 500,
+    "preserve_all_10_classes": true
+  },
+  "product_tracks": {
+    "sizes": [[3840, 2160], [7680, 4320]],
+    "exclude_derivatives": true,
+    "split_unit": "independent capture scene",
+    "small_area_px2": {"min_inclusive": 0, "max_exclusive": 1024},
+    "person_height_bins_px": [0, 16, 32, 64, 128, null],
+    "primary": "AP small, original bbox area, IoU 0.50:0.05:0.95, 101 recall points",
+    "max_detections_per_frame": 500,
+    "fp_per_frame": [0.1, 0.5, 1.0],
+    "few_shot_frames": [2, 10, 50],
+    "seeds": [17, 42, 91],
+    "uncertainty": "paired bootstrap resampling whole scenes, 10000 replicates"
+  },
+  "latency": {
+    "hardware": "one RTX 3090 24 GiB",
+    "requests_in_flight": 1,
+    "warmups_per_method": 10,
+    "shuffled_repeats": 5,
+    "seed": 415,
+    "scope": "decoded RGB through merged detections, device synchronized",
+    "limits": "p95 and peak allocated bytes of the strongest eligible validation baseline, lock before test"
+  },
+  "diagnostic": {
+    "data": "train and validation only, scene-disjoint, no official test access",
+    "detector": "RF-DETR Small",
+    "version": "1.13.2",
+    "weights_sha256": "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33",
+    "config": "configs/hires.json",
+    "score_exclusive": 0.25,
+    "iou": 0.5,
+    "budgets_pct": [10, 25, 50, 100],
+    "decision_budget_pct": 25,
+    "stop_if": "Greedy GT gains under 5 percentage points of small-person recall over the strongest cheap route at 25 percent, or no gain at matched FP per frame",
+    "falsification": "Evaluate on separate dense and sparse scenes. Report uncertainty before funding a learned routing experiment."
+  }
+}

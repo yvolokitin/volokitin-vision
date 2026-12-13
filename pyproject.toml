@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "volokitin-vision"
+version = "0.4.0.dev0"
+description = "High-resolution detection, evaluation and fine-tuning with RF-DETR Small"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = ["Pillow>=10.1,<14", "numpy>=1.26,<3"]
+
+[project.optional-dependencies]
+rfdetr = ["rfdetr==1.13.2"]
+train = ["rfdetr[train]==1.13.2"]
+legacy = ["opencv-python-headless>=4.9"]
+
+[project.scripts]
+vv = "volokitin_vision.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src", vv = "vv"}
+packages = ["vv", "volokitin_vision", "volokitin_vision.models", "volokitin_vision.models.carmap", "volokitin_vision.models.hires", "volokitin_vision.detectors", "volokitin_vision.detectors.rfdetr", "volokitin_vision.datasets", "volokitin_vision.training", "volokitin_vision.inference", "volokitin_vision.tiling", "volokitin_vision.evaluation", "volokitin_vision.export"]
+
+[tool.setuptools.package-data]
+vv = ["*.html", "songdo40.json"]

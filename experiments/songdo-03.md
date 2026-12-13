@@ -170,7 +170,7 @@
 Полный повтор на Mac из корня проекта с локальными входами
 
 ```bash
-export VV_DATA=/Volumes/Development/vision-data
+export VV_DATA=$HOME/vision-data
 V="$VV_DATA/pilot03"
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python -m vv.data03 --index "$V/index1000.json"
@@ -185,4 +185,3 @@ V="$VV_DATA/pilot03"
 ## Где искать результаты
 
 В каталоге запуска `m4` лежат автономный `index.html`, детальные `report.json` и `frames.csv`, список пропусков `misses.csv`, контрольные точки `operating_points.csv`, обе серии PR в `precision_recall.csv` и исходные времена в `timings.csv`. В `groups.csv` можно проверить каждый визуальный кластер, в `reasons.csv` — причины пропусков и вклад фильтров. В `oracle/frames.csv` указаны координаты окон оракула и селектора и границы оптимума. Выданные ранее снимки и веса остаются в исходных каталогах. Изменения не публиковались.
-
