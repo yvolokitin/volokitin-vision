@@ -14,6 +14,13 @@ loop, checkpoint format and measurement tools. The separately trained
 ## Local detail and ranking
 
 [Pilot 09](../benchmarks/pilot09.md) established a one-frame learning control.
+The [RTX 3090 return](../benchmarks/rtx09.md) confirmed both training gates.
+At input 768, fine-tuning RF-DETR improved small AP by 5.99 points on
+swimmers and reduced it by 0.53 on UAVid averaged over three seeds.
+The higher-resolution pretrained grid found 175 of 192 labels on four
+native 8K frames, up from 163 at input 512, at 3.74 times the mean latency.
+All eight additional small matches came from one frame.
+
 On the same UAVid development split, [Pilot 10](../benchmarks/pilot10.md)
 found frequent overlaps with horizontally shifted labels before filtering.
 Track that control alongside recall whenever changing grid density or anchor
@@ -25,9 +32,27 @@ one small match at the pooled error budget and needs two forward passes.
 with two matched controls over three initializations. It reduced the size
 error for figures below 12 pixels in only one pair out of three at each
 location relative to the original detector. Keep the one-pass baseline.
-Before adding another scale branch, measure the effect of label conventions
-and grid phase on known-size objects. Use independent locations to check
-that a lower regression error also improves detection at a fixed error budget.
+
+[Pilot 12](../benchmarks/pilot12.md) recovered all 2,240 ideal boxes across
+4K and 8K geometry controls. On real 4K images, shifting the input within
+one stride changed which people were matched. Of 127 short labels, two
+matched in every phase and 97 in none. The local scale effect differed by
+site.
+
+[Pilot 13](../benchmarks/pilot13.md) tested a paired translation loss.
+Across the 127 short labels, mean two-position success fell from 5.70%
+to 5.33% and five more people were missed at every position on average.
+The controlled 16-pixel crops improved against the paired sampler, but
+the earlier independent-crop reference still scored higher. Keep that
+reference. Next, isolate the effect of output grid density with the same
+independently sampled crops and a single feature extraction pass. Keep
+the current image and window budgets, check overlaps on translated labels,
+measure latency and require maintained quality at a fixed error budget.
+On RTX, at most 75 of 406 small UAVid labels had a matching candidate
+in the detail model's saved top 500 per frame after 3,000 steps. Include
+a capacity-matched control and measure coverage before candidate pruning
+to separate localization losses from score ordering and suppression.
+Verify transfer on independent locations before making performance claims.
 
 ## Model boundary
 
