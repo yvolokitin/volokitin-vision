@@ -74,6 +74,31 @@ versus five views everywhere. Its recall at the false-positive budget
 was inconsistent. Keep it experimental. Preserve the stronger grid
 and single-pass controls for [single-GPU verification](../benchmarks/cuda29.md).
 
+[Pilot 30](../benchmarks/pilot30.md) separated window coverage from
+candidate generation and scoring. The proposed exploration reserve
+failed the fixed-budget quality criteria in all three development domains.
+On MPS, 230 of the 353 small people inside selected UAVid windows lacked
+a suitable candidate before merging. Increasing local resolution from
+640 to 1024 recovered more candidates but left small matches at eight
+under the false-positive ceiling. The [RTX 3090 run](../benchmarks/cuda30.md)
+passed the time and memory limits but failed the deployment comparison
+on all three sets. A single changed window lost seven matches on 8K.
+On both devices all twelve methods missed all 127 people below 12 pixels
+in height at the false-positive ceiling. Keep the current defaults.
+
+[Pilot 31](../benchmarks/pilot31.md) compared H2-DETR-S alone and with VV
+on VisDrone validation. The density control beat both learned selectors.
+Vote added 0.616 AP points on the same three views. Keep the five-view
+control, which still gave the highest AP. Examine proposal ranking for
+pedestrians below 12 pixels and add an independent detector under the
+[VisDrone DET protocol](../benchmarks/vismetric17.md). Evaluate Dome-DETR-S
+if compatible weights are available.
+For the VV design, test whether reusing spatial features can improve
+very short person proposals. Test sensitivity to small changes in preview
+evidence at the last budgeted crop. Measure score calibration separately on
+held-out groups. Record the cost of obtaining those features and keep
+the full grid, equal-budget and high-resolution single pass controls.
+
 Future comparisons must preserve a strong high-resolution single pass,
 equal-view controls, native pixels and identical post-processing. Separate
 candidate generation from calibration. Charge backbone, window extraction,

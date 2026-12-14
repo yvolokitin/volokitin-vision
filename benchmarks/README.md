@@ -9,6 +9,13 @@ with pretrained and fine-tuned controls on the same development frames.
 [Pilot 09 on CUDA](rtx09.md), [frozen controls](baselines18.md),
 [VV Vote](pilot21.md), [conditional inference](pilot24.md) and
 [Pilot 29 on RTX 3090](cuda29.md) record the subsequent comparisons.
+[Pilot 30](pilot30.md) tests published routing implementations, compares
+seven selectors at a fixed RF-DETR budget and follows missed targets from
+window selection through final ranking. See the [plan](protocol30.md),
+[MPS measurements](pilot30.csv), [verified RTX 3090 results](cuda30.md)
+and [offline CUDA instructions](station30.md).
+[Pilot 31](pilot31.md) compares H2-DETR window choices on VisDrone and
+provides a single four-GPU application for the native detail experiments.
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a
