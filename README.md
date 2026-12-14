@@ -1,3 +1,5 @@
+![Volokitin Vision — high-resolution object detection. Four cars marked on a highway interchange.](https://raw.githubusercontent.com/yvolokitin/volokitin-vision/main/assets/volokitin-vision-1280x640.jpg)
+
 # Volokitin Vision
 
 Detect people and other objects in large photographs, train on your own COCO
@@ -10,16 +12,70 @@ merging, dataset checks, fine-tuning, checkpoints and evaluation.
 **0.4.0a1** is the first public alpha. Pin the version for reproducible runs.
 The Python API, CLI options and checkpoint formats may change during the alpha.
 
-[Apache-2.0](https://github.com/yvolokitin/volokitin-vision/blob/main/LICENSE) · [Training](https://github.com/yvolokitin/volokitin-vision#train-on-your-own-classes) ·
+[Install](https://github.com/yvolokitin/volokitin-vision#install) · [Detect](https://github.com/yvolokitin/volokitin-vision#detect-without-training) ·
+[Training](https://github.com/yvolokitin/volokitin-vision#train-on-your-own-classes) · [Apache-2.0](https://github.com/yvolokitin/volokitin-vision/blob/main/LICENSE) ·
 [Detector adapters](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/adapters.md) · [Changelog](https://github.com/yvolokitin/volokitin-vision/blob/main/CHANGELOG.md) ·
 [Measurements](https://github.com/yvolokitin/volokitin-vision/blob/main/experiments/hires/README.md) · [Benchmarks](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/README.md) ·
 [Research roadmap](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/hires-research.md) · [Songdo compatibility](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md)
 
-See [Pilot 07](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md) for tile boundary tests,
-[Pilot 08](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot08.md) for input resolution and
-[Pilot 29](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/cuda29.md) for the RTX 3090
-comparison. The experimental VV Vote route passed the development criteria on
-four 8K frames and failed on both 4K datasets. The public default stays tiled.
+## VV Spatial vs other detectors
+
+**VV Spatial** is our standalone detector. You can [train it from scratch, fine-tune it and run inference](https://github.com/yvolokitin/volokitin-vision#native-detector-development)
+with PyTorch. The single-class model has **0.66% of the parameters** of EdgeCrafter ECDet-S,
+the smallest reference below. Its precision and recall trail all three references
+on these development images. For pretrained detection, start with RF-DETR Small.
+
+### People in 4K and 8K
+
+🟢 Better · 🟡 Close · 🔴 Worse for VV Spatial against the best reference per metric.
+Arrows show the preferred direction. “Close” means within 0.5 AP or AR points,
+1 percentage point for precision or recall, or 5% for parameter count.
+These are visual guides only.
+
+| Dataset | Metric | **VV Spatial** | RF-DETR Small | H2-DETR-S | EdgeCrafter ECDet-S |
+|---|---|---:|---:|---:|---:|
+| Model size | Parameters ↓ | 🟢 **64,837** | 32,111,170 | 9,926,235 | 9,811,307 |
+| **UAVid 4K** | AP ↑ | 🔴 0.417 | 3.610 | 3.057 | 1.984 |
+| 32 frames | Small AP ↑ | 🔴 0.418 | 3.754 | 3.428 | 2.333 |
+| | Precision ↑ | 🔴 2.5% | 29.2% | 26.1% | 19.7% |
+| | Recall ↑ | 🔴 15.0% | 24.8% | 19.7% | 16.5% |
+| **SeaDronesSee 4K** | AP ↑ | 🔴 0.425 | 20.524 | 14.419 | 20.524 |
+| 45 frames | Small AP ↑ | 🔴 3.330 | 13.198 | 11.726 | 19.957 |
+| | Precision ↑ | 🔴 1.2% | 33.9% | 28.0% | 28.3% |
+| | Recall ↑ | 🔴 43.4% | 72.7% | 56.4% | 76.7% |
+| **Native 8K** | AP ↑ | 🔴 0.037 | 55.067 | 56.838 | 53.336 |
+| 4 frames | Small AP ↑ | 🔴 0.107 | 24.480 | 31.869 | 30.182 |
+| | Precision ↑ | 🔴 1.1% | 76.1% | 69.1% | 68.6% |
+| | Recall ↑ | 🔴 4.9% | 82.8% | 83.9% | 84.4% |
+
+- **Precision** is the share of returned boxes that match a label. **Recall** is the share of labels found.
+  Both use score > 0.25 and IoU ≥ 0.50. SeaDronesSee labels swimmers.
+- **AP** (average precision) summarizes precision and recall across confidence thresholds
+  and box overlaps (IoU 0.50–0.95), in points out of 100. **Small AP** covers boxes under
+  1,024 square pixels in the original image. All 40 small 8K labels came from one scene.
+- **Training and compute differ.** The three COCO models use 640² inputs per tile.
+  VV Spatial reads original pixels. We fine-tuned it from VisDrone on five UAVid or
+  50 SeaDronesSee frames and averaged each metric over three seeds. The 8K rows use the
+  SeaDronesSee weights. On the same 8K images, the UAVid weights reached 0.220 AP,
+  0.360 small AP, 9.8% precision and 1.4% recall.
+  We omit speed and memory comparisons because the runs used different devices.
+
+[Per-run metrics and counts (CSV)](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/spatial-comparison.csv) ·
+[VV Spatial training](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot17.md) ·
+[Reference models and evaluation](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/baselines18.md)
+
+### VisDrone validation · 548 images, 10 classes
+
+H2-DETR-S was the only external model we evaluated with a VisDrone checkpoint.
+VV Spatial trained from scratch (mean of three seeds). H2-DETR-S used a pretrained backbone.
+
+| Detector | Parameters ↓ | AP ↑ | AP50 ↑ | AP75 ↑ | Pedestrian AP ↑ | AR500 ↑ |
+|---|---:|---:|---:|---:|---:|---:|
+| **VV Spatial** | 🟢 65,134 | 🔴 2.623 | 🔴 7.699 | 🔴 1.122 | 🔴 2.581 | 🔴 10.614 |
+| H2-DETR-S | 9,885,775 | 30.985 | 53.857 | 30.065 | 26.295 | 45.468 |
+
+The [VisDrone evaluator](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/vismetric17.md)
+measures AP50 and AP75 at IoU 0.50 and 0.75. AR500 is average recall with up to 500 detections per image.
 
 ## Install
 

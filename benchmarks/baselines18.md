@@ -67,6 +67,25 @@ Each of the six controls found both Oregon Coast labels, one per frame.
 At matched 640 input size RF led on UAVid small AP and ECDet-S led on Sea.
 The size of the cohorts and the change in rankings limit generalization.
 
+### Comparing VV Spatial with the 640 controls
+
+The [comparison CSV](spatial-comparison.csv) contains one row per model,
+training run and evaluation set. It combines the nine 640-input results
+above with twelve evaluations of the [VisDrone-initialized VV Spatial models](pilot17.md#measured-transfer).
+We rescored saved detections on the same frames, with the same person labels,
+AP evaluator, 500-box limit and score > 0.25 for counts. AP columns use
+points out of 100. Precision and recall use percentages.
+
+For VV Spatial, average each metric over seeds 42, 17 and 91 within each
+training and evaluation pair. The two 8K evaluations use the same four
+frames with different weights. Neither model trained on 8K. Each COCO
+control has a single published checkpoint. We counted parameters in the
+inference networks, including the original COCO heads for the three controls
+and a one-class head for VV Spatial. H2-DETR-S and ECDet-S use their
+authors' `deploy()` conversion. VV Spatial ran on CPU and the controls on MPS.
+The comparison measures complete systems with different training and input
+budgets. It does not isolate the effect of architecture or establish a speed advantage.
+
 ## Where the misses arise
 
 These are post hoc diagnostics on the same saved detections. One proposal

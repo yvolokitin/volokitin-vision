@@ -42,6 +42,7 @@ lightning_logs/
 *.tar*
 *.part
 *.jpg
+!/assets/volokitin-vision-1280x640.jpg
 *.jpeg
 *.png
 *.tif*
