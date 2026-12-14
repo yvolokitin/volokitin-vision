@@ -52,6 +52,56 @@ class ContextTests(unittest.TestCase):
         obs = [d for d in observe([adult, child]) if d.tile_id == 0 or d.xyxy != child[1]]
         self.assertEqual({d.xyxy for d in seam_nms(obs, .5)}, {child[1], adult[1]})
 
+    def test_child_at_seam_survives_when_only_parent_is_stitched(self):
+        parents = [Detection(1, "person", .80, (700, 300, 1024, 900), 0, LEFT),
+                   Detection(1, "person", .90, (832, 300, 1300, 900), 1, RIGHT)]
+        adult = Detection(1, "person", .90, (700, 300, 1300, 900), 2, FULL)
+        weak = Detection(1, "person", .24, (940, 500, 1060, 800), 1, RIGHT)
+        for box in ((940, 500, 1024, 800), (903, 500, 1023, 800)):
+            child = Detection(1, "person", .85, box, 0, LEFT)
+            for other in ([], [weak]):
+                for overview in ([], [adult]):
+                    with self.subTest(box=box, other=other, overview=overview):
+                        inputs = [child, *parents, *other]
+                        merged = seam_nms(inputs, .5, overview=overview)
+                        self.assertEqual([d.xyxy for d in merged], [adult.xyxy, child.xyxy])
+                        self.assertEqual(merged, seam_nms(reversed(inputs), .5, overview=overview, score=.25))
+                        self.assertEqual(merged, seam_nms([child, *parents], .5, overview=overview))
+                        joins = []
+                        self.assertEqual(merged, seam_nms(merged, .5, joins=joins, overview=overview))
+                        self.assertEqual(joins, [])
+
+    def test_overview_group_cannot_force_a_join_of_distinct_neighbors(self):
+        people = [(.84, (618.6, 216.2, 1016, 696.2)), (.71, (839.4, 196.3, 1135.4, 708.7))]
+        candidates = list(observe(people))
+        group = Detection(1, "person", .9, (618.6, 196.3, 1135.4, 708.7), 2, FULL)
+        for order in permutations(candidates):
+            joins = []
+            result = seam_nms(order, .5, overview=[group], joins=joins)
+            self.assertEqual([d.xyxy for d in result], [b for _, b in people])
+            self.assertEqual(joins, [])
+
+    def test_partial_view_requires_both_observed_coordinates_of_a_corner(self):
+        whole = Detection(1, "person", .93, (900, 200, 1250, 700), 1, RIGHT)
+        part = Detection(1, "person", .90, (900, 200, 1024, 400), 0, LEFT)
+        other = Detection(1, "person", .90, (955, 200, 1024, 400), 0, LEFT)
+        self.assertEqual(seam_nms([part, whole], .5), [whole])
+        self.assertEqual(seam_nms([other, whole], .5), [whole, other])
+        # Seeing both boxes in the same window is stronger than a
+        # coincident corner, even when both detections touch the seam.
+        peer = Detection(1, "person", .90, (900, 200, 1024, 700), 0, LEFT)
+        for order in permutations((part, whole, peer)):
+            self.assertEqual(seam_nms(order, .5), [whole, part])
+            self.assertEqual(seam_nms(order, .5, overview=[whole]), [whole, part])
+
+    def test_interior_target_suppressed_locally_by_a_departing_fragment(self):
+        complete = Detection(1, "person", .9, (860, 380, 1250, 720), 1, RIGHT)
+        cut = Detection(1, "person", .9, (860, 380, 1024, 720), 0, LEFT)
+        child = Detection(1, "person", .8, (880, 390, 1022, 710), 0, LEFT)
+        self.assertEqual(nms([cut, child], .5), [cut])
+        for order in permutations((complete, cut, child)):
+            self.assertEqual(seam_nms(order, .5), [complete, child])
+
     def test_global_confirmation_is_class_specific_and_never_adds_boxes(self):
         part = Detection(1, "person", .92, (969, 410, 1024, 500), 0, LEFT)
         full = Detection(1, "person", .89, (900, 380, 1070, 710), 1, RIGHT)
@@ -96,18 +146,60 @@ class ContextTests(unittest.TestCase):
             ap = run(0)
             self.assertEqual([d.score for d in ap.detections], [.66, .02])
             self.assertEqual(ap.stats["overview_tile_id"], 2)
+            self.assertEqual(ap.stats["overview_candidates"], 2)
             self.assertEqual(ap.stats["batch_sizes"], [2, 1])
             self.assertEqual(ap.stats["windows"], [LEFT, RIGHT, FULL])
             for score in (.01, .02, .25, .6, .7, .9, 1):
                 direct = run(score)
                 self.assertEqual(direct.detections, [d for d in ap.detections if d.score > score])
                 self.assertEqual(direct.stats["candidate_score_exclusive"], min(score, .25))
+                if score > .25:
+                    self.assertEqual(direct.stats["local_candidates_below_score"], int(score >= .66) + int(score >= .92))
         once = predict(adapter, image, mode="context", tile_size=2048)
         self.assertIsNone(once.stats["overview_tile_id"])
         self.assertEqual(once.stats["batch_sizes"], [1])
         self.assertEqual(len(once.detections), 2)
         with self.assertRaisesRegex(ValueError, "merger"):
             predict(adapter, image, mode="context", merger=nms)
+
+    def test_only_optional_overview_can_fall_back_to_completed_tiles(self):
+        class Limited:
+            categories = (Category(1, "person", 1),)
+            backend, version, device = "limited", "1", "cpu"
+            failure = MemoryError()
+
+            def synchronize(self):
+                pass
+
+            def predict_batch(self, images, score):
+                if images[0].width == FULL[2]:
+                    raise self.failure
+                return [[Prediction(1, .9, (50, 50, 300, 350))] for _ in images]
+
+        model = Limited()
+        image = Image.new("RGB", FULL[2:])
+        tiled = predict(model, image, mode="tiled")
+        for failure in (MemoryError(), RuntimeError("CUDA out of memory")):
+            model.failure = failure
+            with self.assertWarnsRegex(RuntimeWarning, "overview"):
+                result = predict(model, image, mode="context")
+            self.assertEqual(result.detections, tiled.detections)
+            self.assertEqual(result.stats["mode"], "tiled")
+            self.assertEqual(result.stats["requested_mode"], "context")
+            self.assertEqual(result.stats["fallback"], "overview_out_of_memory")
+            self.assertIsNone(result.stats["overview_tile_id"])
+            self.assertEqual(result.stats["overview_candidates"], 0)
+            self.assertEqual(result.stats["calls"], 2)
+            self.assertEqual(result.stats["windows"], [LEFT, RIGHT])
+            self.assertEqual(result.stats["batch_sizes"], [2])
+            with self.assertRaises(type(failure)):
+                predict(model, image, mode="context", tile_size=2048)
+        model.failure = RuntimeError("broken model")
+        with self.assertRaisesRegex(RuntimeError, "broken model"):
+            predict(model, image, mode="context")
+        for option in ({"tile_size": 1024}, {"overlap": 192}):
+            with self.assertRaisesRegex(ValueError, "whole mode"):
+                predict(model, image, mode="whole", **option)
 
     def test_no_download_with_empty_offline_cache(self):
         try:

@@ -38,7 +38,7 @@ jobs:
         id: build_dist
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12' && matrix.extras == 'base'
         run: |
-          python -m pip install build 'twine>=6.1'
+          python -m pip install -r requirements-build.txt
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" python -m build
           python -m twine check --strict dist/*
           python tools/check_dist.py dist

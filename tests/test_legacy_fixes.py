@@ -26,6 +26,23 @@ class LegacyChecks(unittest.TestCase):
     def setUp(self):
         self.temp = Path(self.enterContext(tempfile.TemporaryDirectory()))
 
+    def test_interrupted_stage_can_be_retried_without_clobbering_a_run(self):
+        dest = self.temp / "trial"
+
+        def partial(out, fail):
+            out.mkdir()
+            (out / "record").write_text("ok")
+            if fail:
+                raise ValueError("incomplete")
+
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            stage04._stage(partial, dest, True)
+        self.assertEqual(list(self.temp.iterdir()), [])
+        stage04._stage(partial, dest, False)
+        with self.assertRaises(FileExistsError):
+            stage04._stage(partial, dest, False)
+        self.assertEqual((dest / "record").read_text(), "ok")
+
     def test_checkout_commands_do_not_create_status_or_lock_files(self):
         # A temporary checkout gives the old, erroneous ROOT a disposable parent.
         checkout = self.temp / "checkout"

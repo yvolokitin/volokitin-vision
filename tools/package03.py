@@ -30,6 +30,8 @@ SUPPORT = (
     "experiments/songdo-01.md", "experiments/songdo-02.md", "experiments/songdo-02.csv",
     "experiments/songdo-03.md", "experiments/songdo-03.csv", "experiments/songdo-03-controls.csv",
     "experiments/pilot03.json", "DATASETS.md", "LICENSE", "requirements-rtx03.txt",
+    "requirements.txt", "requirements-train.txt", "tools/package03.py", "tools/audit_okutama.py",
+    "experiments/pilot03/kit-readme.md.in",
 )
 
 

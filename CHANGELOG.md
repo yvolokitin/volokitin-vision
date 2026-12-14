@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Protect nested and neighboring detections at tile boundaries. The experimental
+  context mode can fall back to tiled inference if the overview runs out of memory.
+  Replaying an older checkpoint with this merger may change final detections.
+- Preserve JSON and COCO results on overlay failures and keep operating counts
+  at the requested score during AP evaluation.
+- Exclude subpixel RF training targets after resizing. RF now saves version 2
+  checkpoints and loads versions 1 and 2. Use the current reader for new models.
+- Check wheel RECORD, dependency markers and Python requirements. Pin build tools.
+- Record the Pilot 29 CUDA result and pin the decision rule separately from collection.
+
 - Add the experimental `spatial` native detector. Train a multiclass model, reload a standalone checkpoint and transfer shared weights by class name. RF-DETR Small remains the default.
 - Add paired source-resolution experiments, a VisDrone DET evaluator, cross-view refinement studies and an offline CUDA training queue to the source checkout.
 

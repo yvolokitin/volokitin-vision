@@ -47,7 +47,7 @@ mkdir cross
 cp src/experiments/cross04b.md cross/protocol.md
 shasum -a 256 cross/protocol.md src/vv/cross04b.py src/tools/cross04b.sh selection.json thread_evaluation.json summary.csv groups.csv > cross/before.sha256
 bash src/tools/cross04b.sh
-"$REPO/.venv/bin/python" -B src/tools/check_cross04b.py . > cross/verification.json
+"$REPO/.venv/bin/python" -B src/tools/check_cross04b.py . --write > cross/verification.json
 ```
 
 Команда измерений в этой серии также возобновляема. В `cross/summary.csv` база — строгая полная сетка B=15, измеренная одновременно с двумя другими режимами по очереди внутри каждого кадра. Сводки основных серий от этого контроля не меняются.

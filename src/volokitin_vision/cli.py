@@ -1,7 +1,9 @@
 """Volokitin Vision command line. Model dependencies are loaded on demand."""
 import argparse
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
+import signal
 import sys
+import threading
 from dataclasses import asdict
 import json
 from pathlib import Path
@@ -12,6 +14,27 @@ from . import __version__, load_model
 from .export import encode_json
 from .export.files import aliases, stage_outputs, validate_paths
 from .detectors.rfdetr.classes import COCO
+
+
+@contextmanager
+def _termination_signals():
+    """Unwind staged exports and training on termination, including a terminal hangup."""
+    def terminate(signum, frame):
+        raise SystemExit(128 + signum)
+
+    installed = []
+    try:
+        if threading.current_thread() is threading.main_thread():
+            for name in ("SIGTERM", "SIGHUP"):
+                sig = getattr(signal, name, None)
+                # Preserve nohup and handlers installed by an embedding process.
+                if sig is not None and signal.getsignal(sig) == signal.SIG_DFL:
+                    signal.signal(sig, terminate)
+                    installed.append(sig)
+        yield
+    finally:
+        for sig in installed:
+            signal.signal(sig, signal.SIG_DFL)
 
 
 def _doctor():
@@ -66,9 +89,11 @@ def _parser():
             continue
         sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
                          help="RF-DETR defaults to tiled. Context adds a full-frame seam check. Frame detectors use native.")
-        sub.add_argument("--score", type=float, help="Exclusive threshold (0.25, or 0 for --ap)")
+        sub.add_argument("--score", type=float, default=0.25,
+                         help="Exclusive operating threshold (default 0.25). AP always uses scores above zero.")
         sub.add_argument("--iou", type=float, default=0.5, help="Window NMS IoU (native adapters merge internally)")
-        sub.add_argument("--json", type=Path, help="Output file, default stdout")
+        sub.add_argument("--json", type=lambda s: None if s == "-" else Path(s),
+                         help="Output file, or - for stdout (default)")
         if action == "predict":
             sub.add_argument("image", type=Path)
             sub.add_argument("--classes", nargs="+", help="Space-separated class names, quote multi-word names")
@@ -82,7 +107,7 @@ def _parser():
     return parser
 
 
-def _run(args, staged):
+def _run(args):
     opts = vars(args).copy()
     action = opts.pop("action")
     if action == "doctor":
@@ -102,23 +127,32 @@ def _run(args, staged):
     if action == "train":
         run = model.train(**opts)
         return {"checkpoint": str(run.checkpoint), "report": str(run.report)}
-    path = opts.pop("json")
-    if opts["score"] is None:
-        opts["score"] = 0.0 if opts.get("ap") else 0.25
+    opts.pop("json")
     if action == "predict":
-        overlay, coco, image_id = opts.pop("overlay"), opts.pop("coco"), opts.pop("image_id")
-        result = model.predict(**opts)
-        data = result.to_dict()
-    else:
-        data = model.evaluate(**opts)
-    if path:
-        encode_json(staged["json"], data)
-    if action == "predict":
-        if coco:
-            encode_json(staged["coco"], result.coco_results(image_id))
-        if overlay:
-            result.render_overlay().save(staged["overlay"], quality=95)
-    return {"json": str(path)} if path else data
+        for name in ("overlay", "coco", "image_id"):
+            opts.pop(name)
+        return model.predict(**opts)
+    return model.evaluate(**opts)
+
+
+def _export(args, outputs):
+    # Preflight every target before model loading. Publish structured results
+    # first so an image decode, render or encoding failure cannot discard them.
+    stdout = sys.stdout
+    with redirect_stdout(sys.stderr), stage_outputs(overlay=outputs["overlay"]) as preview:
+        with stage_outputs(json=outputs["json"], coco=outputs["coco"]) as staged:
+            result = _run(args)
+            data = result.to_dict() if args.action == "predict" else result
+            if "json" in staged:
+                encode_json(staged["json"], data)
+                data = {"json": str(outputs["json"])}
+            if "coco" in staged:
+                encode_json(staged["coco"], result.coco_results(args.image_id))
+            # ASCII escapes are valid JSON even on a non-UTF-8 terminal.
+            body = json.dumps(data, indent=2, allow_nan=False)
+        print(body, file=stdout, flush=True)
+        if preview:
+            result.render_overlay().save(preview["overlay"], quality=95)
 
 
 def main():
@@ -130,6 +164,12 @@ def main():
         parser.error("Training from --checkpoint requires --adapter spatial")
     if args.action == "predict" and args.coco and args.image_id is None:
         parser.error("--coco requires --image-id")
+    if args.action == "predict" and args.image_id is not None and not args.coco:
+        parser.error("--image-id requires --coco")
+    if any(outputs[key] == Path("-") for key in ("overlay", "coco")):
+        parser.error("Use a filename for --overlay and --coco. Only --json supports stdout (-).")
+    if getattr(args, "mode", None) == "whole" and (args.tile_size is not None or args.overlap is not None):
+        parser.error("--tile-size and --overlap do not apply to --mode whole")
     try:
         try:
             validate_paths(inputs, outputs.values())
@@ -140,10 +180,10 @@ def main():
             ancestors = args.json.expanduser().resolve().parents
             if any(aliases(parent, root / split) for parent in ancestors for split in ("train", "valid")):
                 parser.error("Write evaluation results outside the dataset splits")
-        # Third-party initialization can print progress and bind logging handlers.
-        with redirect_stdout(sys.stderr), stage_outputs(**outputs) as staged:
-            body = json.dumps(_run(args, staged), indent=2, ensure_ascii=False, allow_nan=False)
-        print(body)
+        with _termination_signals():
+            _export(args, outputs)
+    except KeyboardInterrupt:
+        parser.exit(130, f"{parser.prog}: Interrupted\n")
     except ImportError as exc:
         adapter = getattr(args, "adapter", None)
         if adapter not in ("rfdetr", "detail", "spatial"):

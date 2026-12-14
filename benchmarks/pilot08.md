@@ -77,8 +77,10 @@ labels, 406 were small. The fourth and fifth columns use score >0.25.
 | Grid 1024 | 5.11 | 124 | 61 / 6 | 259 | 9 | 701 / 724 |
 | Crop 512 | 6.18 | 156 | 96 / 9 | 420 | 7 | 576 / 597 |
 
-Independent inspection without detector outputs supported 258 of the
-406 small labels. The three grid inputs matched 68, 103 and 120 of these
+Of 406 small labels, 220 received automatic support from segmentation masks
+and 38 more from one visual review by a single agent. The reviewer knew
+aggregate Pilot 07 results but did not see individual detector outputs.
+The three grid inputs matched 68, 103 and 120 of these 258 labels
 at >0.25. Crop 512 matched 150. The fixed-score gain survives this check.
 
 A separate, retrospective audit of the segmentation masks found 119
@@ -137,3 +139,21 @@ With full refinement none reached that overlap. Next isolate ranking and
 box regression on full training frames, verify a small overfit control,
 then evaluate held-out locations before scaling training. No architecture
 or GPU budget was selected by this run.
+
+### Follow-up on the original prototype
+
+On 14 December the CPU fit reproduced the original hash
+`50b56fec8f0222503bc7095feee34a7cc28d3e21004130ee358c1d6c7a1927e1`
+and zero validation AP at all three budgets. The best 500 predictions on
+each of the five training frames still failed to overlap any label at
+IoU 0.50. Supplying the annotated centers and log sizes directly to the
+decoder recovered all 98 distinct class-cell targets among 102 boxes.
+Four targets shared a cell. In an additional diagnostic with seed 42,
+repeating the first positive 192-pixel training crop from `crops(train, 42)`
+for 185 AdamW steps recovered both boxes. This only tests memorization
+of that crop. It does not explain the full-frame failure.
+
+The [next model](pilot09.md) changed the architecture to CenterNet09.
+A fresh 500-step CPU repeat and a separate reload recovered 23/23 on one
+full training frame with both variants. The new detector still generalizes
+poorly. See the [RTX measurements](rtx09.md) for the separate CUDA result.

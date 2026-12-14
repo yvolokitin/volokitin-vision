@@ -1,4 +1,5 @@
 """Class-wise one-to-one matching on full frames after merging."""
+from .. import __version__
 from ..tiling import iou
 from .ap import average_precision
 
@@ -39,19 +40,27 @@ def metrics(truth, predicted, categories, iou_threshold=0.5):
     return dict(iou=iou_threshold, frames=len(truth), classes=rows)
 
 
-def evaluate(model, dataset, *, match_iou=0.5, ap=False, max_detections=500, **options):
+def evaluate(model, dataset, *, match_iou=0.5, score=0.25, ap=False, max_detections=500, **options):
+    """Score the requested operating point and optionally sweep AP in one pass."""
+    if score is None:
+        score = 0.25
+    if not 0 <= score <= 1:
+        raise ValueError("Use score in [0, 1]")
     names = {c.category_id: c.name for c in model.categories}
     if any(names.get(c.category_id) != c.name for c in dataset.categories):
         raise ValueError("Evaluation category IDs and names must match the model")
     classes = [c.name for c in dataset.categories]
     truth = {f.image_id: f.boxes for f in dataset.valid}
-    if ap and options.get("score") is None:
-        options["score"] = 0.0
-    predicted = {f.image_id: model.predict(f.path, classes=classes, **options).detections
+    floor = 0.0 if ap else score
+    predicted = {f.image_id: model.predict(f.path, classes=classes, score=floor, **options).detections
                  for f in dataset.valid}
-    result = metrics(truth, predicted, dataset.categories, match_iou)
+    operating = {key: [d for d in boxes if d.score > score] for key, boxes in predicted.items()}
+    result = metrics(truth, operating, dataset.categories, match_iou)
+    adapter = getattr(model, "adapter", model)
+    result.update(score_exclusive=score, package_version=__version__,
+                  weights_sha256=getattr(adapter, "weights_sha256", None))
     if ap:
         result["average_precision"] = average_precision(
             truth, predicted, dataset.categories, max_detections=max_detections)
-        result["score_exclusive"] = options["score"]
+        result["average_precision"]["score_exclusive"] = floor
     return result

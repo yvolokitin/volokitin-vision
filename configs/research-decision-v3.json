@@ -1,0 +1,25 @@
+{
+  "version": 3,
+  "review_date": "2026-12-14",
+  "scope": "Development routing decisions on schema 2 records. Historical replays remain exploratory.",
+  "collection_protocol_sha256": "aa935b1c8fe1d2103f078ea75ca6b7514a8cc0ea80c9f471aad7930e111ccd44",
+  "decide_sha256": "2f8f46e1d316037c9fc5fc2580445ecf8e4e1d473bb69b82aedc9a72ca2ca9e0",
+  "comparison": {
+    "version": "best-route-or-whole-v1",
+    "guided": "gt_greedy@25",
+    "cheap": ["uniform@25", "coarse@25", "local@25"],
+    "whole": ["whole-512", "whole-960", "whole-1536", "whole-2048"]
+  },
+  "bootstrap_replicates": 100000,
+  "rule": [
+    "Inherit the pinned collection thresholds, score, IoU, scene and label minima, FP ceiling, bootstrap seed and confidence.",
+    "Pool small-person recall at fixed score and separately at the matched validation FP ceiling.",
+    "Resample capture groups together and hold per-method score thresholds fixed. Discard draws with no small labels.",
+    "Reselect both family winners and the stronger family per draw. Ties follow listed order and prefer whole over cheap.",
+    "Use the guided gain over that strongest baseline for the decision. Report the same-window-budget gain separately.",
+    "Return INCONCLUSIVE for insufficient support or undefined intervals.",
+    "STOP if the fixed upper endpoint is below the fixed threshold or the matched upper endpoint is at most the matched threshold.",
+    "CONTINUE if the fixed lower endpoint is at least the fixed threshold and the matched lower endpoint exceeds the matched threshold.",
+    "Otherwise return INCONCLUSIVE. Density strata are descriptive."
+  ]
+}

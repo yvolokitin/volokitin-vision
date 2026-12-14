@@ -46,7 +46,7 @@ set -eu
 project="$PWD"
 work="$(mktemp -d)"
 python3.12 -m venv "$work/build"
-"$work/build/bin/python" -m pip install build 'twine>=6.1' check-wheel-contents
+"$work/build/bin/python" -m pip install -r requirements-build.txt check-wheel-contents
 SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" "$work/build/bin/python" -m build -o "$work/dist"
 "$work/build/bin/python" -m twine check --strict "$work"/dist/*
 "$work/build/bin/check-wheel-contents" "$work"/dist/*.whl

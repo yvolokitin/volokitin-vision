@@ -15,8 +15,11 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 [Measurements](https://github.com/yvolokitin/volokitin-vision/blob/main/experiments/hires/README.md) · [Benchmarks](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/README.md) ·
 [Research roadmap](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/hires-research.md) · [Songdo compatibility](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md)
 
-See [Pilot 07](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md) for person detection across grid
-offsets, native 4K and 8K frames, and the full-frame routing baseline.
+See [Pilot 07](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md) for tile boundary tests,
+[Pilot 08](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot08.md) for input resolution and
+[Pilot 29](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/cuda29.md) for the RTX 3090
+comparison. The experimental VV Vote route passed the development criteria on
+four 8K frames and failed on both 4K datasets. The public default stays tiled.
 
 ## Install
 
@@ -63,15 +66,20 @@ cache first. For a trained VV model use `--checkpoint` or `from_checkpoint`.
 
 Place your own files at the example paths or use absolute paths. The package
 does not include images or weights. Use **new** output filenames each time.
-CLI predictions go to stdout as JSON and logs to stderr. With `--json` the
-JSON response gives the saved path. Output paths are checked before model
+CLI predictions go to stdout as JSON and logs to stderr. Use `--json -` for
+stdout or `--json FILE` for a file and a JSON response giving its path.
+Use `--image-id` together with `--coco`. Output paths are checked before model
 loading, including aliases of existing inputs. Files are staged privately
 on the target filesystem and each is published atomically using a hard link.
 Use a filesystem that supports hard links. Normal file permissions apply
 (0644 with umask 022). A race or interruption between publications may leave
-a subset of complete files. Use explicitly converted 8-bit inputs. High-bit
+a subset of complete files. If rendering an overlay fails after inference,
+the command reports a failure and keeps the published JSON and COCO results.
+SIGTERM and SIGHUP with default handlers allow normal cleanup. SIGKILL can
+leave temporary files. Use explicitly converted 8-bit inputs. High-bit
 depth integer and floating point samples are rejected before RGB conversion
-where Pillow exposes their original depth.
+where Pillow exposes their original depth. Prefer a path when in doubt.
+A previously decoded Pillow RGB image may already have lost this information.
 
 ```bash
 volokitin-vision predict street_4k.jpg --classes person --json people.json --overlay people.jpg
@@ -117,12 +125,14 @@ scene.save_coco("api-results.json", image_id=8)
   Unobserved gaps, occlusion and dense overlapping people can still produce
   incorrect joins or duplicates. Compare `--mode whole --input-size 960` on
   close-ups.
-- Try `--mode context` when large people cross tile boundaries. A separate
+- The experimental `--mode context` targets large people crossing tile boundaries. A separate
   full-frame pass at the same network input size can confirm fragments or
   distinguish neighbors. It contributes no extra output boxes. A single
   full-frame window needs no second pass. Overlapping or nested people
   can still merge if the overview misses them. The overview costs an extra
-  batch. See [measurements and limitations](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md).
+  batch. An out-of-memory error on that batch alone triggers a warning
+  and falls back to tiled inference. Check `stats.mode`, `stats.fallback`
+  and [measurements and limitations](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md).
 - For the original grid policy use `mode="tiled", merger=volokitin_vision.tiling.nms`
   in Python. This also lets you reproduce earlier checkpoint evaluations.
 
@@ -182,7 +192,8 @@ result.save_json("api-predictions.json")
 
 RF-DETR training makes lossless PNG tiles on train only. Validation uses
 full images. A visible fragment must retain ≥25% of the original box area
-and measure ≥1 px per side. Tune `--min-visibility` and `--min-side` for your
+and measure ≥1 px per side both at source and after resizing to the network
+input. Tune `--min-visibility` and the source-pixel `--min-side` for your
 data. Excluded regions are filled with neutral gray except where a retained
 box overlaps. Inspect the excluded IDs, visibility and masks in
 `tiles/manifest.json`. If an eligible object is lost across the entire grid,
@@ -200,7 +211,10 @@ last epoch. `run.model` holds the trained copy. The starting object stays
 unchanged. Use a **new output directory** per run.
 
 `model.pt` is self-contained with the full state dict, class map, base hash,
-settings and versions. Keep `config.json` and `report.json` for provenance.
+settings and versions. The current checkout writes RF checkpoints in
+`vv-hires/2` with mandatory input and tiling settings. It still loads
+`vv-hires/1` checkpoints. Older readers only supporting v1 cannot open v2.
+Keep `config.json` and `report.json` for provenance.
 Loading uses a fresh architecture with starter weights disabled, followed by
 strict parameter restoration. Initialization warnings about random weights
 can appear before the state is loaded. A missing or incompatible checkpoint
@@ -216,7 +230,9 @@ TP, FP, FN, precision and recall per class. Undefined ratios are `null`.
 Add `--ap` to measure 101-point AP at IoU 0.50–0.95, AP50, small area
 (<1024 source px²) and height strata for the evaluated classes. AP uses the
 top 500 merged detections per frame across classes by default. Per-input
-candidate limits still apply. The score floor defaults to zero with `--ap`.
+candidate limits still apply. AP uses all scores above zero. TP, FP and FN
+use `--score` (default 0.25), including when `--ap` is set. The JSON reports
+these thresholds in `average_precision.score_exclusive` and `score_exclusive`.
 In `tiled` and `context`, only candidates above 0.25 can change seam geometry.
 The detector supplies candidates above `min(score, 0.25)`. Lower scores
 participate in ordinary NMS, then the requested output threshold applies.

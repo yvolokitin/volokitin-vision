@@ -36,7 +36,13 @@ def _classes(categories, names):
 def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mode=None,
             tile_size=None, overlap=None, batch_size=4, score=0.25, iou=0.5,
             input_size=None, planner=None, merger=None):
-    """Tile only batch adapters. A native detector owns all internal scheduling and merging."""
+    """Tile only batch adapters. A native detector owns its own scheduling.
+
+    In seam modes, candidates include evidence below the requested output
+    threshold and, for context, the overview. The stats identify both. If
+    only the extra overview runs out of memory we keep the local result,
+    warn, and report the effective mode so benchmarks can reject it.
+    """
     selected = _classes(adapter.categories, classes)
     if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):
         raise ValueError("Use a positive integer batch_size and score/IoU in [0, 1]")
@@ -55,7 +61,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
         raise ValueError("context uses its own seam merger")
     seams = merger is None and mode in ("tiled", "context")
     floor = min(score, SEAM_SCORE) if seams else score
-    if planner is not None and mode == "whole":
+    if mode == "whole" and any(v is not None for v in (planner, tile_size, overlap)):
         raise ValueError("whole mode already defines the single input window")
     settings = getattr(adapter, "settings", {})
     def setting(key, value, default):
@@ -100,6 +106,7 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     known = {c.head_index for c in adapter.categories}
     dropped = dict(unknown_head=0, invalid_score=0, invalid_box=0, excluded_class=0, below_score=0)
     sizes, retries = [], []
+    overview_failed = False
     offset = 0
     while offset < len(windows):
         # A separate overview batch preserves local batch sizes and shapes.
@@ -126,7 +133,16 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
                     "cannot allocate memory", "failed to allocate memory",
                 )
             )
-            if len(batch) == 1 or not allocation_error:
+            if not allocation_error:
+                raise
+            if mode == "context" and offset == local_count:
+                timings[stage] += (perf_counter() - t) * 1000
+                retries.append({"stage": stage, "offset": offset, "failed": 1, "retry": 0})
+                overview_failed = True
+                windows = windows[:local_count]
+                warnings.warn("Out of memory during overview, returning tiled detections", RuntimeWarning)
+                break
+            if len(batch) == 1:
                 raise
             batch_size = len(batch) // 2
             retries.append({"stage": stage, "offset": offset, "failed": len(batch), "retry": batch_size})
@@ -174,6 +190,14 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     if seams:
         stats.update(candidate_score_exclusive=floor, seam_score_exclusive=SEAM_SCORE,
                      overview_tile_id=local_count if len(windows) > local_count else None)
+        if score > floor:
+            # These predictions still participate in the merge. Count them
+            # separately from those discarded before projection.
+            stats["local_candidates_below_score"] = sum(1 for d in local if d.score <= score)
+        if mode == "context":
+            stats["overview_candidates"] = len(overview)
+        if overview_failed:
+            stats.update(mode="tiled", requested_mode="context", fallback="overview_out_of_memory")
     if native and callable(getattr(adapter, "frame_stats", None)):
         stats = {**adapter.frame_stats(), **stats}
     return Result(adapter.backend, adapter.version, adapter.device, *rgb.size, detections,

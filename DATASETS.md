@@ -60,6 +60,11 @@ With the legacy extra installed, run the following command from the checkout.
 python tools/audit_okutama.py /path/to/1.1.1.mov /path/to/1.1.1.txt --ignore-editlist
 ```
 
+The audit hashes the video and labels, reports areas in source pixels and
+counts visible, in-bounds box pairs at IoU ≥ 0.90 within the same frame.
+Review these pairs before treating them as duplicate annotations. The
+script cannot establish alignment of the annotation content with people.
+
 - The MOV has 2,272 indexed frames at 3840 × 2160. The default local FFmpeg
   and OpenCV decoders returned only 2,250 images. With the edit list ignored
   all 2,272 decoded. We visually checked alignment on zero-based frames 0,

@@ -1,10 +1,15 @@
 """Preflight and publish complete files without ever truncating a destination."""
 from contextlib import ExitStack, contextmanager
+import errno
 from itertools import combinations
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unicodedata import normalize
+
+
+def _path_key(path):
+    return normalize("NFC", str(path.resolve())).casefold()
 
 
 def aliases(left, right):
@@ -13,26 +18,34 @@ def aliases(left, right):
         return left.samefile(right)
     # Conservatively reject names that would collide on a case-insensitive
     # filesystem even before either destination exists.
-    return normalize("NFC", str(left.resolve())).casefold() == normalize("NFC", str(right.resolve())).casefold()
+    return _path_key(left) == _path_key(right)
 
 
 def validate_paths(inputs, outputs):
-    paths = [Path(p).expanduser() for p in (*inputs, *outputs) if p]
+    outputs = [Path(p).expanduser() for p in outputs if p]
+    paths = [Path(p).expanduser() for p in inputs if p] + outputs
     if any(aliases(a, b) for a, b in combinations(paths, 2)):
         raise ValueError("Choose distinct image, model and output paths")
+    # Check before mkdir. A requested file must never become the parent
+    # directory of another output, including through symlinks or case aliases.
+    files = {Path(_path_key(p)) for p in paths}
+    if any(parent in files for path in files for parent in path.parents):
+        raise ValueError("Image, model and output paths cannot be nested inside each other")
     for path in outputs:
-        if path and (Path(path).expanduser().exists() or Path(path).expanduser().is_symlink()):
+        if path.exists() or path.is_symlink():
             raise FileExistsError(f"Output already exists. Choose a new path: {path}")
 
 
-def _check_link(directory):
-    """Probe the destination filesystem inside the private staging directory."""
-    path = directory / "probe"
+def _check_link(directory, name):
+    """Try the actual basename without exposing a probe at the public path."""
+    path = directory / ("a" if name.casefold() != "a" else "b")
     path.touch(mode=0o600, exist_ok=False)
-    probe = directory / "probe.link"
+    probe = directory / name
     try:
         os.link(path, probe)
     except OSError as exc:
+        if exc.errno in (errno.EILSEQ, errno.ENAMETOOLONG):
+            raise ValueError(f"Invalid output filename: {name!r}") from exc
         raise OSError(f"Cannot create hard links in {directory.parent}: {exc}") from exc
     probe.unlink()
     path.unlink()
@@ -54,19 +67,23 @@ def stage_outputs(**paths):
         raise ValueError("Choose a PNG, JPEG, WebP, TIFF or BMP overlay")
     staged, directories = {}, {}
     with ExitStack() as stack:
-        for i, (key, dest) in enumerate(targets.items()):
+        for dest in targets.values():
             parent = dest.parent
             if parent not in directories:
                 parent.mkdir(parents=True, exist_ok=True)
                 tmp = stack.enter_context(TemporaryDirectory(dir=parent, prefix=".vv-"))
                 directories[parent] = Path(tmp)
-                _check_link(directories[parent])
+            _check_link(directories[parent], dest.name)
+        # A destination basename may itself be one of our staging names.
+        for i, (key, dest) in enumerate(targets.items()):
             # Normal file creation applies the process umask without changing it.
             # Only the owner can traverse the directory while writing the file.
-            path = directories[parent] / f"{i}{dest.suffix}"
+            path = directories[dest.parent] / f"{i}{dest.suffix}"
             path.touch(mode=0o666, exist_ok=False)
             staged[key] = path
         yield staged
         validate_paths([], targets.values())
-        for key, path in staged.items():
-            os.link(path, targets[key])
+        # Concurrent writers of the same set must contend for the same
+        # first name, even if they supplied different keyword orders.
+        for key in sorted(targets, key=lambda k: _path_key(targets[k])):
+            os.link(staged[key], targets[key])

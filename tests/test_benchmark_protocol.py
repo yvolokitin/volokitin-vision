@@ -1,5 +1,6 @@
 """Development-only decision logic, including a complete replay with known geometry."""
 from contextlib import redirect_stdout
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ from volokitin_vision.tiling import grid
 
 class RuleTests(unittest.TestCase):
     def setUp(self):
-        self.protocol, _, cfg = protocol.locked()
+        self.protocol, _, cfg = decide.locked_decision()
         self.spec = self.protocol["diagnostic"]
         self.spec.update(min_scenes_with_small=2, min_small_people=2)
         self.tracks = {}
@@ -41,7 +42,7 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(verdict["groups_with_small"], 2)
         self.assertEqual(verdict["status"], "CONTINUE")
         self.assertEqual(verdict["fixed"]["ci"], [1., 1.])
-        self.assertEqual(verdict["fixed"]["valid_draws"], 10000)
+        self.assertEqual(verdict["fixed"]["valid_draws"], 100000)
         self.spec["stop_if"]["matched_gain_at_most"] = 1.
         self.assertEqual(decide.decision(result, self.protocol)["status"], "STOP")
         self.spec["min_scenes_with_small"] = 3
@@ -59,6 +60,7 @@ class RuleTests(unittest.TestCase):
             row = result[metric]
             self.assertEqual(row["best_baseline"], "whole-2048")
             self.assertEqual(row["gain"], 0.)
+            self.assertEqual(row["guided_minus_cheap"], {"gain": 1., "ci": [1., 1.]})
             self.assertEqual(row["cheap_minus_whole"], {"gain": -1., "ci": [-1., -1.]})
 
     def test_strongest_whole_can_change_at_the_fp_ceiling(self):
@@ -149,6 +151,33 @@ class RuleTests(unittest.TestCase):
             with patch.object(protocol, "PROTOCOL", p), self.assertRaisesRegex(ValueError, "SHA-256"):
                 protocol.locked()
 
+    def test_decision_receipt_rejects_changed_rule_or_implementation(self):
+        source = self.protocol["decision"]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "decision.json"
+            receipt = path.with_suffix(".sha256")
+            with patch.object(decide, "DECISION_PROTOCOL", path):
+                path.write_text(json.dumps(source))
+                receipt.write_text("0" * 64)
+                with self.assertRaisesRegex(ValueError, "protocol SHA-256"):
+                    decide.locked_decision()
+                for change, error in (
+                    ({"collection_protocol_sha256": "0" * 64}, "collection protocol"),
+                    ({"version": 2}, "collection protocol"),
+                    ({"decide_sha256": "0" * 64}, "implementation SHA-256"),
+                    ({"comparison": dict(source["comparison"], version="cheap-only")}, "comparison"),
+                    ({"comparison": dict(source["comparison"], whole=["whole-512"])}, "comparison"),
+                ):
+                    path.write_text(json.dumps(dict(source, **change)))
+                    receipt.write_text(hashlib.sha256(path.read_bytes()).hexdigest())
+                    with self.subTest(change=change), self.assertRaisesRegex(ValueError, error):
+                        decide.locked_decision()
+
+    def test_low_level_verdict_requires_matching_comparison(self):
+        self.protocol["decision"]["comparison"]["version"] = "cheap-only"
+        with self.assertRaisesRegex(ValueError, "comparison"):
+            self._verdict()
+
 
 class RecordedModel:
     """Fake boxes at one tile location. No framework, network or detector weights."""
@@ -205,7 +234,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(report["methods"]["coarse@25"]["fixed"]["small_tp"], 0)
         self.assertEqual(report["baseline_ap"]["grid-1024"]["ap_small"], 1.)
         self.assertIsNone(report["prospective_limits"])
-        self.assertEqual(report["protocol_sha256"], protocol.locked()[1])
+        self.assertEqual(report["protocol_version"], 3)
+        self.assertEqual(report["collection_protocol_sha256"], protocol.locked()[1])
+        self.assertEqual(report["protocol_sha256"], decide.locked_decision()[1])
+        self.assertNotEqual(report["protocol_sha256"], report["collection_protocol_sha256"])
         json.dumps(report, allow_nan=False)
 
     def test_smoke_is_ineligible_for_decision(self):

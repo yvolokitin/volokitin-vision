@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import pickle
 import struct
+from zipfile import is_zipfile
 
 from .. import Category, Prediction
 from ..device import resolve_device
@@ -22,16 +23,28 @@ def _input_size(value):
     return value
 
 
+def _local_weights(path, invalid):
+    """Detect truncated torch ZIPs before PyTorch reports a platform-specific seek error."""
+    path = Path(path).expanduser().resolve(strict=True)
+    if not path.is_file():
+        raise ValueError(invalid)
+    with path.open("rb") as stream:
+        if stream.read(4) == b"PK\x03\x04" and not is_zipfile(stream):
+            raise ValueError(invalid)
+    return path
+
+
 def load_checkpoint(path, *, map_location="cpu"):
     """Keep weights_only enabled even when an input is corrupt or a raw RF file."""
     import torch
 
-    path = Path(path).expanduser().resolve(strict=True)
+    invalid = "Invalid VV-HiRes checkpoint. For RF-DETR COCO weights use --weights."
+    path = _local_weights(path, invalid)
     try:
         return torch.load(path, map_location=map_location, weights_only=True)
     except (pickle.UnpicklingError, EOFError, struct.error, IndexError, KeyError, RuntimeError,
             ValueError, TypeError, OverflowError) as exc:
-        raise ValueError("Invalid VV-HiRes checkpoint. For RF-DETR COCO weights use --weights.") from exc
+        raise ValueError(invalid) from exc
 
 
 def checkpoint_categories(path):
@@ -40,7 +53,8 @@ def checkpoint_categories(path):
 
 
 def validate_checkpoint(data):
-    if (not isinstance(data, dict) or data.get("format") != "vv-hires/1" or data.get("backend") != RFSmall.backend
+    if (not isinstance(data, dict) or data.get("format") not in ("vv-hires/1", "vv-hires/2")
+            or data.get("backend") != RFSmall.backend
             or data.get("rfdetr") != "1.13.2"):
         raise ValueError("Incompatible VV-HiRes checkpoint format, backend or rfdetr version")
     if not isinstance(data.get("state_dict"), dict) or not isinstance(data.get("categories"), list):
@@ -58,6 +72,8 @@ def validate_checkpoint(data):
     settings = data.get("settings", {})
     if not isinstance(settings, dict):
         raise ValueError("Invalid checkpoint settings")
+    if data["format"] == "vv-hires/2" and not {"input_size", "tile_size", "overlap"} <= settings.keys():
+        raise ValueError("Missing input_size, tile_size or overlap in checkpoint settings")
     _input_size(settings.get("input_size", 512))
     size, overlap = settings.get("tile_size", 1024), settings.get("overlap", 192)
     if type(size) is not int or type(overlap) is not int or not 0 <= overlap < size:
@@ -91,16 +107,24 @@ class RFSmall:
                 weights = Path(get_model_cache_dir()) / "rf-detr-small.pth"
                 if not weights.is_file():
                     raise FileNotFoundError(f"Offline mode: supply --weights or place RF-DETR Small at {weights}")
+            invalid = "Invalid RF-DETR Small weights. For a VV model use --checkpoint."
             if weights is not None:
-                options["pretrain_weights"] = str(Path(weights).expanduser().resolve(strict=True))
+                options["pretrain_weights"] = str(_local_weights(weights, invalid))
             try:
                 self.model = RFDETRSmall(device=self.device, **options)
             except (pickle.UnpicklingError, EOFError, struct.error, IndexError, KeyError, TypeError,
                     OverflowError, AttributeError) as exc:
-                raise ValueError("Invalid RF-DETR Small weights. For a VV model use --checkpoint.") from exc
+                raise ValueError(invalid) from exc
+            except (RuntimeError, ValueError) as exc:
+                # RF-DETR wraps safe-loader errors in RuntimeError. Do not
+                # suggest unsafe deserialization or mask unrelated device errors.
+                if not any(term in str(exc).casefold() for term in
+                           ("checkpoint", "state_dict", "pretrained weights", "pytorchstreamreader")):
+                    raise
+                raise ValueError(invalid) from exc
             if (self.model.model_config.num_classes != 90 or len(COCO_CLASSES) != 80
                     or self.model.class_names != list(COCO_CLASSES.values())):
-                raise ValueError("Expected RF-DETR Small COCO weights. For VV runs use from_checkpoint().")
+                raise ValueError(invalid)
             self.categories = COCO
             if {c.category_id: c.name for c in COCO} != COCO_CLASSES:
                 raise ValueError("Installed COCO categories do not match the offline map")

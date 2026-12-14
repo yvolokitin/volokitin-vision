@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -84,7 +85,23 @@ def mac04b(parent, inputs):
     manifest(parent, files, inputs / "pilot04.sha256")
 
 
+def _stage(build, out, *args):
+    """Keep the public run name free until every input and manifest passes."""
+    if out.exists() or out.is_symlink():
+        raise FileExistsError(out)
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        staged = Path(tmp) / "run"
+        build(staged, *args)
+        if out.exists() or out.is_symlink():
+            raise FileExistsError(out)
+        staged.rename(out)
+
+
 def stage_mac(data, target, out, parent):
+    _stage(_build_mac, out, data, target, parent)
+
+
+def _build_mac(out, data, target, parent):
     if target == "04b" and parent is None:
         raise ValueError("Supply the completed Pilot 04 --parent for 04b")
     for name, sha in PROOF["inputs"].items():
@@ -109,6 +126,10 @@ def stage_mac(data, target, out, parent):
 
 
 def stage_rtx(data, version, out):
+    _stage(_build_rtx, out, data, version)
+
+
+def _build_rtx(out, data, version):
     files = dict(sources(version))
     files["experiments/config04.json"] = verified(ROOT / "experiments/config04.json",
                                                   PROOF["mac"]["config.json"])

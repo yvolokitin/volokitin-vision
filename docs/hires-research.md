@@ -141,12 +141,16 @@ confirmed. Recheck versions and availability before making a comparison.
 Run the [pinned development diagnostic](../benchmarks/decision.md) on
 scene-disjoint validation material using `configs/diagnostic.json`. Run
 `python -m benchmarks.decide` on those records. The
-[decision rule](../configs/research-protocol.json) asks whether enough
-small-person recall remains recoverable at a 25% budget and equal FP/frame.
-Select thresholds on development data only. Require support across capture
-groups and inspect both dense and sparse scenes. Keep the GT-guided replay
-separate from deployable systems. The [first execution check](../experiments/hires/README.md)
-was inconclusive. Record a new protocol hash before changing limits or splits.
+[v3 decision rule](../configs/research-decision-v3.json) binds the
+[collection receipt](../configs/research-protocol.json) to the rule implementation.
+Compare the label-guided route at 25% of windows with the best of three routes
+at that budget and four whole-frame passes up to 2048. Evaluate both a fixed
+score and a common FP/frame ceiling. Also report the contrast against the
+three routes alone. These replays cannot determine latency. Select thresholds
+on development data only. Inspect dense and sparse scenes separately, with
+the decision based on pooled counts. Keep the GT-guided replay separate
+from deployable systems. The [first execution check](../experiments/hires/README.md)
+was inconclusive. Record new receipts before changing limits, splits or rules.
 
 If justified, stream overlapping native blocks through a shallow branch,
 retain compact fine-scale features and combine them with global context.

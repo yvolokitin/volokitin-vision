@@ -135,6 +135,34 @@ class BenchmarkTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Manifest score floor"):
             replay(self.output, 0.0)
 
+    def test_legacy_replay_rejects_downgraded_schema_two_rows(self):
+        collect(self.ds, self.cfg, self.output, Stub)
+        manifest = self.output / "manifest.json"
+        meta = json.loads(manifest.read_text())
+        meta["schema"] = 1
+        for key in ("manifest_sha256", "frames_sha256", "protocol_sha256"):
+            del meta[key]
+        manifest.write_text(json.dumps(meta))
+        with self.assertRaisesRegex(ValueError, "manifest schema"):
+            verify(self.output)
+        for key in ("max_detections_per_frame", "method_order", "batch_merge", "warmup_per_method_per_size"):
+            del meta[key]
+        manifest.write_text(json.dumps(meta))
+        records = self.output / "frames.jsonl"
+        rows = [json.loads(line) for line in records.read_text().splitlines()]
+        for row in rows:
+            del row["protocol_sha256"]
+            del row["stats"]["before_frame_cap"]
+        for location, key in ((rows[-1], "protocol_sha256"), (rows[-1]["stats"], "before_frame_cap")):
+            location[key] = None
+            records.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Schema 2 record"):
+                replay(self.output, 0.1)
+            del location[key]
+        records.write_text("".join(json.dumps(row) + "\n" for row in rows))
+        with self.assertWarnsRegex(UserWarning, "Legacy schema 1"):
+            self.assertEqual(verify(self.output)["whole-512"]["integrity"], "legacy-unhashed")
+
     def test_rejects_mismatched_classes_and_high_floor(self):
         fake = Stub()
         fake.categories = (Category(5, "kite", 8),)

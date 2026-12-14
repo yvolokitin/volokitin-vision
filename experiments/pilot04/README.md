@@ -30,7 +30,8 @@ the first to the last quarter of the interleaved run. The historic
 rows. Use `cross/summary.csv` for the paired comparison. The intervals
 above use 20,000 paired frame bootstrap samples within each session.
 There are only four scene groups. MPS recall differences across them
-range from −3.85 to +3.16 percentage points.
+range from −3.85 to +3.16 percentage points. Two of four MPS groups
+exceeded the two-point recall loss allowance (−2.12 and −3.85 points).
 
 On RTX 3090, the earlier 03 comparisons gave 1.56–1.58× for Dynamic,
 frozen Pilot 02 and Peaks. In the exploratory 04c comparison,

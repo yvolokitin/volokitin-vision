@@ -81,12 +81,13 @@ def fit(source, dataset, output_dir, settings):
     cfg = dict(settings, input_size=_input_size(size), optimizer="AdamW", weight_decay=0.0001,
                backbone="frozen", classification="new", device=source.device)
     prepared = prepare(dataset, output_dir / "tiles", tile_size=cfg["tile_size"], overlap=cfg["overlap"],
-                       min_side=cfg["min_side"], min_visibility=cfg["min_visibility"], include_valid=False)
+                       min_side=cfg["min_side"], min_visibility=cfg["min_visibility"], include_valid=False,
+                       input_size=cfg["input_size"])
     with _seed(source.device, cfg["seed"]):
         cfg.update(deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
                    deterministic_warn_only=torch.is_deterministic_algorithms_warn_only_enabled(),
                    bitwise_reproducibility_guaranteed=False)
-        metadata = dict(format="vv-hires/1", backend=source.backend, rfdetr=source.version,
+        metadata = dict(format="vv-hires/2", backend=source.backend, rfdetr=source.version,
                         python=platform.python_version(), torch=version("torch"), torchvision=version("torchvision"),
                         base_sha256=source.weights_sha256, manifest_sha256=sha256(prepared / "manifest.json"),
                         categories=[asdict(c) for c in dataset.categories], settings=cfg)

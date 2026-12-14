@@ -6,6 +6,9 @@ the native detector prototype and the optional CUDA quality queue.
 [Pilot 07](pilot07.md) examines tile boundaries. [Pilot 08](pilot08.md) tests
 input resolution and [Pilot 09](pilot09.md) compares local detail features
 with pretrained and fine-tuned controls on the same development frames.
+[Pilot 09 on CUDA](rtx09.md), [frozen controls](baselines18.md),
+[VV Vote](pilot21.md), [conditional inference](pilot24.md) and
+[Pilot 29 on RTX 3090](cuda29.md) record the subsequent comparisons.
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a

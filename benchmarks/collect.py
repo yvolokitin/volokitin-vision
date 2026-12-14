@@ -247,7 +247,9 @@ def _verify(output, meta):
         raise ValueError("Manifest score floor differs from configuration")
     schema = meta["schema"]
     hashed = schema == 2
-    if schema not in (1, 2) or (not hashed and {"frames_sha256", "manifest_sha256", "protocol_sha256"} & meta.keys()):
+    v2_fields = {"frames_sha256", "manifest_sha256", "protocol_sha256", "max_detections_per_frame",
+                 "method_order", "warmup_per_method_per_size", "batch_merge"}
+    if type(schema) is not int or schema not in (1, 2) or (not hashed and v2_fields & meta.keys()):
         raise ValueError("Invalid benchmark manifest schema")
     if hashed:
         digest = meta.pop("manifest_sha256")
@@ -260,8 +262,6 @@ def _verify(output, meta):
             raise ValueError("Benchmark method order mismatch")
         if meta.get("batch_merge", "nms") != cfg.get("batch_merge", "nms"):
             raise ValueError("Benchmark merge policy mismatch")
-    else:
-        warnings.warn("Legacy schema 1: candidate and measurement contents have no SHA-256", UserWarning)
     frames = {f["image_id"]: f for f in meta["frames"]}
     if not frames or len(frames) != len(meta["frames"]):
         raise ValueError("Missing or repeated source ID in manifest")
@@ -285,6 +285,8 @@ def _verify(output, meta):
             ):
                 raise ValueError(f"Run metadata mismatch at {key}")
             stats = row["stats"]
+            if not hashed and ("protocol_sha256" in row or "before_frame_cap" in stats):
+                raise ValueError(f"Schema 2 record in a legacy benchmark manifest at {key}")
             if hashed:
                 if row["protocol_sha256"] != meta["protocol_sha256"]:
                     raise ValueError("Mismatched research protocol")
@@ -329,6 +331,8 @@ def _verify(output, meta):
         raise ValueError(f"Missing (image ID, method, repeat): {sorted(pending)[:10]}")
     if hashed and checksum.hexdigest() != meta["frames_sha256"]:
         raise ValueError("frames.jsonl SHA-256 mismatch (candidate or measurement content changed)")
+    if not hashed:
+        warnings.warn("Legacy schema 1: candidate and measurement contents have no SHA-256", UserWarning)
 
     def summarize(series):
         samples = len(series["total"])

@@ -60,6 +60,27 @@ class TrainingTileTests(unittest.TestCase):
         self.assertEqual([a["category_id"] for a in labels], [1, 1, 0])
         self.assertEqual([a["bbox"] for a in labels], [[20, 10, 170, 140], [0, 0, 240, 160], [35, 35, 10, 10]])
 
+    def test_filter_subpixel_targets_per_crop_without_losing_native_neighbor(self):
+        self.prepare_examples([(42, [0, 0, 240, 160]), (7, [35, 35, 3, 5]),
+                               (7, [10, 10, 5, 4])], input_size=48)
+        grid, context = self.train["tiles"]
+        self.assertEqual(grid["source_annotation_ids"], [2, 3])
+        self.assertEqual(context["source_annotation_ids"], [1, 3])
+        self.assertEqual(context["excluded"][0]["reason"], "subpixel_input")
+        self.assertEqual(self.train["coverage"]["excluded_subpixel_input"], 0)
+        self.assertEqual(json.loads((self.output / "manifest.json").read_text())["version"], 4)
+
+    def test_subpixel_on_every_crop_is_reported_and_masked(self):
+        with self.assertWarnsRegex(UserWarning, "input_size"):
+            self.prepare_examples([(7, [5, 5, 1, 2]), (7, [10, 10, 2, 2])], input_size=24)
+        self.assertEqual(self.train["sources"][0]["subpixel_input_ids"], [1])
+        self.assertEqual(self.train["coverage"]["excluded_subpixel_input"], 1)
+        self.assertEqual(self.train["coverage"]["excluded_min_side"], 0)
+        first = self.train["tiles"][0]
+        self.assertEqual(first["source_annotation_ids"], [2])
+        with Image.open(self.output / "train" / first["file_name"]) as crop:
+            self.assertEqual(crop.getpixel((5, 5)), (128, 128, 128))
+
     def test_fractional_target_at_frame_edge_obeys_strict_visibility(self):
         self.prepare_examples([(7, [206.25, 68.5, 33.75, 91.5])], min_visibility=1, include_valid=False)
         self.assertFalse((self.output / "valid").exists())

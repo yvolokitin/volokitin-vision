@@ -29,7 +29,17 @@ def _source(frame, root):
     }
 
 
-def _labels(crop, frame, min_side, min_visibility):
+def _too_small(w, h, crop, min_side, input_size):
+    if min(w, h) < min_side:
+        return "min_side"
+    if input_size is not None:
+        left, top, right, bottom = crop
+        if w * input_size < right - left or h * input_size < bottom - top:
+            return "subpixel_input"
+    return None
+
+
+def _labels(crop, frame, min_side, min_visibility, input_size=None):
     left, top, right, bottom = crop
     labels, excluded, protected = [], [], []
     for aid, (cid, (x1, y1, x2, y2)) in zip(frame.annotation_ids, frame.boxes, strict=True):
@@ -41,10 +51,11 @@ def _labels(crop, frame, min_side, min_visibility):
         visibility = w * h / ((x2 - x1) * (y2 - y1))
         pixels = (math.floor(x) - left, math.floor(y) - top,
                   math.ceil(x_end) - left, math.ceil(y_end) - top)
-        if min(w, h) < min_side or visibility < min_visibility:
+        reason = _too_small(w, h, crop, min_side, input_size)
+        if reason or visibility < min_visibility:
             excluded.append({
                 "source_annotation_id": aid, "visibility": visibility,
-                "reason": "min_side" if min(w, h) < min_side else "min_visibility",
+                "reason": reason or "min_visibility",
                 "mask_xyxy": pixels,
             })
         else:
@@ -78,11 +89,11 @@ def _context_crop(frame, box, tile_size):
     return x, y, x + w, y + h
 
 
-def _plan(frame, source, tile_size, overlap, min_side, min_visibility):
+def _plan(frame, source, tile_size, overlap, min_side, min_visibility, input_size=None):
     """Plan geometry before writing pixels so a missed object never becomes a negative."""
     plans, covered, excluded = [], set(), set()
     for crop in grid(frame.width, frame.height, tile_size, overlap):
-        labels, skipped, protected = _labels(crop, frame, min_side, min_visibility)
+        labels, skipped, protected = _labels(crop, frame, min_side, min_visibility, input_size)
         plans.append((crop, labels, skipped, protected, []))
         covered.update(aid for aid, _, _ in labels)
         excluded.update(d["source_annotation_id"] for d in skipped)
@@ -93,8 +104,18 @@ def _plan(frame, source, tile_size, overlap, min_side, min_visibility):
     # The visibility threshold is relative to the source object. Do not lower it
     # to train on anonymous fragments of an object that cannot fit the grid.
     lost = excluded - covered
-    recover = {aid: box for aid, (_, box) in zip(frame.annotation_ids, frame.boxes, strict=True)
-               if aid in lost and min(box[2] - box[0], box[3] - box[1]) >= min_side}
+    recover, subpixel = {}, []
+    for aid, (_, box) in zip(frame.annotation_ids, frame.boxes, strict=True):
+        if aid not in lost:
+            continue
+        crop = _context_crop(frame, box, tile_size)
+        reason = _too_small(box[2] - box[0], box[3] - box[1], crop, min_side, input_size)
+        if reason is None:
+            recover[aid] = box
+        elif reason == "subpixel_input":
+            subpixel.append(aid)
+    if input_size is not None:
+        source["subpixel_input_ids"] = sorted(subpixel)
     source["fully_excluded_ids"] = sorted(lost - recover.keys())
     source["recovered_annotation_ids"] = sorted(recover)
     source["omitted_negative_crops"] = []
@@ -109,7 +130,7 @@ def _plan(frame, source, tile_size, overlap, min_side, min_visibility):
         if aid not in remaining:
             continue
         crop = _context_crop(frame, box, tile_size)
-        labels, skipped, protected = _labels(crop, frame, min_side, min_visibility)
+        labels, skipped, protected = _labels(crop, frame, min_side, min_visibility, input_size)
         # Another recovered object can share this crop only if fully visible.
         left, top, right, bottom = crop
         full = [i for i, _, _ in labels if i in remaining
@@ -128,7 +149,7 @@ def _plan(frame, source, tile_size, overlap, min_side, min_visibility):
 
 
 def _prepare_split(frames: tuple[Frame, ...], directory: Path, dataset: Dataset,
-                   tile_size: int, overlap: int, min_side: float, min_visibility: float) -> dict:
+                   tile_size: int, overlap: int, min_side: float, min_visibility: float, input_size) -> dict:
     directory.mkdir()
     head = {c.category_id: c.head_index for c in dataset.categories}
     images, annotations, sources, tiles = [], [], [], []
@@ -138,7 +159,7 @@ def _prepare_split(frames: tuple[Frame, ...], directory: Path, dataset: Dataset,
         with read_frame(frame.path) as rgb:
             if pixel_digest(rgb) != frame.pixel_sha256:
                 raise ValueError(f"Image changed after split validation: {frame.path}")
-            plans = _plan(frame, source, tile_size, overlap, min_side, min_visibility)
+            plans = _plan(frame, source, tile_size, overlap, min_side, min_visibility, input_size)
             for crop, labels, skipped, protected, full in plans:
                 tid = len(images) + 1
                 name = f"{tid:08d}.png"
@@ -157,7 +178,7 @@ def _prepare_split(frames: tuple[Frame, ...], directory: Path, dataset: Dataset,
                 if full:
                     tiles[-1]["recovered_annotation_ids"] = full
         if source["fully_excluded_ids"]:
-            warnings.warn(f"{frame.path}: no crop can meet min_side={min_side} for "
+            warnings.warn(f"{frame.path}: no crop satisfies min_side={min_side} and input_size={input_size} for "
                           f"annotations {source['fully_excluded_ids']}", stacklevel=2)
     if directory.name == "train" and not annotations:
         raise ValueError("No training targets remain after filtering. Check tile size and visibility thresholds.")
@@ -168,16 +189,22 @@ def _prepare_split(frames: tuple[Frame, ...], directory: Path, dataset: Dataset,
     coverage = {
         "source_annotations": sum(len(s["objects"]) for s in sources),
         "recovered": sum(len(s["recovered_annotation_ids"]) for s in sources),
-        "excluded_min_side": sum(len(s["fully_excluded_ids"]) for s in sources),
+        "excluded_min_side": sum(len(s["fully_excluded_ids"]) - len(s.get("subpixel_input_ids", []))
+                                 for s in sources),
         "context_windows": sum("recovered_annotation_ids" in t for t in tiles),
         "omitted_negative_windows": sum(len(s["omitted_negative_crops"]) for s in sources),
     }
+    if input_size is not None:
+        coverage["excluded_subpixel_input"] = sum(len(s["subpixel_input_ids"]) for s in sources)
     return {"sources": sources, "tiles": tiles, "coverage": coverage}
 
 
 def prepare(dataset: Dataset, output_dir: str | Path, tile_size: int, overlap: int, *,
-            min_side: float = 1.0, min_visibility: float = 0.25, include_valid: bool = True) -> Path:
+            min_side: float = 1.0, min_visibility: float = 0.25, include_valid: bool = True,
+            input_size: int | None = None) -> Path:
     """Produce COCO tiles, dense head mapping and full-frame provenance."""
+    if input_size is not None and (type(input_size) is not int or input_size <= 0):
+        raise ValueError("input_size must be a positive integer or None")
     if type(min_side) not in (int, float) or not math.isfinite(min_side) or min_side < 1:
         raise ValueError("min_side must be finite and at least one source pixel")
     if type(min_visibility) not in (int, float) or not 0 <= min_visibility <= 1:
@@ -198,9 +225,10 @@ def prepare(dataset: Dataset, output_dir: str | Path, tile_size: int, overlap: i
                 splits[name] = {"sources": [_source(f, dataset.root) for f in frames], "tiles": []}
             else:
                 splits[name] = _prepare_split(frames, staged / name, dataset, tile_size, overlap,
-                                              min_side, min_visibility)
+                                              min_side, min_visibility, input_size)
         _save(staged / "manifest.json", {
-            "version": 3, "tile_size": tile_size, "overlap": overlap,
+            "version": 3 if input_size is None else 4, "tile_size": tile_size, "overlap": overlap,
+            **({"input_size": input_size, "min_input_pixels": 1} if input_size is not None else {}),
             "min_side": min_side, "min_visibility": min_visibility, "include_valid": include_valid,
             "coordinates": "EXIF-oriented RGB pixels, xyxy, right and bottom exclusive",
             "policy": "No resize. Mask rejected intersections with RGB 128 except inside accepted boxes. "

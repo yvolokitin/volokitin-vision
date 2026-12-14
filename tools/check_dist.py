@@ -1,6 +1,11 @@
 """Audit exactly the two release archives without extracting or importing them."""
 import argparse
+import base64
+from collections import Counter
+import csv
 from email.parser import BytesParser
+import hashlib
+import io
 from pathlib import Path
 import re
 import stat
@@ -41,6 +46,47 @@ def compare(name, data, source=None):
         raise ValueError(f"{name} differs from the checkout or is a link")
 
 
+def check_record(archive, record):
+    """Verify the complete wheel manifest, including the unsigned self-entry."""
+    rows = csv.reader(io.StringIO(archive.read(record).decode("utf-8"), newline=""), strict=True)
+    remaining = set(archive.namelist())
+    for row in rows:
+        if len(row) != 3 or row[0] not in remaining:
+            raise ValueError(f"Unexpected or duplicate RECORD entry: {row}")
+        name, digest, size = row
+        remaining.remove(name)
+        if name == record:
+            if digest or size:
+                raise ValueError("RECORD may not hash itself")
+            continue
+        data = archive.read(name)
+        encoded = base64.urlsafe_b64encode(hashlib.sha256(data).digest()).rstrip(b"=").decode("ascii")
+        if digest != f"sha256={encoded}" or size != str(len(data)):
+            raise ValueError(f"RECORD mismatch for {name}")
+    if remaining:
+        raise ValueError(f"Missing RECORD entries: {sorted(remaining)}")
+
+
+def check_requirements(message, project):
+    from packaging.requirements import Requirement
+    from packaging.specifiers import SpecifierSet
+
+    python = message.get_all("Requires-Python", [])
+    if len(python) != 1 or SpecifierSet(python[0]) != SpecifierSet(project["requires-python"]):
+        raise ValueError("Wrong Requires-Python")
+    expected = Counter(Requirement(dep) for dep in project["dependencies"])
+    for extra, deps in project["optional-dependencies"].items():
+        for dep in deps:
+            rule = Requirement(dep)
+            marker = f"extra == '{extra}'"
+            if rule.marker:
+                marker = f"({rule.marker}) and {marker}"
+                rule.marker = None
+            expected[Requirement(f"{rule}; {marker}")] += 1
+    if Counter(map(Requirement, message.get_all("Requires-Dist", []))) != expected:
+        raise ValueError("Wrong Requires-Dist dependencies or extra markers")
+
+
 def check_dist(directory):
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     version = project["version"]
@@ -54,6 +100,7 @@ def check_dist(directory):
     info = f"{base}.dist-info/"
     with ZipFile(wheel) as archive:
         check_names(wheel.name, archive.namelist(), modules | {info + name for name in DIST_INFO})
+        check_record(archive, info + "RECORD")
         for item in archive.infolist():
             if stat.S_ISLNK(item.external_attr >> 16):
                 raise ValueError(f"Link in wheel: {item.filename}")
@@ -85,7 +132,8 @@ def check_dist(directory):
     }.items():
         if message.get_all(field) != [expected]:
             raise ValueError(f"Wrong metadata for {field}")
-    if set(message.get_all("Provides-Extra", [])) != set(project["optional-dependencies"]):
+    check_requirements(message, project)
+    if Counter(message.get_all("Provides-Extra", [])) != Counter(project["optional-dependencies"].keys()):
         raise ValueError("Missing or unexpected extras")
     if message.get_payload(decode=True).strip() != (ROOT / "README.md").read_bytes().strip():
         raise ValueError("Long description differs from README.md")

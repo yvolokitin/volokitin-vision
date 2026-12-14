@@ -1,6 +1,7 @@
 """Source-pixel supervision, native inference and the multiclass checkpoint path."""
 from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
 import random
 import subprocess
@@ -159,7 +160,10 @@ class SpatialTests(unittest.TestCase):
                 run.model.predict(image, **options)
         cmd = [sys.executable, "-m", "volokitin_vision.cli", "predict", str(image), "--mode", "native",
                "--adapter", "spatial", "--device", "cpu", "--checkpoint", str(run.checkpoint), "--score", "0"]
-        result = json.loads(subprocess.check_output(cmd))
+        # Match setUpClass in fresh interpreters. CPU reductions can round
+        # differently when training with a different number of threads.
+        env = dict(os.environ, OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+        result = json.loads(subprocess.check_output(cmd, env=env))
         self.assertEqual(result["stats"]["spatial_stride"], 4)
         self.assertTrue(result["detections"])
         self.assertEqual({d["category_id"] for d in result["detections"]}, {2, 11})
@@ -173,7 +177,7 @@ class SpatialTests(unittest.TestCase):
         cli = [sys.executable, "-m", "volokitin_vision.cli", "train", "--dataset", str(root),
                "--adapter", "spatial", "--device", "cpu", "--checkpoint", str(run.checkpoint),
                "--output-dir", str(root/"fit3"), "--lr", ".001", "--require-groups"]
-        replay = json.loads(subprocess.check_output(cli))
+        replay = json.loads(subprocess.check_output(cli, env=env))
         self.assertEqual(json.loads(Path(replay["report"]).read_bytes())["parent_sha256"], before)
         reloaded = load_model("spatial", device="cpu", checkpoint=replay["checkpoint"])
         self.assertEqual(reloaded.predict(image, score=0.).detections,

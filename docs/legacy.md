@@ -77,7 +77,9 @@ in original pixels. The single-class code uses Songdo car category 1,
 pretrained COCO car category 3 and the prepared local car category 0.
 The custom selector is a CNN for relative car-centre priorities.
 
-For the separate Pilot 04b candidate use the original selector and a native
+Run the Python example below from the repository root with `PYTHONPATH="$PWD/src:$PWD"`.
+The historical `vv` package and `volokitin_vision.models.carmap` both require
+the source checkout. For the separate Pilot 04b candidate use the original selector and a native
 RF-DETR Small COCO detector. The following example assumes the external
 run files and a full-sized, correctly oriented source frame. VV-CarMap
 verifies the selector SHA-256 before deserialization. The expected detector

@@ -17,7 +17,7 @@ class OutputPermissionTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "posix", "POSIX file modes")
     def test_public_modes_follow_umask_in_isolated_processes(self):
-        for mask in (0o022, 0o002, 0o077):
+        for mask in (0o022, 0o027, 0o002, 0o077):
             with self.subTest(mask=mask):
                 dest = self.root / str(mask)
                 # The child starts with the given umask. The caller's never changes.
@@ -68,6 +68,22 @@ with stage_outputs(json=d/'a.json', coco=d/'b.json', overlay=d/'c.png') as files
                 with stage_outputs(json=self.root / "result.json"):
                     self.fail("entered inference with no hard-link support")
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_same_targets_in_reverse_order_contend_for_the_same_first_name(self):
+        first, second = self.root / "a.json", self.root / "b.json"
+        link = os.link
+        published = []
+
+        def observe(src, dest):
+            if dest.parent == self.root:
+                published.append(dest)
+            link(src, dest)
+
+        with patch("volokitin_vision.export.files.os.link", side_effect=observe):
+            with stage_outputs(coco=second, json=first) as files:
+                files["json"].write_text("one")
+                files["coco"].write_text("two")
+        self.assertEqual(published, [first, second])
 
     def test_publication_failure_preserves_racing_output(self):
         first, second = self.root / "a.json", self.root / "b.json"

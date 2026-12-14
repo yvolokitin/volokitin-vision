@@ -5,6 +5,11 @@ For a source box to become a label in a grid window, both visible sides must
 meet `min_side` (default 1 source pixel) and the intersection must cover
 at least `min_visibility` (default 0.25) of the original box area.
 Equality passes both checks. Coordinates refer to the EXIF-oriented frame.
+RF training also requires both sides to span at least one pixel after the
+square resize. For a crop of width W and height H at input size S, a
+visible box of size w × h must satisfy wS ≥ W and hS ≥ H. This is checked
+per crop, so a tiny neighbor can stay in a native tile and be masked in
+a larger context crop. The source-pixel setting remains independent.
 
 A 2300 × 2200 object can expose at most about 20.7% of its area in a 1024 × 1024
 window. When an eligible annotation has no positive grid window, preparation
@@ -28,6 +33,8 @@ across a seam when the requested visibility is high.
    the requested inference grid.
 
 A source box narrower or shorter than `min_side` cannot be recovered.
+If even its full context crop has subpixel extent at the network input,
+increase the input size or reduce the grid window size.
 Preparation warns, records its ID and fails if the training split has no
 remaining labels. Inspect the result before training on a new distribution.
 If all eligible objects already pass on the grid, no extra windows are added
@@ -35,11 +42,15 @@ or removed.
 
 ## Inspecting a run
 
-In `tiles/manifest.json` version 3, `splits.train.coverage` counts original
+In `tiles/manifest.json` version 4, `splits.train.coverage` counts original
 annotations, recovered annotations, exclusions due to `min_side`, added
 context windows and omitted negative windows. The same counts appear as
 `tile_coverage` in the RF-DETR `report.json`. Count source annotations once,
-even if several windows carry their labels.
+even if several windows carry their labels. The manifest includes the
+square `input_size`, `min_input_pixels`, a separate `excluded_subpixel_input`
+count, source `subpixel_input_ids` and per-intersection `subpixel_input`
+reasons. Calling `datasets.prepare` without `input_size` retains version 3
+source-only checks for adapters that own their own transformations.
 
 Each source records `recovered_annotation_ids`, `fully_excluded_ids` and
 `omitted_negative_crops`. Each context window records the IDs it recovered.

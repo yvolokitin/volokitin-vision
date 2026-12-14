@@ -16,13 +16,51 @@ The synthetic 8K image repeats the same source in a 2×2 grid.
 | --- | ---: | ---: | ---: |
 | Ordinary NMS | 210 / 128 / 0 | 0 | 20 / 25 / 0 |
 | Tiled at `c49e83e9` | 210 / 69 / 0 | 6 | 20 / 8 / 0 |
-| Tiled now | 210 / 52 / 0 | 6 | 20 / 5 / 0 |
+| Tiled at `f251f145` | 210 / 52 / 0 | 6 | 20 / 5 / 0 |
 | Context | 210 / 0 / 0 | 42 | 20 / 0 / 0 |
 
 The previous version uses the review's offset sweep and the earlier
 composite check. The other three rows share current candidates. The 42
 positions reuse the same five people and informed development. At IoU
 0.75 the composite still has 18 TP, 2 FP and 2 FN in context mode.
+
+## Follow-up · 14 December 2026
+
+The original table is historical. The revised merger protects distinct
+local observations when one object is nested in another or an overview
+box encloses two people. A new MPS run with the same model and thresholds
+captured all local and overview candidates, then compared mergers on those
+same inputs. The 42 offsets now give 210 / 44 / 0 for tiled (7 clean),
+210 / 0 / 0 for context and 210 / 0 / 0 for whole. At IoU 0.75 whole
+retains 210 / 0 / 0, context gives 196 / 14 / 14 and tiled gives
+195 / 59 / 15. The mosaic at IoU 0.50 gives 20 / 3 / 0 for tiled and
+20 / 0 / 0 for context. Repeated offsets still count as one source.
+
+Additional native UVG-VCM 4K checks used CampusView 1 and 262,
+VolleyballGame 1, HighwayView 1, JobFair 1 and 500, SpotRobot 100 and
+TrafficLights 1. These eight frames have 76 person labels and include
+two negative frames. They differ from FloorballGame and were available
+in the Pilot 05 development pool. No weights or thresholds were fitted
+in this check. Use all frame annotations and the same 1024/192 grid,
+512 input, batch four, score >0.25 and NMS 0.50 as above.
+
+| Merger | TP / FP / FN at IoU 0.50 | TP / FP / FN at IoU 0.75 |
+|---|---|---|
+| Ordinary NMS | 69 / 87 / 7 | 53 / 103 / 23 |
+| Tiled, previous | 70 / 45 / 6 | 58 / 57 / 18 |
+| Tiled, revised | 70 / 47 / 6 | 58 / 59 / 18 |
+| Context, previous | 70 / 36 / 6 | 61 / 45 / 15 |
+| Context, revised | 70 / 39 / 6 | 60 / 49 / 16 |
+| Whole | 52 / 11 / 24 | 34 / 29 / 42 |
+
+The new safeguards cost two additional unmatched boxes in tiled mode
+and three in context mode at IoU 0.50 on these eight frames. Relative to
+revised tiled, context removed eight unmatched boxes and retained the
+same TP count. On the 81 development frames of Pilot 09, both modes had
+identical aggregate counts at both IoUs with these settings. Crowded
+groups, ambiguous cuts and nested targets remain open cases. Context is
+experimental. For an exact merger comparison, retain raw candidates
+and the overview tile ID alongside the final detections.
 
 `context` adds a separate overview batch, preserving local batch shapes.
 Two distinct full-frame matches can veto a join. An overview can also

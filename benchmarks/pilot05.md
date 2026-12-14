@@ -35,7 +35,8 @@ post-merge detections per image. Small is strictly below 1,024 original
 pixels squared. Undefined AP is null. The floor and output caps truncate the
 curve. This is a local COCO-style diagnostic. New collections use the global
 frame cap throughout. Schema 1 archives keep their original uncapped routing
-counts and 500-box AP. Do not mix schemas across splits.
+counts and 500-box AP. The verifier rejects legacy manifests with schema 2
+fields or frame records. Do not mix schemas across splits.
 
 ### Routing
 
@@ -95,7 +96,9 @@ For an installed checkout on a machine with local data and weights, run
 Repeat `--dataset NAME=PATH` for independent cohorts and list up to four free
 devices, for example `--gpus 0,1,2,3`. Remove `--dry-run` to launch. To resume,
 use the same arguments with `--resume`. The queue checks input and result
-hashes, validates every expected record and writes `results.zip`. It includes
+hashes, validates every expected record and writes `results.zip`. It checks
+both annotation files after collection and compares the recorded annotation
+IDs, boxes and capture groups with the plan, including on resume. It includes
 ground truth, relative paths and metadata. Keep it private. The manifest
 includes cuDNN and driver information where available. To attach each
 `run.log` explicitly, add `--include-logs` on all launches including resume.
@@ -111,11 +114,26 @@ footage separate from synthetic packing. Distinguish swimmers from all people.
 
 On the first exploratory 45-frame maritime validation subset, whole 960
 achieved 15.60 AP points on small swimmers versus 14.67 for the 1024 grid,
-despite 34 versus 39 small matches at score >0.25. At the 25% window budget
-and a retrospective limit of 22 unmatched predictions in 45 frames, the
-contrast heuristic recovered 8 of 59 small labels and the three gain models
-recovered 8, 9 and 14. Capture days were correlated. No robust advantage is
-established. The 19,622-parameter prototype failed full-frame acceptance.
+despite 34 versus 39 small matches at score >0.25. The table shows small
+matches out of 59 and unmatched predictions across all 45 frames. Routes
+use 25% of windows. The local heuristic combines coarse confidence mass
+and image gradients.
+
+| Method | Score >0.25 | Threshold from train | Retrospective ceiling |
+|---|---:|---:|---:|
+| Whole 960 | 34 / 157 | 6 / 16 | 7 / 22 |
+| Grid 1024 | 39 / 233 | 3 / 13 | 7 / 22 |
+| Coarse | 37 / 192 | 3 / 19 | 7 / 22 |
+| Local | 38 / 202 | 3 / 17 | 8 / 22 |
+| Gain 17 | 19 / 135 | 7 / 13 | 8 / 22 |
+| Gain 42 | 18 / 136 | 8 / 13 | 9 / 22 |
+| Gain 91 | 26 / 128 | 11 / 13 | 14 / 22 |
+| Label-guided | 41 / 105 | 12 / 17 | 18 / 22 |
+
+At fixed score all three gain models trailed local on small matches. The
+ranking changed with the operating point. Capture days were correlated.
+No robust advantage is established. The 19,622-parameter prototype failed
+full-frame acceptance.
 
 A next study should compare whole 960, a tuned grid and adaptive methods at
 matched p95 and memory. Compare occupancy, the fraction of boxes covered,

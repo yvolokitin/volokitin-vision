@@ -37,6 +37,13 @@ filters on score and class, clips geometry and reports dropped counts.
 - Batch models implement `predict_batch(images, score, *, input_size=None)`.
   Restore the coordinates of each supplied crop inside the adapter. The
   runner adds frame offsets and merges the resulting observations.
+  To restore trained geometry, expose an optional `adapter.settings` mapping
+  with integer `tile_size`, `overlap` and `input_size` entries after training
+  and loading. Explicit prediction options override them with a warning.
+  With no settings the built-in grid uses 1024 and 192. Without an explicit
+  or saved input size the runner omits the keyword and uses the adapter's
+  optional `default_input_size` for reporting. Keep it consistent with the
+  actual default in `predict_batch`.
 - Frame models implement `predict_frame(image, score)`. The image is upright
   8-bit RGB at source size. The model owns all patching, routing, suppression
   and internal limits. Optional `frame_stats()` returns additional telemetry.

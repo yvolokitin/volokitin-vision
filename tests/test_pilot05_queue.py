@@ -53,7 +53,8 @@ class QueueTests(unittest.TestCase):
         folder.mkdir()
         dataset = queue.load_dataset(Path(cmd[cmd.index("--dataset") + 1]))
         source, = getattr(dataset, cfg["split"])
-        frame = dict(image_id=source.image_id, width=4, height=6, pixel_sha256=source.pixel_sha256)
+        frame = dict(image_id=source.image_id, width=4, height=6, pixel_sha256=source.pixel_sha256,
+                     annotation_ids=source.annotation_ids, truth_xyxy=source.boxes, groups=dict(source.groups))
         common = dict(config_sha256=_digest(cfg), weights_sha256=queue.COCO_SHA256,
                       backend="stub", version="1", device="cuda")
         common["protocol_sha256"] = locked()[1]
@@ -140,6 +141,29 @@ class QueueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inputs changed"):
             queue.main(self.args + ["--resume"])
         self.assertEqual(self.run.call_count, 2)
+
+    def test_mid_run_annotation_change_is_rejected_even_if_restored(self):
+        annotation = self.data / "valid/_annotations.coco.json"
+        original = annotation.read_bytes()
+
+        def late_change(cmd, **kwargs):
+            meta = queue._read(annotation)
+            meta["annotations"] = [dict(id=1, image_id=1, category_id=1, bbox=[0, 0, 2, 2])]
+            annotation.write_text(json.dumps(meta))
+            self.fake(cmd, **kwargs)
+            if restore:
+                annotation.write_bytes(original)
+
+        self.run.side_effect = late_change
+        for restore in (False, True):
+            output = self.base / f"changed-{restore}"
+            annotation.write_bytes(original)
+            message = "Unexpected result inputs" if restore else "annotations changed"
+            args = [*self.args, "--output", str(output), "--splits", "valid"]
+            with self.subTest(restore=restore), self.assertRaisesRegex(ValueError, message):
+                queue.main(args)
+            self.assertFalse((output / "tiny-valid").exists())
+            self.assertFalse((output / "results.zip").exists())
 
     def test_preflight_validates_coco_names_and_configuration(self):
         config = self.base / "experiment.json"

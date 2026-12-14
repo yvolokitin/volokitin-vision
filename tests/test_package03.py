@@ -26,6 +26,8 @@ class PortableKitTests(unittest.TestCase):
                 tests = {p for p in names if p.startswith("tests/")}
                 self.assertEqual(len(tests), 15)
                 self.assertIn("tests/test_study03.py", tests)
+                self.assertTrue({"requirements.txt", "requirements-train.txt", "tools/package03.py",
+                                 "tools/audit_okutama.py", "experiments/pilot03/kit-readme.md.in"} <= names)
                 self.assertNotIn("tests/test_carmap.py", tests)
                 self.assertNotIn("tools/pilot05_queue.py", names)
                 self.assertFalse(any("test_hires_" in p for p in tests))

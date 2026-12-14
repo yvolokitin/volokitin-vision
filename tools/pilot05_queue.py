@@ -17,7 +17,7 @@ import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from benchmarks.collect import _validate, verify
+from benchmarks.collect import _digest, _validate, verify
 from benchmarks.protocol import locked
 from volokitin_vision.datasets import load_dataset
 from volokitin_vision.detectors.rfdetr.classes import COCO
@@ -44,16 +44,23 @@ def _write(path, obj):
         json.dump(obj, stream, indent=2, allow_nan=False)
 
 
+def _annotations(root):
+    return {f"{split}/_annotations.coco.json": _hash(root / split / "_annotations.coco.json")
+            for split in ("train", "valid")}
+
+
 def _inputs(root):
+    annotations = _annotations(root)
     data = load_dataset(root)
     identities = {(c.category_id, c.name) for c in COCO}
     if any((c.category_id, c.name) not in identities for c in data.categories):
         raise ValueError(f"{root} categories must use COCO IDs and names")
-    paths = [root / split / "_annotations.coco.json" for split in ("train", "valid")]
-    paths.extend(f.path for f in data.train + data.valid)
-    hashes = {str(p.relative_to(root)): _hash(p) for p in paths}
+    hashes = {str(f.path.relative_to(root)): _hash(f.path) for f in data.train + data.valid}
+    if _annotations(root) != annotations:
+        raise ValueError(f"Dataset annotations changed during planning: {root}")
+    hashes.update(annotations)
     digest = hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
-    return digest, data
+    return digest, data, annotations
 
 
 def _check(folder, job, *, completed):
@@ -68,8 +75,10 @@ def _check(folder, job, *, completed):
         raise ValueError(f"Changed result files: {folder}")
     meta = _read(folder / "manifest.json")
     frames = [[f["image_id"], f["pixel_sha256"]] for f in meta["frames"]]
+    labels = [[f["annotation_ids"], f["truth_xyxy"], f["groups"]] for f in meta["frames"]]
     if (meta["config"] != job["config"] or meta["device"] != "cuda"
             or meta["weights_sha256"] != COCO_SHA256 or frames != job["frames"]
+            or _digest(labels) != job["labels_sha256"]
             or meta.get("protocol_sha256") != job["protocol_sha256"]):
         raise ValueError(f"Unexpected result inputs: {folder}")
     if verify(folder) != _read(folder / "summary.json"):
@@ -92,6 +101,8 @@ def _worker(gpu, jobs, output, roots, weights):
         print(f"GPU {gpu} start {name}, log {tmp / 'run.log'}", flush=True)
         with (tmp / "run.log").open("x") as log:
             subprocess.run(argv, env=env, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=True)
+        if _annotations(root) != job["annotations"]:
+            raise ValueError(f"Dataset annotations changed during collection: {root}")
         if job["include_logs"]:
             (tmp / "run.log").rename(tmp / "result/run.log")
         _check(tmp / "result", job, completed=False)
@@ -171,12 +182,15 @@ def main(argv=None):
         if output.is_relative_to(root) or root.is_relative_to(output) or root in roots.values():
             raise ValueError("Use separate datasets and a separate output directory")
         roots[name] = root
-        digest, data = _inputs(root)
+        digest, data, annotations = _inputs(root)
         for split in args.splits:
+            frames = getattr(data, split)
             jobs[f"{name}-{split}"] = dict(
                 dataset=name, input_sha256=digest, config={**config, "split": split},
                 protocol_sha256=protocol_sha256, include_logs=args.include_logs,
-                frames=[[f.image_id, f.pixel_sha256] for f in getattr(data, split)])
+                annotations=annotations,
+                labels_sha256=_digest([[f.annotation_ids, f.boxes, dict(f.groups)] for f in frames]),
+                frames=[[f.image_id, f.pixel_sha256] for f in frames])
     for i, job in enumerate(jobs.values()):
         job["gpu"] = gpus[i % len(gpus)]
     plan = dict(purpose="quality only, timings not comparable", gpus=gpus, jobs=jobs,

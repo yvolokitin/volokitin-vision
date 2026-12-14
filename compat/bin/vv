@@ -1,3 +1,6 @@
 #!/bin/sh
 # Opt in per command by adding compat/bin to PATH in an activated venv.
-exec python -m volokitin_vision "$@"
+if command -v python >/dev/null 2>&1; then
+    exec python -m volokitin_vision "$@"
+fi
+exec python3 -m volokitin_vision "$@"

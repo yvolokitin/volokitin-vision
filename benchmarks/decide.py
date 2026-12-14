@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+import hashlib
 from itertools import groupby
 import json
 from pathlib import Path
@@ -15,9 +16,40 @@ from volokitin_vision.detectors import Detection
 from volokitin_vision.tiling import nms
 from .collect import verify
 from .pilot05 import counts, cutoff, events
-from .protocol import locked
+from .protocol import ROOT, locked
 from .routing import diagnose
 from .selection import merge
+
+
+DECISION_PROTOCOL = ROOT / "configs/research-decision-v3.json"
+COMPARISON_VERSION = "best-route-or-whole-v1"
+
+
+def locked_decision():
+    """Bind the decision to its implementation and the original collection receipt."""
+    protocol, collection_sha, cfg = locked()
+    raw = DECISION_PROTOCOL.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != DECISION_PROTOCOL.with_suffix(".sha256").read_text().split()[0]:
+        raise ValueError("Decision protocol SHA-256 mismatch")
+    rule = json.loads(raw)
+    if rule.get("version") != 3 or rule.get("collection_protocol_sha256") != collection_sha:
+        raise ValueError("Decision protocol requires its pinned collection protocol")
+    if rule.get("decide_sha256") != hashlib.sha256(Path(__file__).read_bytes()).hexdigest():
+        raise ValueError("Decision implementation SHA-256 mismatch")
+    spec = protocol["diagnostic"]
+    budget = spec["decision_budget_pct"]
+    expected = dict(version=COMPARISON_VERSION, guided=f"gt_greedy@{budget}",
+                    cheap=[f"{name}@{budget}" for name in spec["cheap_routes"]],
+                    whole=[name for name, options in cfg["methods"].items() if options["mode"] == "whole"])
+    if rule.get("comparison") != expected:
+        raise ValueError("Decision comparison version or comparator list mismatch")
+    n = rule.get("bootstrap_replicates")
+    if type(n) is not int or n <= 0:
+        raise ValueError("Invalid decision bootstrap count")
+    protocol["product_tracks"]["bootstrap_replicates"] = n
+    protocol["decision"] = rule
+    return protocol, digest, cfg
 
 
 def summarize(tracks, protocol):
@@ -67,6 +99,7 @@ def _gain(results, guided, cheap, whole, metric, product, confidence):
     tp = np.array([[s["small_tp"] for s in row] for row in scenes])
     if not gt.sum():
         return dict(gain=None, ci=None, valid_draws=0, best_baseline=None,
+                    guided_minus_cheap=dict(gain=None, ci=None),
                     best_whole=None, best_cheap=None, cheap_minus_whole=dict(gain=None, ci=None))
 
     # Scores are pooled true-positive counts with an identical small-GT denominator.
@@ -79,7 +112,7 @@ def _gain(results, guided, cheap, whole, metric, product, confidence):
     gain = float((scores[0] - scores[best]) / gt.sum())
     cheap_gain = float((scores[c] - scores[w]) / gt.sum())
     rng = np.random.default_rng(product["bootstrap_seed"])
-    draws, cheap_draws = [], []
+    draws, cheap_draws, equal_budget_draws = [], [], []
     remaining = product["bootstrap_replicates"]
     while remaining:
         n = min(remaining, 256)
@@ -94,6 +127,7 @@ def _gain(results, guided, cheap, whole, metric, product, confidence):
         difference = hits[:, 0] - np.maximum(whole_tp, cheap_tp)
         draws.extend(difference[valid] / total[valid])
         cheap_draws.extend((cheap_tp - whole_tp)[valid] / total[valid])
+        equal_budget_draws.extend((hits[:, 0] - cheap_tp)[valid] / total[valid])
 
     def interval(samples):
         tail = (1 - confidence) / 2
@@ -101,20 +135,23 @@ def _gain(results, guided, cheap, whole, metric, product, confidence):
 
     return dict(gain=gain, ci=interval(draws), valid_draws=len(draws),
                 best_baseline=names[best], best_whole=names[w], best_cheap=names[c],
+                guided_minus_cheap=dict(gain=float((scores[0] - scores[c]) / gt.sum()),
+                                        ci=interval(equal_budget_draws)),
                 cheap_minus_whole=dict(gain=cheap_gain, ci=interval(cheap_draws)))
 
 
-def _comparators(results, spec):
-    """Require every whole-frame method from the checked collection configuration."""
-    protocol, _, cfg = locked()
-    if spec["config_sha256"] != protocol["diagnostic"]["config_sha256"]:
+def _comparators(results, protocol):
+    """Check all declared families, including in low-level synthetic comparisons."""
+    checked, _, _ = locked_decision()
+    spec = protocol["diagnostic"]
+    if spec["config_sha256"] != checked["diagnostic"]["config_sha256"]:
         raise ValueError("Unexpected diagnostic configuration for decision")
-    whole = [name for name, options in cfg["methods"].items() if options["mode"] == "whole"]
-    budget = spec["decision_budget_pct"]
-    guided = f"gt_greedy@{budget}"
-    cheap = [f"{name}@{budget}" for name in spec["cheap_routes"]]
-    if not whole or not cheap:
-        raise ValueError("Both whole-frame and cheap routing baselines are required")
+    if (protocol.get("decision") != checked["decision"]
+            or spec["decision_budget_pct"] != checked["diagnostic"]["decision_budget_pct"]
+            or spec["cheap_routes"] != checked["diagnostic"]["cheap_routes"]):
+        raise ValueError("Decision comparison does not match the locked protocol")
+    comparison = checked["decision"]["comparison"]
+    guided, cheap, whole = comparison["guided"], comparison["cheap"], comparison["whole"]
     cohort = None
     for name in (guided, *whole, *cheap):
         if name not in results:
@@ -134,14 +171,14 @@ def decision(results, protocol):
     """Conservative tri-state decision, distinct from the point-estimate stop rule."""
     spec, product = protocol["diagnostic"], protocol["product_tracks"]
     rule = spec["stop_if"]
-    guided, cheap, whole = _comparators(results, spec)
+    guided, cheap, whole = _comparators(results, protocol)
     groups = sum(s["fixed"]["small_gt"] > 0 for s in results[guided]["scenes"].values())
     fixed, matched = (_gain(results, guided, cheap, whole, key, product, rule["confidence"])
                       for key in ("fixed", "matched"))
     a, b = rule["fixed_gain_below"], rule["matched_gain_at_most"]
     result = dict(status="INCONCLUSIVE", fixed=fixed, matched=matched, point_stop=None,
                   groups_with_small=groups, small_gt=results[guided]["fixed"]["small_gt"],
-                  comparison=dict(version="best-route-or-whole-v1", guided=guided, cheap=cheap, whole=whole))
+                  comparison=protocol["decision"]["comparison"])
     if fixed["gain"] is not None:
         result["point_stop"] = fixed["gain"] < a or matched["gain"] <= b
     if groups < spec["min_scenes_with_small"] or result["small_gt"] < spec["min_small_people"]:
@@ -215,11 +252,13 @@ def _limits(meta, summary, ap):
 
 
 def run(records: Path, dataset: Path):
-    protocol, digest, cfg = locked()
+    protocol, digest, cfg = locked_decision()
+    rule = protocol["decision"]
     summary = verify(records)
     meta = json.loads((records / "manifest.json").read_text())
     spec = protocol["diagnostic"]
-    if (meta.get("schema") != 2 or meta["protocol_sha256"] != digest or meta["config"] != cfg
+    if (meta.get("schema") != 2 or meta["protocol_sha256"] != rule["collection_protocol_sha256"]
+            or meta["config"] != cfg
             or meta["method_order"] != list(cfg["methods"])
             or meta["max_detections_per_frame"] != protocol["product_tracks"]["max_detections_per_frame"]
             or meta["max_detections_per_input"] != spec["max_candidates_per_input"]
@@ -237,7 +276,9 @@ def run(records: Path, dataset: Path):
     plans = diagnose(records, data)
     tracks, ap = _replay(records, data, plans, protocol)
     results = summarize(tracks, protocol)
-    return dict(protocol_sha256=digest, manifest_sha256=meta["manifest_sha256"],
+    return dict(protocol_sha256=digest, protocol_version=rule["version"],
+                collection_protocol_sha256=rule["collection_protocol_sha256"],
+                decide_sha256=rule["decide_sha256"], manifest_sha256=meta["manifest_sha256"],
                 config_sha256=meta["config_sha256"], weights_sha256=meta["weights_sha256"],
                 size=next(iter(sizes)), methods=results, baseline_ap=ap,
                 prospective_limits=_limits(meta, summary, ap), decision=decision(results, protocol))

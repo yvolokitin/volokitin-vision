@@ -24,6 +24,15 @@ class TrainingTests(unittest.TestCase):
             with self.subTest(settings=settings), self.assertRaises(ValueError):
                 validate_checkpoint({**data, "settings": settings})
 
+    def test_v2_requires_explicit_grid_and_input_size(self):
+        data = dict(format="vv-hires/2", backend="RF-DETR Small", rfdetr="1.13.2",
+                    state_dict={}, categories=[asdict(c) for c in self.categories])
+        settings = dict(input_size=512, tile_size=768, overlap=64)
+        self.assertEqual(validate_checkpoint(dict(data, settings=settings)), self.categories)
+        for key in settings:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "Missing"):
+                validate_checkpoint(dict(data, settings={k: v for k, v in settings.items() if k != key}))
+
     def test_metrics_one_to_one_by_class(self):
         box = (0, 0, 30, 30)
         det = Detection(42, "custom B", 0.8, box, 0, box)

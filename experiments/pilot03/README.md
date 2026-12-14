@@ -70,5 +70,5 @@ python -m vv.index03 --tail-after-619 --out "$NEW/index1000.json" \
 The manifest step also needs `songdo-v2/train/coco_annotations.json`.
 OpenCV versions can change borderline geometry. Treat a different split
 digest as a new split and retain the original one for historical replay.
-In an installed wheel outside the checkout, pass the explicit
-`--config /path/to/experiments/pilot03.json` to `vv.pilot03`.
+Run `python -m vv.pilot03` from the checkout root. The release wheel
+omits the historical `vv` package and its experiment configurations.

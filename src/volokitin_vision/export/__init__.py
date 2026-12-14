@@ -49,6 +49,8 @@ class Result:
         write_json(path, self.to_dict())
 
     def coco_results(self, image_id: int):
+        if type(image_id) is not int:
+            raise ValueError("COCO image_id must be an integer")
         rows = []
         for det in self.detections:
             x, y, right, bottom = det.xyxy

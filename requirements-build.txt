@@ -1,0 +1,4 @@
+# Release checks. The isolated backend is pinned in pyproject.toml.
+build==1.6.1
+packaging==26.4
+twine==7.0.0
