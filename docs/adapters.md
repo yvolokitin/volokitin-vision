@@ -2,7 +2,8 @@
 
 `load_model("rfdetr", weights=path)` and `VVHiResSmall(weights=path)` share
 the same RF-DETR implementation. Use `load_model("detail", checkpoint=path)`
-for the experimental native model. A checkpoint never selects executable
+for the first native model or `load_model("spatial", checkpoint=path)` for
+the multiclass source-resolution model. A checkpoint never selects executable
 code. The caller chooses a trusted adapter. Use a new Python process to
 test loading from just the checkpoint and the installed package.
 
@@ -61,3 +62,29 @@ crop overlap, visibility filters and image resizing have no role in its loss.
 The prototype's `vv-detail/1` files preserve its architecture, weights and
 class map. Keep the report for the training settings. Its deployments remain
 experimental, as documented in [Pilot 05](../benchmarks/pilot05.md).
+
+## VV Spatial
+
+The [spatial adapter](../src/volokitin_vision/detectors/spatial.py) receives the
+full RGB image and creates internal blocks with a 384-pixel core, 40 pixels of
+context and padding at the image boundary. It uses four blocks per batch, up
+to 100 local peaks per block, per-class NMS at 0.50 and 500 final detections.
+The adapter advertises fixed inference settings. Non-default batch size and
+NMS arguments fail early. For training, `batch_size` controls the number of
+192-pixel crops per update. Omit external tiling and network input settings.
+
+Use `load_model("spatial", device="cpu")` for training from scratch. An
+untrained adapter cannot predict. `load_model("spatial", checkpoint=path)`
+restores a `vv-spatial/1` model with the detector variant, sparse class IDs,
+head indices and full state dictionary. Its `train` method initializes a
+separate detector, copies shared layers, copies output rows with identical
+names and leaves new rows at their seeded initialization. The source remains
+usable. No optimizer state is transferred. Only load trusted checkpoints.
+
+This route supervises each training center in a focused crop and adds a
+uniform crop per image. It can encode a large box extending beyond the crop
+but only sees local evidence. Multiple coincident centers can exhaust the
+available cells. Neighboring same-class peaks compete. See [the controlled
+study](../benchmarks/pilot17.md) for limitations and the independent research
+sampler. The [cross-view experiment](../benchmarks/pilot21.md) uses a separate
+head trained on detections produced by a frozen external model.

@@ -14,6 +14,7 @@ MODULES = """
 __init__ __main__ cli images registry
 datasets/__init__ datasets/coco datasets/tiles
 detectors/__init__ detectors/detail detectors/detail_net detectors/device
+detectors/spatial detectors/spatial_net
 detectors/rfdetr/__init__ detectors/rfdetr/classes detectors/rfdetr/fit
 evaluation/__init__ evaluation/ap export/__init__ export/files inference/__init__
 models/__init__ models/hires/__init__ tiling/__init__ tiling/seams training/__init__

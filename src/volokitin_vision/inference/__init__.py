@@ -41,6 +41,10 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):
         raise ValueError("Use a positive integer batch_size and score/IoU in [0, 1]")
     native = hasattr(adapter, "predict_frame")
+    if native and getattr(adapter, "fixed_inference", None) is not None:
+        settings = adapter.fixed_inference
+        if (batch_size, iou) != settings:
+            raise ValueError(f"Native detector requires batch_size={settings[0]} and iou={settings[1]}")
     if mode is None:
         mode = "native" if native else "tiled"
     if native and (mode != "native" or any(v is not None for v in (planner, input_size, tile_size, overlap))):

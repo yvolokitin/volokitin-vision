@@ -16,7 +16,13 @@ def _detail(**options):
     return create(**options)
 
 
-_FACTORIES = {"rfdetr": _rf, "detail": _detail}
+def _spatial(**options):
+    from .detectors.spatial import create
+
+    return create(**options)
+
+
+_FACTORIES = {"rfdetr": _rf, "detail": _detail, "spatial": _spatial}
 
 
 def register_adapter(name, factory):

@@ -44,15 +44,42 @@ Across the 127 short labels, mean two-position success fell from 5.70%
 to 5.33% and five more people were missed at every position on average.
 The controlled 16-pixel crops improved against the paired sampler, but
 the earlier independent-crop reference still scored higher. Keep that
-reference. Next, isolate the effect of output grid density with the same
-independently sampled crops and a single feature extraction pass. Keep
-the current image and window budgets, check overlaps on translated labels,
-measure latency and require maintained quality at a fixed error budget.
-On RTX, at most 75 of 406 small UAVid labels had a matching candidate
-in the detail model's saved top 500 per frame after 3,000 steps. Include
-a capacity-matched control and measure coverage before candidate pruning
-to separate localization losses from score ordering and suppression.
-Verify transfer on independent locations before making performance claims.
+reference. On RTX, at most 75 of 406 small UAVid labels had a matching
+candidate in the detail model's saved top 500 per frame after 3,000 steps.
+
+## Development update · 14 December 2026
+
+[Pilots 14–16](../benchmarks/pilot14.md) rejected a denser head, gated
+multiscale context and image-based routing under the locked development
+criteria. [VV Spatial](../benchmarks/pilot17.md) is a trainable multiclass
+reference with two pixel streams. Its initialization, class mapping and
+training are independent of RF-DETR. [The frozen controls](../benchmarks/baselines18.md)
+measure RF-DETR Small, ECDet-S and H2-DETR-S on the same 81 native images.
+
+[Pilots 21 and 22](../benchmarks/pilot21.md) test a separate hypothesis.
+A shared set of edge weights and a quality correction may improve five-view
+detections over NMS and score-weighted voting. The second version improved
+VisDrone validation AP by 0.94 points over NMS on identical proposals.
+The 5,826 trainable parameters belong to the VV head. The image detector
+and its checkpoint belong to H2-DETR. This validation gain does not establish
+an end-to-end VV detector lead, a speed gain or a result on unseen 8K scenes.
+
+The [alternative peak filter](../benchmarks/peaks23.md) did not recover
+adjacent objects. [Pilots 24–28](../benchmarks/pilot24.md) found that
+the vote head transferred to frozen RF-DETR on the native development
+sets at equal view count. Feedback from neighboring crops improved
+small AP. A separate [COCO check](../benchmarks/coco26.md) lost overall
+AP. An adaptive quarter-window route saved 58.67% of network inputs
+versus five views everywhere. Its recall at the false-positive budget
+was inconsistent. Keep it experimental. Preserve the stronger grid
+and single-pass controls for [single-GPU verification](../benchmarks/cuda29.md).
+
+Future comparisons must preserve a strong high-resolution single pass,
+equal-view controls, native pixels and identical post-processing. Separate
+candidate generation from calibration. Charge backbone, window extraction,
+selection, device transfers and fusion. Freeze training and held-out group
+identities and verify transfer on independent locations before making
+performance claims. Keep the official VisDrone test separate from development.
 
 ## Model boundary
 
@@ -152,8 +179,10 @@ dense crowds and sparse backgrounds. No route guarantees perfect recall.
   overall and per-class AP, person height strata, recall at equal FP/frame,
   scene variation and edge misses. Use equal training budgets and several
   scene draws for 2, 10 and 50 annotated images. Repeat finalist training.
-- Full-frame AP and fixed-IoU counts are implemented. Independent product
-  evaluation and official benchmark scoring remain future validation. Report a loss or unresolved
+- Full-frame AP and fixed-IoU counts are implemented. The [VisDrone DET
+  scorer](../benchmarks/vismetric17.md) has been checked against the
+  reference toolkit on validation. Independent product evaluation and
+  held-out benchmark scoring remain future work. Report a loss or unresolved
   uncertainty when warranted. A win under a private budget applies only to
   the tested alternatives. Refresh leaders, release recipes and verify on
   held-out data before a public state-of-the-art claim.

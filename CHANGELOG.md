@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add the experimental `spatial` native detector. Train a multiclass model, reload a standalone checkpoint and transfer shared weights by class name. RF-DETR Small remains the default.
+- Add paired source-resolution experiments, a VisDrone DET evaluator, cross-view refinement studies and an offline CUDA training queue to the source checkout.
+
 ## 0.4.0a1
 
 First public alpha of Volokitin Vision for Python 3.11–3.13. Distributed under Apache-2.0.

@@ -36,7 +36,7 @@ volokitin-vision classes
 | `volokitin-vision==0.4.0a1` | Offline classes, image geometry, tiling, COCO validation, metrics and custom adapters. Only NumPy and Pillow are required. |
 | `'volokitin-vision[rfdetr]==0.4.0a1'` | Pretrained RF-DETR Small inference and evaluation. |
 | `'volokitin-vision[train]==0.4.0a1'` | RF-DETR inference and fine-tuning. Install this extra before the training example below. |
-| `'volokitin-vision[detail]==0.4.0a1'` | Experimental native PyTorch detector, trained from scratch. |
+| `'volokitin-vision[detail]==0.4.0a1'` | PyTorch for native detectors. The current source checkout adds VV Spatial. |
 | `'volokitin-vision[legacy]==0.4.0a1'` | OpenCV dependency for historical scripts in the source checkout. |
 
 The command also works as `python -m volokitin_vision`. For scripts written
@@ -226,6 +226,25 @@ non-crowd boxes. Use the official evaluator for each public benchmark.
 A one-epoch run tests the workflow. Measure accuracy on independent scenes.
 
 ## Native detector development
+
+**VV Spatial** is a source-checkout research model. It reads a full image,
+processes bounded blocks of original pixels and learns classes and box
+geometry in separate heads. It supports training from scratch or from a
+local, trusted Spatial checkpoint. No trained weights ship with the project.
+Use pretrained RF-DETR Small for the default person workflow.
+
+```bash
+python -m pip install -e '.[detail]'
+volokitin-vision train --adapter spatial --dataset my_dataset --output-dir spatial_run --epochs 1 --lr 0.002
+volokitin-vision predict example.png --adapter spatial --checkpoint spatial_run/model.pt --json detections.json
+volokitin-vision train --adapter spatial --checkpoint spatial_run/model.pt --dataset another_dataset --output-dir transfer_run
+```
+
+In Python, load `load_model("spatial", checkpoint="spatial_run/model.pt")`.
+The checkpoint carries the class map. Transfer keeps matching class names
+and reinitializes new outputs. The optimizer starts a new run. The example
+checks the workflow. See [training and evaluation](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot17.md)
+for the separate research protocol and limitations.
 
 The built-in `detail` adapter is experimental and has no pretrained weights.
 Its pilot failed the full-frame quality check. Start on **small** images

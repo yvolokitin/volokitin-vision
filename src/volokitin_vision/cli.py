@@ -41,16 +41,17 @@ def _parser():
     ):
         sub = subs.add_parser(action, help=description)
         sub.add_argument("--device", choices=["auto", "mps", "cpu", "cuda"], default="auto")
-        sub.add_argument("--adapter", default="rfdetr", help="rfdetr, detail or an installed detector plugin")
+        sub.add_argument("--adapter", default="rfdetr", help="rfdetr, detail, spatial or an installed detector plugin")
         group = sub.add_mutually_exclusive_group()
         group.add_argument("--weights", type=Path, help="Local RF-DETR Small COCO weights")
-        if action != "train":
-            group.add_argument("--checkpoint", type=Path, help="Standalone model.pt from volokitin-vision train")
+        group.add_argument("--checkpoint", type=Path,
+                           help="Initial VV Spatial model.pt" if action == "train" else "Standalone model.pt")
         if action == "classes":
             continue
         sub.add_argument("--tile-size", type=int, default=1024 if action == "train" else None)
         sub.add_argument("--overlap", type=int, default=192 if action == "train" else None, help="Minimum overlap in source pixels")
-        sub.add_argument("--batch-size", type=int, default=2 if action == "train" else 4)
+        sub.add_argument("--batch-size", type=int, default=2 if action == "train" else 4,
+                         help="Training batch" if action == "train" else "Window batch (native adapters schedule internally)")
         sub.add_argument("--input-size", type=int, help="Override the detector input side")
         if action in ("train", "evaluate"):
             sub.add_argument("--require-groups", action="store_true", help="Require a group key on every frame")
@@ -66,7 +67,7 @@ def _parser():
         sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
                          help="RF-DETR defaults to tiled. Context adds a full-frame seam check. Frame detectors use native.")
         sub.add_argument("--score", type=float, help="Exclusive threshold (0.25, or 0 for --ap)")
-        sub.add_argument("--iou", type=float, default=0.5, help="Same-class NMS IoU")
+        sub.add_argument("--iou", type=float, default=0.5, help="Window NMS IoU (native adapters merge internally)")
         sub.add_argument("--json", type=Path, help="Output file, default stdout")
         if action == "predict":
             sub.add_argument("image", type=Path)
@@ -125,6 +126,8 @@ def main():
     args = parser.parse_args()
     outputs = {key: getattr(args, key, None) for key in ("json", "coco", "overlay")}
     inputs = [getattr(args, key, None) for key in ("weights", "checkpoint", "image")]
+    if args.action == "train" and args.checkpoint and args.adapter != "spatial":
+        parser.error("Training from --checkpoint requires --adapter spatial")
     if args.action == "predict" and args.coco and args.image_id is None:
         parser.error("--coco requires --image-id")
     try:
@@ -143,9 +146,11 @@ def main():
         print(body)
     except ImportError as exc:
         adapter = getattr(args, "adapter", None)
-        if adapter not in ("rfdetr", "detail"):
+        if adapter not in ("rfdetr", "detail", "spatial"):
             parser.exit(1, f"{parser.prog}: {exc}\n")
         extra = "train" if adapter == "rfdetr" and args.action == "train" else adapter
+        if extra == "spatial":
+            extra = "detail"
         requirement = f"volokitin-vision[{extra}]=={__version__}" if __version__ != "source" else f".[{extra}]"
         parser.exit(1, f"{parser.prog}: {exc}. Install with python -m pip install '{requirement}'\n")
     except (ValueError, OSError, RuntimeError) as exc:
