@@ -32,6 +32,7 @@ Changelog = "https://github.com/yvolokitin/volokitin-vision/blob/main/CHANGELOG.
 
 [project.optional-dependencies]
 detail = ["torch>=2.6"]
+field = ["torch>=2.6", "torchvision>=0.21"]
 rfdetr = ["rfdetr==1.13.2", "torch>=2.6", "torchvision>=0.21"]
 train = ["rfdetr[train]==1.13.2", "torch>=2.6", "torchvision>=0.21"]
 # OpenCV for historical commands run from the source checkout.

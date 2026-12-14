@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add the standalone VV Field detector and the `[field]` extra. Predict on
+  original frames, transfer the trained network to custom COCO categories,
+  save a checkpoint with its inference settings and restore it offline.
+- Record [VV Field measurements](benchmarks/field32.md), [Pilot 31](benchmarks/cuda31.md)
+  and the [compact model refinement study](benchmarks/rank32.md).
 - Protect nested and neighboring detections at tile boundaries. The experimental
   context mode can fall back to tiled inference if the overview runs out of memory.
   Replaying an older checkpoint with this merger may change final detections.

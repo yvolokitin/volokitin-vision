@@ -20,6 +20,8 @@ __init__ __main__ cli images registry
 datasets/__init__ datasets/coco datasets/tiles
 detectors/__init__ detectors/detail detectors/detail_net detectors/device
 detectors/spatial detectors/spatial_net
+detectors/field/__init__ detectors/field/net detectors/field/multi
+detectors/field/sample detectors/field/decode detectors/field/consensus detectors/field/train detectors/field/grouped
 detectors/rfdetr/__init__ detectors/rfdetr/classes detectors/rfdetr/fit
 evaluation/__init__ evaluation/ap export/__init__ export/files inference/__init__
 models/__init__ models/hires/__init__ tiling/__init__ tiling/seams training/__init__

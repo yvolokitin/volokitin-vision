@@ -4,9 +4,10 @@
 
 The Mac study compares H2-DETR-S with VV under a three-input budget.
 A separate [21-job station protocol](protocol31.md) tests RGB detail,
-assignment stride and coverage on native 4K and 8K frames. The CUDA
-application is prepared. No RTX 3090 results for this protocol are
-claimed here. Keep the public inference defaults.
+assignment stride and coverage on native 4K and 8K frames.
+[All 21 CUDA jobs were verified](cuda31.md). Smaller RF windows improved
+proposal coverage on UAVid. Neither detector reliably recovered people
+under 12 pixels tall at the false-positive ceiling. Keep the public defaults.
 
 ## Mac · VisDrone DET validation
 

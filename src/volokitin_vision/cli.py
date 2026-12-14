@@ -64,11 +64,11 @@ def _parser():
     ):
         sub = subs.add_parser(action, help=description)
         sub.add_argument("--device", choices=["auto", "mps", "cpu", "cuda"], default="auto")
-        sub.add_argument("--adapter", default="rfdetr", help="rfdetr, detail, spatial or an installed detector plugin")
+        sub.add_argument("--adapter", default="rfdetr", help="rfdetr, detail, spatial, field or an installed detector plugin")
         group = sub.add_mutually_exclusive_group()
-        group.add_argument("--weights", type=Path, help="Local RF-DETR Small COCO weights")
+        group.add_argument("--weights", type=Path, help="Local model weights")
         group.add_argument("--checkpoint", type=Path,
-                           help="Initial VV Spatial model.pt" if action == "train" else "Standalone model.pt")
+                           help="Initial model.pt for a trainable adapter" if action == "train" else "Standalone model.pt")
         if action == "classes":
             continue
         sub.add_argument("--tile-size", type=int, default=1024 if action == "train" else None)
@@ -160,8 +160,8 @@ def main():
     args = parser.parse_args()
     outputs = {key: getattr(args, key, None) for key in ("json", "coco", "overlay")}
     inputs = [getattr(args, key, None) for key in ("weights", "checkpoint", "image")]
-    if args.action == "train" and args.checkpoint and args.adapter != "spatial":
-        parser.error("Training from --checkpoint requires --adapter spatial")
+    if args.action == "train" and args.checkpoint and args.adapter in ("rfdetr", "detail"):
+        parser.error("This adapter does not support training from --checkpoint")
     if args.action == "predict" and args.coco and args.image_id is None:
         parser.error("--coco requires --image-id")
     if args.action == "predict" and args.image_id is not None and not args.coco:
@@ -186,7 +186,7 @@ def main():
         parser.exit(130, f"{parser.prog}: Interrupted\n")
     except ImportError as exc:
         adapter = getattr(args, "adapter", None)
-        if adapter not in ("rfdetr", "detail", "spatial"):
+        if adapter not in ("rfdetr", "detail", "spatial", "field"):
             parser.exit(1, f"{parser.prog}: {exc}\n")
         extra = "train" if adapter == "rfdetr" and args.action == "train" else adapter
         if extra == "spatial":

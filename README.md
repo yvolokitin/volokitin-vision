@@ -4,7 +4,11 @@
 
 Detect people and other objects in large photographs, train on your own COCO
 Detection export, and load the resulting model in a new Python process.
-**VV-HiRes Small runs [RF-DETR Small](https://github.com/roboflow/rf-detr)**
+**[VV Field](benchmarks/field32.md)** is our standalone high-resolution
+detector in the source checkout. It learns where objects are, what they are
+and how closely each box fits. Its exported weights run offline.
+
+The default **VV-HiRes Small** runs [RF-DETR Small](https://github.com/roboflow/rf-detr)
 with a full-resolution image pipeline. RF-DETR predicts the classes, scores and
 boxes. Volokitin Vision handles coverage, batching, coordinate restoration,
 merging, dataset checks, fine-tuning, checkpoints and evaluation.
@@ -18,9 +22,145 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 [Measurements](https://github.com/yvolokitin/volokitin-vision/blob/main/experiments/hires/README.md) · [Benchmarks](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/README.md) ·
 [Research roadmap](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/hires-research.md) · [Songdo compatibility](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md)
 
+## VV Field
+
+The R50 variant combines subpixel detail from the input image with three
+feature scales. Each prediction uses surrounding context across tile boundaries.
+We initialize the trunk from an ImageNet classifier and train the detection
+layers ourselves. No other detector supplies proposals or labels.
+
+### VisDrone DET · 548 validation images, 10 classes
+
+**VV Field Context R50 reaches 34.64 AP** with three scales and consensus.
+It leads our [H2-DETR-S run](benchmarks/baselines18.md#h2-detr-s-on-visdrone2019-det-val)
+by **3.65 AP**. At a single scale it trails by **0.93 AP**. All rows use
+the same images and [VisDrone evaluator](benchmarks/vismetric17.md).
+
+| Metric | VV Spatial | VV Field R18 | Context R50 · single | Context R50 · consensus | H2-DETR-S |
+|---|---:|---:|---:|---:|---:|
+| Inference | 1 scale | 1 scale | 1 scale | **3 scales + consensus** | Whole 640² |
+| AP ↑ | 2.62 | 19.65 | 🔴 30.05 | 🟢 **34.64** | 30.99 |
+| AP50 ↑ | 7.70 | 39.42 | 🟡 54.15 | 🟢 **59.81** | 53.86 |
+| AP75 ↑ | 1.12 | 17.16 | 🔴 28.78 | 🟢 **34.47** | 30.07 |
+| Pedestrian AP ↑ | 2.58 | 21.59 | 🟢 29.80 | 🟢 **35.60** | 26.29 |
+| AR500 ↑ | 10.61 | 38.30 | 🟢 46.58 | 🟢 **50.75** | 45.47 |
+| Parameters ↓ | 65,134 | 3,510,207 | 🟡 9,564,541 | 🟡 9,564,541 | 9,885,775 |
+| Input pixels vs H2 ↓ | 4.1× | 7.4× | 🔴 7.4× | 🔴 35.6× | 1× |
+
+🟢 Better · 🟡 Close · 🔴 Worse for the highlighted Field variants against
+the best external value in each row. Close means within 0.5 AP or AR points,
+1 percentage point for precision or recall, or 5% for size. Colors are a
+reading aid. They do not measure statistical significance.
+
+**What the extra resolution buys.** A separate diagnostic gave Context
+R50 and H2 one 640×640 input and at most 300 boxes per image. Context
+scored **15.18 AP** and H2 scored **30.99**. Restoring three scales while
+keeping that 300-box cap raised Context to **34.51**. The advantage thus
+depends on processing more pixels. Pixel counts include overlap and
+padding. We have no matched speed or memory measurement.
+
+AP summarizes precision and recall across confidence thresholds and box
+overlaps, in points out of 100. AP50 and AP75 require IoU of at least
+0.50 and 0.75. AR500 measures average recall with up to 500 detections per
+image. H2 returned at most 300 per image in all experiments.
+
+<details>
+<summary>How the training and inference changes contributed</summary>
+
+| VV Field on the same 548 images | One scale | Multiple views | Multiple views + consensus |
+|---|---:|---:|---:|
+| R18 · four views | 19.65 | 22.91 | 23.16 |
+| R50 · three views | 29.73 | 33.93 | 34.12 |
+| Context R50 · three views | 30.05 | 34.43 | 34.64 |
+
+Each row uses one checkpoint. Context continues R50 training for 8,000
+updates on 512×512 crops. Field results use one training run per model.
+Spatial was trained from scratch and averaged over three seeds. Training
+budgets, initialization and model capacity differ. See the [paired checks
+on 519 images](benchmarks/field32.md#are-the-gains-stable-across-image-groups)
+and the [per-class comparison](benchmarks/field32.md#visdrone-by-class).
+
+</details>
+
+### People at original resolution · 81 images
+
+**General R50** learns to detect people from VisDrone and COCO. The
+original R50 merges the two human classes learned on VisDrone. Each Field
+column uses one checkpoint at native scale for all three datasets. The
+three [external models](benchmarks/spatial-comparison.csv) use COCO weights
+and 640×640 inputs per tile. The comparison uses identical frames, person labels and a 500-box limit.
+AP uses all retained scores. Precision and recall use score > 0.25 and
+IoU ≥ 0.50. Small AP covers boxes
+under 1,024 pixels². Colors compare General R50 with the best external
+value in each row.
+
+| Dataset | Metric | Field R50 | **General R50** | RF-DETR Small | H2-DETR-S | EdgeCrafter ECDet-S |
+|---|---|---:|---:|---:|---:|---:|
+| Network | Parameters ↓ | 9,564,541 | 🟡 9,562,498 | 32,111,170 | 9,926,235 | 9,811,307 |
+| **UAVid 4K** | AP ↑ | 6.84 | 🟢 **7.82** | 3.61 | 3.06 | 1.98 |
+| 32 frames | Small AP ↑ | 6.97 | 🟢 7.86 | 3.75 | 3.43 | 2.33 |
+| | Precision ↑ | 49.1% | 🟢 44.3% | 29.2% | 26.1% | 19.7% |
+| | Recall ↑ | 33.9% | 🟢 42.0% | 24.8% | 19.7% | 16.5% |
+| **SeaDronesSee 4K** | AP ↑ | 6.74 | 🔴 **8.85** | 20.52 | 14.42 | 20.52 |
+| 45 frames | Small AP ↑ | 6.18 | 🔴 8.57 | 13.20 | 11.73 | 19.96 |
+| | Precision ↑ | 25.9% | 🟡 33.2% | 33.9% | 28.0% | 28.3% |
+| | Recall ↑ | 33.1% | 🔴 45.9% | 72.7% | 56.4% | 76.7% |
+| **Native 8K** | AP ↑ | 47.33 | 🔴 **53.04** | 55.07 | 56.84 | 53.34 |
+| 4 frames | Small AP ↑ | 18.30 | 🔴 28.62 | 24.48 | 31.87 | 30.18 |
+| | Precision ↑ | 80.4% | 🟢 85.6% | 76.1% | 69.1% | 68.6% |
+| | Recall ↑ | 79.2% | 🔴 83.3% | 82.8% | 83.9% | 84.4% |
+
+General R50 found **160 of 192 people with 27 false positives** on 8K,
+up from 152 with 37 false positives for R50 and 147 with 94 for R18.
+One group accounts for 190 of the 192 labels. On UAVid General R50 found just
+**23 of 127** people shorter than 12 pixels. SeaDronesSee measures swimmers.
+These are development results. In the [wider RF-DETR input sweep](benchmarks/baselines18.md),
+its best AP was 4.91 on UAVid, 21.69 on SeaDronesSee and 56.92 on 8K.
+Training and input budgets differ. These tests establish no overall ranking.
+
+#### All 81 frames pooled · 771 people
+
+This diagnostic ranks all detections together. It depends on scene mix and
+score calibration between domains. The table shows the strongest RF-DETR Small
+input by pooled AP. [All seven configurations](benchmarks/field32-pooled.csv)
+use the same 81 images and the same final box limit.
+
+| Metric | **General R50** | RF-DETR Small 1024 | H2-DETR-S 640 | ECDet-S 640 |
+|---|---:|---:|---:|---:|
+| AP ↑ | 🟡 **18.91** | 18.42 | 17.63 | 17.41 |
+| AP50 ↑ | 🟢 **43.67** | 40.64 | 34.14 | 35.78 |
+| AP75 ↑ | 🔴 14.19 | 14.42 | 14.76 | 14.37 |
+| Small AP ↑ | 🟢 **8.36** | 7.49 | 5.49 | 5.47 |
+| Precision ↑ | 🟢 **50.6%** | 45.5% | 38.1% | 34.6% |
+| Recall ↑ | 🔴 53.2% | 55.4% | 43.8% | 46.8% |
+| Correct / extra / missed | 410 / 401 / 361 | 427 / 511 / 344 | 338 / 548 / 433 | 361 / 682 / 410 |
+
+General produced **110 fewer false positives** than RF-DETR Small 1024
+and missed **17 more people**. The AP difference was +0.496 points with
+a [95% group bootstrap interval](benchmarks/field32.md#sensitivity-to-the-mix-of-scenes)
+of −3.42 to +2.56. Neither model has a reliable overall lead on this sample.
+
+Use the **current checkout** and a trusted local Field checkpoint. The
+published alpha predates this model. Research weights stay outside Git.
+
+```bash
+python -m pip install '.[field]'
+volokitin-vision predict photo.jpg --adapter field --checkpoint model.pt \
+  --json boxes.json --overlay marked.jpg
+```
+
+[Training, export and evaluation](benchmarks/field32.md) ·
+[Per-class AP](benchmarks/field32-vis.csv) ·
+[4K and 8K counts](benchmarks/field32-native.csv) ·
+[CPU optimization](benchmarks/field32_cpu.md) ·
+[Field Lab](benchmarks/fieldlab.md)
+
+<details>
+<summary>Earlier compact detector · VV Spatial vs other detectors</summary>
+
 ## VV Spatial vs other detectors
 
-**VV Spatial** is our standalone detector. You can [train it from scratch, fine-tune it and run inference](https://github.com/yvolokitin/volokitin-vision#native-detector-development)
+**VV Spatial** is our earlier compact detector. You can [train it from scratch, fine-tune it and run inference](https://github.com/yvolokitin/volokitin-vision#native-detector-development)
 with PyTorch. The single-class model has **0.66% of the parameters** of EdgeCrafter ECDet-S,
 the smallest reference below. Its precision and recall trail all three references
 on these development images. For pretrained detection, start with RF-DETR Small.
@@ -76,6 +216,8 @@ VV Spatial trained from scratch (mean of three seeds). H2-DETR-S used a pretrain
 
 The [VisDrone evaluator](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/vismetric17.md)
 measures AP50 and AP75 at IoU 0.50 and 0.75. AR500 is average recall with up to 500 detections per image.
+
+</details>
 
 ## Install
 

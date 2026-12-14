@@ -14,8 +14,15 @@ seven selectors at a fixed RF-DETR budget and follows missed targets from
 window selection through final ranking. See the [plan](protocol30.md),
 [MPS measurements](pilot30.csv), [verified RTX 3090 results](cuda30.md)
 and [offline CUDA instructions](station30.md).
-[Pilot 31](pilot31.md) compares H2-DETR window choices on VisDrone and
-provides a single four-GPU application for the native detail experiments.
+[Pilot 31](pilot31.md) compares H2-DETR window choices on VisDrone.
+The [four-GPU results](cuda31.md) and [per-run metrics](cuda31.csv)
+cover all 12 VV Lab fits and nine RF-DETR controls.
+[Pilot 32](field32.md) trains VV Field, measures its [ten-class recognition](field32-vis.csv)
+and [native person detection](field32-native.csv), and tests local transfer.
+See the [CPU measurements](field32_cpu.md) and [Field Lab](fieldlab.md)
+for the optional CPU implementation and four-GPU training plan.
+Other experiments include [VV Lab refinement](rank32.md) and a
+[standalone architecture search on four GPUs](station32.md).
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a
