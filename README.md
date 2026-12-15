@@ -29,11 +29,28 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 
 ## VV Field
 
-**[VV Field Wide-Rank](benchmarks/cocolab.md#results) reached 33.80 box AP**
-on COCO val2017 using a single pass and **9,838,084 parameters**.
-The RTX 3090 station measured 44.04 FPS on decoded COCO images.
-Replaying the predictions on the Mac reproduced AP for all four models.
-Our next target is 51.0 single-pass AP, a gap of 17.20 points.
+**[VV Field Edge](benchmarks/field-decoder.md) reached 34.91 COCO box AP**
+on all 5,000 val2017 images with 9,987,081 parameters. It uses VV Field
+proposals, learns how boxes affect one another and estimates each box edge
+separately. The 51 AP research target remains 16.09 points away.
+
+| VV Field · one pass | Parameters | Box AP ↑ | AP50 ↑ | AP75 ↑ | Small AP ↑ | Person AP ↑ | M4 Max FPS ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [Wide-Rank · public weights](benchmarks/cocolab.md#results) | 9,838,084 | 33.80 | 51.81 | 36.82 | 18.12 | 50.21 | 33.93 |
+| [Compact100](benchmarks/field-next-local.md) | 9,843,717 | 34.33 | 52.99 | 37.29 | 18.69 | 50.54 | **36.93** |
+| **[Edge · local research model](benchmarks/field-decoder.md)** | **9,987,081** | **34.91** | **53.47** | **37.76** | **19.01** | **50.77** | 32.37 |
+
+Edge improved AP in 73 of 80 categories relative to Wide-Rank. The paired
+95% interval for the overall gain was +0.91 to +1.43 points. The largest
+loss was 9.52 AP on sheep. Throughput fell by 4.6% in the same Mac session.
+[All classes](benchmarks/field-decoder-classes.csv) ·
+[Intervals](benchmarks/field-decoder-intervals.csv) ·
+[Training, inference and limitations](benchmarks/field-decoder.md)
+
+The GitHub and Hugging Face downloads above contain the original Wide-Rank
+model, measured at 44.04 FPS on an RTX 3090. Edge currently runs from a
+local research bundle using the source checkout. Its COCO scores describe
+one 640 × 640 input per photo. High-resolution tiling uses more passes.
 
 The R50 trunk starts from ImageNet weights. We train our own detection
 heads and combine fine image detail with context across tile boundaries.
@@ -159,12 +176,14 @@ among the top 100 detections. That is **36.2%** of small objects versus
 a correct-class box at IoU ≥ 0.50 but none at 0.75. These counts describe
 the final candidate list. They allow one box to cover multiple labels.
 
-**Next tests.** The [learned quality head](benchmarks/field51.md) added
-0.97 AP to the earlier Wide50. Its weights are specific to that parent.
-Test scoring before suppression and learned box refinement on Wide-Rank
-separately before combining them.
+The [learned quality head](benchmarks/field51.md) added 0.97 AP to
+Wide50. The [Wide-Rank studies](benchmarks/field-next-local.md) tested
+scoring before suppression and the [Edge study](benchmarks/field-decoder.md)
+isolated the contribution from moving the four sides of each box.
 
-**People on full-size images.** Wide-Rank found **161 of 192 people**
+**People on full-size images.** On the same [81 original frames](benchmarks/field-decoder.md#people-on-original-4k-and-8k-frames), Edge at score >0.25 reduced false detections from 228 to 131 and detected 263 of 771 people, down from 301 with Wide-Rank. Pooled person AP rose from 19.64 to 20.45, with an interval for the difference spanning zero.
+
+Wide-Rank found **161 of 192 people**
 with 36 false detections on four original 8K frames at score > 0.25.
 The [earlier Wide50](benchmarks/field32.md#people-detected-by-the-80-class-checkpoints)
 found 149 with 26 false detections. On UAVid 4K, Wide-Rank detected only
@@ -328,6 +347,28 @@ volokitin-vision predict photo.jpg --adapter field --checkpoint model.pt \
 [4K and 8K counts](benchmarks/field32-native.csv) ·
 [CPU optimization](benchmarks/field32_cpu.md) ·
 [Field Lab](benchmarks/fieldlab.md)
+
+## VV Relay · archived negative result
+
+**We paused work on this head.** We trained 119,525 parameters on top of
+a frozen H2-DETR-S. With three decoder blocks, Relay lost 0.374 box AP
+against the original head at the same depth. With four blocks, the 95%
+interval includes zero. Both variants added 87,124 model parameters.
+
+| Decoder blocks | Original head AP | Relay AP | Δ AP (Relay − original) | Paired 95% interval |
+|---|---:|---:|---:|---:|
+| 2 | 51.621 | — | — | — |
+| 3 | 52.440 | 52.066 (R3) | −0.374 | [−0.522, −0.200] |
+| 4 | 52.920 | 52.939 (R4) | +0.018 | [−0.002, +0.088] |
+
+All rows use the same 5,000 COCO val2017 images and one 640 × 640 view.
+The original two-block model already cleared 51 AP without additional
+training. These transfer results are separate from [VV Field](#vv-field).
+
+[R3 and R4 research weights on Hugging Face](https://huggingface.co/yuravolokitin/vv-relay-coco80) ·
+[Study and limitations](benchmarks/relay.md) ·
+[Matched controls and scores](benchmarks/relay-controls.csv) ·
+[Non-commercial terms](https://github.com/Intellindust-AI-Lab/H2-DETR/blob/decdc730f7b0a711d5f36fcd1bb0b4713b73b694/LICENSE.md)
 
 <details>
 <summary>Earlier compact detector · VV Spatial vs other detectors</summary>

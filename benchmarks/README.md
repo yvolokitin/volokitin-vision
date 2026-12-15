@@ -34,6 +34,16 @@ of training scale, crop policies and a fourth prediction level in six
 weighting in four controlled runs on 80 categories.
 The [single-pass quality experiment](field51.md) measures the limits of
 ranking fixed boxes and trains a lightweight head on the parent's proposals.
+The [Wide-Rank follow-up](field-next-local.md) tests resizing, proposal
+refinement and feature distillation on an M4 Max. [VV Field Edge](field-decoder.md)
+adds cross-object attention and side localization. It reached 34.91 AP on
+COCO val2017 with 9,987,081 parameters. [Field Next](fieldnext.md)
+defines a separate COCO training experiment for four RTX 3090 GPUs.
+[VV Relay](relay.md) records a negative result on frozen H2-DETR-S.
+The [same-depth controls](relay-controls.csv) show a loss of 0.374 AP for
+R3 and no clear gain for R4. Development of this head is paused.
+[VV Query](query.md) records the
+D-FINE-S experiment that failed confirmation before validation.
 Other experiments include [VV Lab refinement](rank32.md) and a
 [standalone architecture search on four GPUs](station32.md).
 

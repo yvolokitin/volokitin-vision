@@ -63,12 +63,10 @@ limit. NMS removes candidates worth 9.24 points of **upper bound**. The
 difference gives no estimate of attainable AP gain. Re-ranking the last
 150 boxes alone cannot meet the target on this checkpoint.
 
-**Next test.** Compare quality prediction before suppression, learned
-box refinement and the two together against the same parent. Keep the
-image split, optimizer budget and single-scale evaluation fixed. Track
-AP75 and small-object coverage before and after suppression. Confirm
-with a second seed and an independently chosen development split before
-changing defaults. Repeat with the separately verified COCO Lab parent.
+The [Wide-Rank follow-up](field-next-local.md) compares quality prediction
+before suppression, learned box refinement and their combination with
+the separately verified COCO Lab parent. Confirmation with more training
+seeds and an independent split remains open.
 
 ## How to reproduce
 

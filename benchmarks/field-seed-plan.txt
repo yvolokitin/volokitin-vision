@@ -1,0 +1,15 @@
+Exploratory P2 proposal reranking for VV Field Edge. Preserve the trained
+backbone and all four heads, plus context and side localization. Learn a
+residual to the class probability before the merged top-800 from 1600
+stride-4 locations sampled by the original ranking per training image.
+Use 8192 fresh train2017 IDs (seed 6153) excluding prior decoder training
+and the 2500 holdout plus demo IDs. New weights only, seed 6154, AdamW,
+six epochs. Use independent same-class coverage averaged over 10 IoUs.
+Keep at most 10 million total parameters. Recompute the P2 joint score
+and original local penalty after the probability adjustment. Compare the
+unmodified control and logit residual coefficients 0.35, 0.75 and 1.0.
+All other scales and weights remain frozen. Select the highest dev AP
+among coefficients with AP_S at least +0.20 over Edge. Require positive
+overall AP on dev and reserve and AP_S at least +0.20 on reserve before
+any validation. Record failures. This study reuses the train2017 split
+for development. It cannot provide an independent generalization estimate.

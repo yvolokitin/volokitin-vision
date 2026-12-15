@@ -29,9 +29,13 @@ the first to the last quarter of the interleaved run. The historic
 `summary.csv` uses a grid measured in another series for the thread
 rows. Use `cross/summary.csv` for the paired comparison. The intervals
 above use 20,000 paired frame bootstrap samples within each session.
-There are only four scene groups. MPS recall differences across them
-range from −3.85 to +3.16 percentage points. Two of four MPS groups
-exceeded the two-point recall loss allowance (−2.12 and −3.85 points).
+Across the four scene groups, the change in MPS recall ranged from
+−3.85 to +3.16 percentage points. Recall fell by more than the allowed
+two points in Glass terminal (−3.85) and Park / median (−2.65).
+Across the 94 Park / median frames, the candidate detected 3,161 of
+3,354 annotated car instances, compared with 3,250 for the grid.
+The −2.12 percentage point change applies to the 145 frames pooled
+after excluding Field / crossroads.
 
 On RTX 3090, the earlier 03 comparisons gave 1.56–1.58× for Dynamic,
 frozen Pilot 02 and Peaks. In the exploratory 04c comparison,
