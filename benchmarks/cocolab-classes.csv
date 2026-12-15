@@ -1,0 +1,321 @@
+job,category_id,name,AP
+base,1,person,47.916199
+base,2,bicycle,23.200083
+base,3,car,37.593314
+base,4,motorcycle,31.437701
+base,5,airplane,47.325793
+base,6,bus,51.172549
+base,7,train,38.519047
+base,8,truck,24.936655
+base,9,boat,18.32634
+base,10,traffic light,23.40863
+base,11,fire hydrant,51.857019
+base,13,stop sign,56.188388
+base,14,parking meter,35.817895
+base,15,bench,13.792946
+base,16,bird,28.266995
+base,17,cat,48.982278
+base,18,dog,44.352839
+base,19,horse,41.257644
+base,20,sheep,40.004359
+base,21,cow,44.199826
+base,22,elephant,51.738479
+base,23,bear,51.123167
+base,24,zebra,60.364665
+base,25,giraffe,58.366803
+base,27,backpack,9.925329
+base,28,umbrella,32.302913
+base,31,handbag,7.602345
+base,32,tie,21.290261
+base,33,suitcase,26.239471
+base,34,frisbee,53.398264
+base,35,skis,15.441404
+base,36,snowboard,18.025099
+base,37,sports ball,39.333129
+base,38,kite,36.323818
+base,39,baseball bat,18.89413
+base,40,baseball glove,29.001691
+base,41,skateboard,38.76073
+base,42,surfboard,23.198784
+base,43,tennis racket,37.225848
+base,44,bottle,33.288342
+base,46,wine glass,27.578182
+base,47,cup,35.374382
+base,48,fork,20.813579
+base,49,knife,11.121637
+base,50,spoon,9.122079
+base,51,bowl,32.97711
+base,52,banana,18.465217
+base,53,apple,16.587237
+base,54,sandwich,24.434844
+base,55,orange,29.872875
+base,56,broccoli,18.018014
+base,57,carrot,19.31409
+base,58,hot dog,19.177341
+base,59,pizza,40.594853
+base,60,donut,39.689593
+base,61,cake,22.250305
+base,62,chair,17.882739
+base,63,couch,29.807704
+base,64,potted plant,19.681223
+base,65,bed,17.562786
+base,67,dining table,9.992217
+base,70,toilet,48.235461
+base,72,tv,46.811589
+base,73,laptop,49.109426
+base,74,mouse,55.049771
+base,75,remote,19.077615
+base,76,keyboard,40.370277
+base,77,cell phone,25.098253
+base,78,microwave,46.781615
+base,79,oven,22.920625
+base,80,toaster,24.901949
+base,81,sink,27.625703
+base,82,refrigerator,34.782486
+base,84,book,12.060087
+base,85,clock,44.604592
+base,86,vase,25.614246
+base,87,scissors,13.63929
+base,88,teddy bear,30.882523
+base,89,hair drier,0.766702
+base,90,toothbrush,11.32285
+rank,1,person,48.043532
+rank,2,bicycle,23.056876
+rank,3,car,37.599431
+rank,4,motorcycle,32.017965
+rank,5,airplane,48.364499
+rank,6,bus,52.281257
+rank,7,train,39.455427
+rank,8,truck,25.524567
+rank,9,boat,18.469957
+rank,10,traffic light,24.330662
+rank,11,fire hydrant,51.616184
+rank,13,stop sign,57.178403
+rank,14,parking meter,38.006917
+rank,15,bench,14.062302
+rank,16,bird,28.979436
+rank,17,cat,49.62243
+rank,18,dog,44.115854
+rank,19,horse,41.400429
+rank,20,sheep,39.868987
+rank,21,cow,44.994608
+rank,22,elephant,52.190735
+rank,23,bear,51.069202
+rank,24,zebra,60.210136
+rank,25,giraffe,58.881654
+rank,27,backpack,10.32296
+rank,28,umbrella,31.268223
+rank,31,handbag,7.627889
+rank,32,tie,22.109142
+rank,33,suitcase,27.151877
+rank,34,frisbee,54.144436
+rank,35,skis,15.720542
+rank,36,snowboard,18.011567
+rank,37,sports ball,38.915936
+rank,38,kite,36.435343
+rank,39,baseball bat,18.720064
+rank,40,baseball glove,28.949211
+rank,41,skateboard,39.295623
+rank,42,surfboard,23.643585
+rank,43,tennis racket,36.485929
+rank,44,bottle,32.951609
+rank,46,wine glass,28.116319
+rank,47,cup,35.091824
+rank,48,fork,20.681703
+rank,49,knife,11.574404
+rank,50,spoon,9.882654
+rank,51,bowl,33.357781
+rank,52,banana,19.446256
+rank,53,apple,17.207223
+rank,54,sandwich,25.481637
+rank,55,orange,29.59178
+rank,56,broccoli,18.353501
+rank,57,carrot,19.389156
+rank,58,hot dog,21.038926
+rank,59,pizza,41.909035
+rank,60,donut,39.036013
+rank,61,cake,23.210085
+rank,62,chair,17.937142
+rank,63,couch,29.266986
+rank,64,potted plant,20.170256
+rank,65,bed,17.522293
+rank,67,dining table,9.850826
+rank,70,toilet,48.444623
+rank,72,tv,47.621988
+rank,73,laptop,49.477251
+rank,74,mouse,55.233499
+rank,75,remote,19.819614
+rank,76,keyboard,40.168901
+rank,77,cell phone,25.723544
+rank,78,microwave,48.570466
+rank,79,oven,24.448206
+rank,80,toaster,27.996305
+rank,81,sink,28.509954
+rank,82,refrigerator,35.00358
+rank,84,book,12.290145
+rank,85,clock,44.673261
+rank,86,vase,26.945955
+rank,87,scissors,13.647128
+rank,88,teddy bear,31.404048
+rank,89,hair drier,1.796713
+rank,90,toothbrush,11.230441
+wide,1,person,50.105361
+wide,2,bicycle,24.328591
+wide,3,car,37.790987
+wide,4,motorcycle,36.271953
+wide,5,airplane,57.097468
+wide,6,bus,59.145633
+wide,7,train,54.724906
+wide,8,truck,28.74207
+wide,9,boat,19.636948
+wide,10,traffic light,23.481348
+wide,11,fire hydrant,56.875747
+wide,13,stop sign,58.873969
+wide,14,parking meter,37.371701
+wide,15,bench,16.034195
+wide,16,bird,29.497832
+wide,17,cat,56.143647
+wide,18,dog,49.494604
+wide,19,horse,45.386003
+wide,20,sheep,42.648884
+wide,21,cow,45.697249
+wide,22,elephant,56.019
+wide,23,bear,56.446167
+wide,24,zebra,62.48775
+wide,25,giraffe,61.185791
+wide,27,backpack,10.295164
+wide,28,umbrella,33.361736
+wide,31,handbag,7.915836
+wide,32,tie,23.100512
+wide,33,suitcase,28.462483
+wide,34,frisbee,54.787294
+wide,35,skis,16.431034
+wide,36,snowboard,16.78389
+wide,37,sports ball,39.295738
+wide,38,kite,36.893639
+wide,39,baseball bat,18.502811
+wide,40,baseball glove,30.326788
+wide,41,skateboard,40.738408
+wide,42,surfboard,24.126486
+wide,43,tennis racket,36.531324
+wide,44,bottle,33.833723
+wide,46,wine glass,29.288348
+wide,47,cup,35.613958
+wide,48,fork,22.259248
+wide,49,knife,12.204377
+wide,50,spoon,10.616186
+wide,51,bowl,35.887122
+wide,52,banana,19.358966
+wide,53,apple,18.53034
+wide,54,sandwich,27.31305
+wide,55,orange,29.211385
+wide,56,broccoli,18.088432
+wide,57,carrot,20.032526
+wide,58,hot dog,22.316027
+wide,59,pizza,46.222114
+wide,60,donut,38.775064
+wide,61,cake,24.682929
+wide,62,chair,18.700098
+wide,63,couch,33.712135
+wide,64,potted plant,19.74047
+wide,65,bed,31.340587
+wide,67,dining table,20.043342
+wide,70,toilet,52.834908
+wide,72,tv,49.524256
+wide,73,laptop,51.690997
+wide,74,mouse,54.763695
+wide,75,remote,20.065277
+wide,76,keyboard,44.514346
+wide,77,cell phone,25.765286
+wide,78,microwave,50.073386
+wide,79,oven,27.86608
+wide,80,toaster,32.850434
+wide,81,sink,29.090616
+wide,82,refrigerator,42.393666
+wide,84,book,11.9658
+wide,85,clock,43.838777
+wide,86,vase,28.576645
+wide,87,scissors,16.533589
+wide,88,teddy bear,34.526394
+wide,89,hair drier,0.785197
+wide,90,toothbrush,10.687802
+wide-rank,1,person,50.210634
+wide-rank,2,bicycle,25.453021
+wide-rank,3,car,38.056109
+wide-rank,4,motorcycle,36.836587
+wide-rank,5,airplane,56.097924
+wide-rank,6,bus,59.004242
+wide-rank,7,train,54.48733
+wide-rank,8,truck,28.980292
+wide-rank,9,boat,20.253184
+wide-rank,10,traffic light,23.881311
+wide-rank,11,fire hydrant,57.738575
+wide-rank,13,stop sign,58.549139
+wide-rank,14,parking meter,36.809898
+wide-rank,15,bench,16.275079
+wide-rank,16,bird,30.383174
+wide-rank,17,cat,55.686665
+wide-rank,18,dog,49.914178
+wide-rank,19,horse,45.097083
+wide-rank,20,sheep,41.710815
+wide-rank,21,cow,46.783801
+wide-rank,22,elephant,56.097573
+wide-rank,23,bear,59.691631
+wide-rank,24,zebra,62.571925
+wide-rank,25,giraffe,61.177005
+wide-rank,27,backpack,10.67298
+wide-rank,28,umbrella,34.229258
+wide-rank,31,handbag,7.598133
+wide-rank,32,tie,23.668353
+wide-rank,33,suitcase,29.904375
+wide-rank,34,frisbee,54.09385
+wide-rank,35,skis,16.707257
+wide-rank,36,snowboard,18.039076
+wide-rank,37,sports ball,39.401912
+wide-rank,38,kite,36.944633
+wide-rank,39,baseball bat,16.861549
+wide-rank,40,baseball glove,30.388947
+wide-rank,41,skateboard,40.462493
+wide-rank,42,surfboard,24.566623
+wide-rank,43,tennis racket,37.181666
+wide-rank,44,bottle,33.807215
+wide-rank,46,wine glass,29.463428
+wide-rank,47,cup,35.732774
+wide-rank,48,fork,21.971869
+wide-rank,49,knife,12.012218
+wide-rank,50,spoon,10.813994
+wide-rank,51,bowl,36.335596
+wide-rank,52,banana,19.773689
+wide-rank,53,apple,18.971491
+wide-rank,54,sandwich,27.499121
+wide-rank,55,orange,29.402448
+wide-rank,56,broccoli,19.224063
+wide-rank,57,carrot,20.095984
+wide-rank,58,hot dog,23.53341
+wide-rank,59,pizza,46.135008
+wide-rank,60,donut,40.890273
+wide-rank,61,cake,24.015779
+wide-rank,62,chair,18.822333
+wide-rank,63,couch,33.927767
+wide-rank,64,potted plant,19.510762
+wide-rank,65,bed,31.87757
+wide-rank,67,dining table,20.085981
+wide-rank,70,toilet,52.31623
+wide-rank,72,tv,49.98754
+wide-rank,73,laptop,52.134437
+wide-rank,74,mouse,53.899583
+wide-rank,75,remote,19.595594
+wide-rank,76,keyboard,43.899227
+wide-rank,77,cell phone,26.007832
+wide-rank,78,microwave,52.071555
+wide-rank,79,oven,28.261172
+wide-rank,80,toaster,33.763097
+wide-rank,81,sink,30.272599
+wide-rank,82,refrigerator,43.577487
+wide-rank,84,book,12.356517
+wide-rank,85,clock,44.314085
+wide-rank,86,vase,29.280985
+wide-rank,87,scissors,17.406789
+wide-rank,88,teddy bear,35.159428
+wide-rank,89,hair drier,0.824177
+wide-rank,90,toothbrush,12.716768

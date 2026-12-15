@@ -32,6 +32,8 @@ of training scale, crop policies and a fourth prediction level in six
 [matched continuations](field32-crops.csv).
 [COCO Lab](cocolab.md) tests a fourth prediction level and adaptive cell
 weighting in four controlled runs on 80 categories.
+The [single-pass quality experiment](field51.md) measures the limits of
+ranking fixed boxes and trains a lightweight head on the parent's proposals.
 Other experiments include [VV Lab refinement](rank32.md) and a
 [standalone architecture search on four GPUs](station32.md).
 

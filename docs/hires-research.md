@@ -13,6 +13,20 @@ loop, checkpoint format and measurement tools. The separately trained
 
 ## VV Field and the next architecture experiments
 
+The next milestone is **at least 51.0 COCO box AP** on all 5,000 val2017
+images across 80 categories at IoU 0.50–0.95. Use one exported detector
+with about 10M parameters, one image scale and one forward pass. Report
+input resolution, pretraining, parameter count and measured latency.
+Track 65–70 AP as a later research goal once 51 has been demonstrated.
+The [fixed-box analysis and quality head](../benchmarks/field51.md) test
+how much can be recovered by learning to rank existing detections.
+
+Keep a separate 4K and 8K evaluation. A single COCO score cannot establish
+accuracy or runtime on large photographs. Compare local refinement against
+a whole-frame pass, uniform coverage and a fixed number of selected windows
+with matched full-frame latency. Count the cost of the global pass and
+every local pass. Hold back new scenes before selecting a routing policy.
+
 [VV Field](../benchmarks/field32.md) is the independent detector in the
 current checkout. It trains its own classification, localization and quality
 heads. The [COCO diagnostics](../benchmarks/field32-coco.md) led to

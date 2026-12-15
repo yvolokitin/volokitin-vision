@@ -5,6 +5,49 @@ This is a fixed experiment on the standalone 80-class detector. The
 Both use separate directories and run without a persistent connection
 from the Mac. Finish the earlier queue before starting this one.
 
+## Results
+
+The four jobs finished on 15 December 2026. **Wide-Rank reached 33.80
+box AP** and 50.21 person AP on all 5,000 COCO val2017 images. Local
+replay with pycocotools 2.0.11 reproduced the 12 summary metrics and
+80 category scores of the prespecified primary model to within 1e-9.
+The first archive supplied a full prediction stream for Wide-Rank only.
+It contains no deployable weights.
+
+| Model | AP | Small AP | Large AP | Person AP | RTX 3090 FPS | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Base | 30.88 | 18.09 | 37.37 | 47.92 | 48.30 | 22.56 |
+| Rank | 31.30 | 17.74 | 37.72 | 48.04 | 44.21 | 24.61 |
+| Wide | 33.49 | **18.49** | 43.41 | 50.11 | 43.18 | 25.03 |
+| Wide-Rank | **33.80** | 18.11 | 44.13 | 50.21 | 44.04 | 24.56 |
+
+[Metrics and artifact hashes](cocolab.csv) · [All 320 class scores](cocolab-classes.csv)
+
+The fourth level gained 2.61 AP without Rank and 2.50 with it. Rank
+gained 0.42 AP on Base and 0.31 on Wide but lost 0.36 and 0.38 small
+AP respectively. The combination improved on Base in 73 of 80 classes.
+Its overall gain of 2.92 points included +6.76 large AP and +0.02 small
+AP. Keep Wide as a small-object control. Each variant ran once on a
+different GPU, so the timings include device and workload differences.
+
+Compared with the earlier [portable Wide50](field32.md#wide50-transport),
+Wide-Rank gained 9.77 AP. Training duration, recipe and hardware changed
+together. The earlier [quality-head experiment](field51.md) used Wide50
+and its gain cannot be added to the station score.
+
+For the 500,000 returned boxes, [optimal matching](field51_bounds.py)
+gives an optimistic AP upper bound of 51.89 with fixed geometry and
+classes. This assumes perfect precision up to every attainable recall
+point and independent assignments per overlap threshold. The 51 AP
+target leaves very little room for errors with this candidate set.
+Next, measure the effect of scoring candidates before suppression and
+refining their boundaries.
+
+The original kit SHA-256 is
+`8fd1b40ec372ee302326d3d67b4f258c12df626ae4cdfeff38a92456ccd9298d`.
+The 9,851,002-byte results archive SHA-256 is
+`2600a4f80050bbf9e1f5c33d77b96c0012435b1efdc8dc6f997b78f21b06136e`.
+
 ## What the experiment can establish
 
 The [plan](../tools/pack_cocolab.py) compares a fourth prediction level

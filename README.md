@@ -24,10 +24,11 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 
 ## VV Field
 
-**[Wide50](benchmarks/field32.md#longer-local-continuations) scores 24.05
-box AP** on COCO val2017 in one pass with **9.84M parameters** (15 December 2026).
-That is about half the published AP of similarly sized YOLO26s and DEIMv2-S.
-Wide50 scores 13.74 AP on small objects and 29.12 AP on large objects.
+**[VV Field Wide-Rank](benchmarks/cocolab.md#results) reached 33.80 box AP**
+on COCO val2017 using a single pass and **9,838,084 parameters**.
+The RTX 3090 station measured 44.04 FPS on decoded COCO images.
+Replaying all 500,000 returned predictions on the Mac reproduced the AP.
+Our next target is 51.0 single-pass AP, a gap of 17.20 points.
 
 The R50 trunk starts from ImageNet weights. We train our own detection
 heads and combine fine image detail with context across tile boundaries.
@@ -36,14 +37,37 @@ for large objects. No other detector supplies proposals or labels.
 
 ### COCO val2017 · 5,000 validation images, 80 classes
 
+#### COCO Lab · RTX 3090 · 15 December 2026
+
+| VV Field | Parameters | Box AP ↑ | AP50 ↑ | AP75 ↑ | Small AP ↑ | Medium AP ↑ | Large AP ↑ | RTX 3090 FPS ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base | 9.58M | 30.88 | 48.82 | 33.37 | 18.09 | 36.57 | 37.37 | **48.30** |
+| Rank | 9.58M | 31.30 | 49.46 | 33.91 | 17.74 | 36.82 | 37.72 | 44.21 |
+| Wide | 9.84M | 33.49 | 51.32 | 36.41 | **18.49** | 37.16 | 43.41 | 43.18 |
+| **Wide-Rank** | 9.84M | **33.80** | 51.80 | 36.82 | 18.11 | 37.55 | 44.13 | 44.04 |
+
+Each model continued from the same 44k parent for 150,000 COCO updates.
+Wide-Rank gained 2.92 AP over Base. Wide scored highest on small objects.
+All four models were evaluated after export and reload. Only Wide-Rank's
+prediction stream was included in the first return. The other three rows
+and all timings come from the station. [Results and hashes](benchmarks/cocolab.csv)
+· [Per-class scores](benchmarks/cocolab-classes.csv)
+
+#### Earlier checkpoints · Apple M4 Max
+
 | VV Field | Input | Box AP ↑ | AP50 ↑ | AP75 ↑ | Small AP ↑ | Medium AP ↑ | Large AP ↑ | M4 Max FPS ↑ |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | COCO80 · 44k | 1× | 20.97 | 34.81 | 21.98 | 12.76 | 26.00 | 22.57 | 36.52 |
 | Rank50 | 1× | 22.23 | 36.93 | 23.37 | 13.63 | 27.32 | 24.32 | 35.80 |
 | **Wide50** | **1×** | **24.05** | 38.78 | 25.62 | 13.74 | 27.86 | 29.12 | **33.94** |
+| Wide50 + [quality head](benchmarks/field51.md) | 1× | **25.02** | 41.00 | 26.47 | 13.80 | 28.34 | 30.90 | 31.41 |
 | Wide50 · [portable](benchmarks/field32.md#wide50-transport) | 1× | 24.03 | 38.75 | 25.61 | 13.72 | 27.83 | 29.13 | — |
 | Wide50 | 0.75× | 24.04 | 38.79 | 25.85 | 10.81 | 27.59 | 33.40 | 32.93 |
 | Wide50 | 3 scales + mirrors | **27.76** | 43.03 | 30.45 | 15.72 | 30.90 | 35.73 | 3.89 |
+
+The [paired quality-head test](benchmarks/field51.md#results) measured
+32.80 FPS for the parent and 31.41 FPS for the new model under the same
+timing protocol. The older 33.94 FPS sample used a different score cutoff.
 
 **Why the default is 1×.** At original resolution, Wide50 gains **2.93
 points on small objects** over 0.75× with nearly identical overall
@@ -59,24 +83,24 @@ also changed training resolution and added 6,000 updates. In a separate
 [controlled test](benchmarks/field32-coco.md#wide-adds-a-fourth-prediction-level)
 the fourth level alone gained 0.87 AP.
 
-#### How Wide50 compares
+#### How Wide-Rank compares
 
 The references below are the publishers' COCO measurements. The last
-three columns compare them with **Wide50 at 1×**. Input sizes, pretraining,
+three columns compare them with **Wide-Rank at 1×**. Input sizes, pretraining,
 compute and training schedules differ. 🟡 means within 5% in parameter
-count, 🟢 fewer parameters for Wide50 and 🔴 lower AP for Wide50.
+count, 🟢 fewer parameters for Wide-Rank and 🔴 lower AP for Wide-Rank.
 
-| Detector | Parameters | Box AP ↑ | Wide50 size | Wide50 AP gap | Reference AP ÷ Wide50 AP |
+| Detector | Parameters | Box AP ↑ | Wide-Rank size | Wide-Rank AP gap | Reference AP ÷ Wide-Rank AP |
 |---|---:|---:|---|---:|---:|
-| **VV Field Wide50** | **9.84M** | **24.05** | — | — | 1.00× |
-| [YOLO26s](https://docs.ultralytics.com/tasks/detect/) · 640 | 9.5M | 48.6 | 🟡 Similar | 🔴 −24.55 | 2.02× |
-| [DEIMv2-S](https://github.com/Intellindust-AI-Lab/DEIMv2) | 9.7M | 50.9 | 🟡 Similar | 🔴 −26.85 | 2.12× |
-| [RF-DETR Small](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 512 | 32.1M | 52.8 | 🟢 Smaller | 🔴 −28.75 | 2.20× |
-| [RF-DETR 2XL](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 880 | 126.9M | 60.1 | 🟢 Smaller | 🔴 −36.05 | 2.50× |
+| **VV Field Wide-Rank** | **9.84M** | **33.80** | — | — | 1.00× |
+| [YOLO26s](https://docs.ultralytics.com/tasks/detect/) · 640 | 9.5M | 48.6 | 🟡 Similar | 🔴 −14.80 | 1.44× |
+| [DEIMv2-S](https://github.com/Intellindust-AI-Lab/DEIMv2) | 9.7M | 50.9 | 🟡 Similar | 🔴 −17.10 | 1.51× |
+| [RF-DETR Small](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 512 | 32.1M | 52.8 | 🟢 Smaller | 🔴 −19.00 | 1.56× |
+| [RF-DETR 2XL](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 880 | 126.9M | 60.1 | 🟢 Smaller | 🔴 −26.30 | 1.78× |
 
 Ultralytics also lists 47.8 AP for end-to-end YOLO26s. Box AP averages
 precision over recall, classes and IoU thresholds from 0.50 to 0.95.
-A twofold AP difference does not tell us how many objects either model
+An AP difference does not tell us how many objects either model
 finds at a given score cutoff or how fast it runs.
 
 <details>
@@ -112,14 +136,11 @@ among the top 100 detections. That is **36.2%** of small objects versus
 a correct-class box at IoU ≥ 0.50 but none at 0.75. These counts describe
 the final candidate list. They allow one box to cover multiple labels.
 
-**Next tests.** [COCO Lab](benchmarks/cocolab.md) compares four variants
-from the same 44k parent on four RTX 3090s, with 150,000 additional
-updates per variant. It tests the fourth level and adaptive weighting
-separately and together. At the 15 December 13:53 UTC snapshot, 527,575
-of 600,000 updates were complete. No final validation AP was available.
-The [next experiments](benchmarks/field32-coco.md#experiments-in-order-of-priority)
-will check where small boxes disappear, test dynamic assignment and
-improve box localization while tracking single-pass speed.
+**Next tests.** The [learned quality head](benchmarks/field51.md) added
+0.97 AP to the earlier Wide50. Its weights are specific to that parent.
+Test scoring before suppression and learned box refinement on Wide-Rank
+separately before combining them. The 4K and 8K numbers below still
+refer to the earlier checkpoints.
 
 **People on full-size images.** Wide50 at 1× reaches **2.03 FPS at 4K**
 and **0.59 FPS at 8K** on the M4 Max. On four original 8K frames, Wide50 found
