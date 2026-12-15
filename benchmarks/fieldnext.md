@@ -1,11 +1,100 @@
-# VV Field Next · COCO-80 training and locked selection
+# VV Field v0.2.0 · COCO-80
 
-The experiment tests whether changing supervision and the distribution of
-training examples improves [VV Field Wide-Rank](cocolab.md) at the same
-**9,838,084 parameters**. The parent achieved 33.80 COCO box AP. The target
-is at least 51.0 box AP on all 5,000 val2017 images using a single forward
-pass at the original scale. The target is a research goal. Completion of
-the training queue by itself provides no evidence of reaching it.
+## Results
+
+[VV Field v0.2.0](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/784f196475916919d8131a6404f648b3e171dfcf)
+reached **35.42 box AP** on COCO val2017, up **1.62 points** from
+[v0.1.0](cocolab.md) at the same **9,838,084 parameters**. The gap to
+the 51 AP research target is 15.58 points. The change was in training.
+All four continuations used the same architecture and inference settings.
+
+| Version or run | Box AP | AP50 | AP75 | Small AP | Person AP | RTX 3090 FPS |
+|---|---:|---:|---:|---:|---:|---:|
+| v0.1.0 · Wide-Rank | 33.80 | 51.80 | 36.82 | 18.11 | 50.21 | 44.04 |
+| final-base · continued training | 35.03 | 53.38 | 37.98 | 19.43 | 51.10 | 46.26 |
+| final-dynamic | 35.17 | 54.49 | 37.85 | 17.89 | 50.65 | 43.21 |
+| final-vfl · prespecified primary | 35.28 | 54.35 | 38.24 | 18.29 | 50.88 | 43.39 |
+| **v0.2.0 · final-scale** | **35.42** | **54.05** | **38.43** | **19.31** | **51.40** | **44.68** |
+
+The Field Next2 queue finished all 12 jobs. The development split selected
+`final-vfl` before validation, with 39.33 AP on that split. Its final score
+improved on v0.1.0 by 1.48 AP (95% interval +1.21 to +1.72). The original
+`VV-Field-Next-model.zip` contains that primary candidate.
+
+We chose `final-scale` for release **after** seeing all four validation
+scores. Its lead over `final-vfl` was 0.14 AP (−0.11 to +0.34), too small
+to establish which training method is better. Relative to v0.1.0 the gain
+was +1.62 AP (+1.30 to +1.84), with improvements in 74 of 80 classes.
+Continuing the original recipe alone gained 1.23 AP. Adding mosaics gained
+another 0.38 AP over that control (+0.19 to +0.55), with more source images
+per update. Differences use unrounded scores.
+
+Intervals use [paired image bootstrap](field32_bootstrap.py) with 1,000 draws
+and PCG64 seed 20261215. They describe image sampling uncertainty for fixed
+predictions. They omit training variance and the effect of selecting the
+highest validation score.
+
+[All 12 runs and hashes](fieldnext-results.csv) ·
+[Per-class AP](fieldnext-classes.csv) ·
+[Paired intervals](fieldnext-intervals.csv)
+
+### Verification
+
+All eight files in the transfer matched their SHA-256 manifest. The
+[replay](../tools/fieldnext_replay.py) checked the original kit, job settings,
+selection order, training records and timing samples. Replaying 1,999,940
+detections from the four finalists with pycocotools reproduced all 48 summary
+metrics and 320 per-class AP values within 1e-9. The eight screening scores
+and GPU speeds come from station logs. The transfer includes prediction
+streams for the four final runs only.
+
+A fresh inference pass on all 5,000 images with the released weights on an
+M4 Max gave **35.4217 AP** versus **35.4179 AP** on the RTX 3090.
+[Per-class results on both devices](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0-classes.csv)
+are available with the release. Each COCO image fits into one 640 × 640
+core with a 64-pixel border, giving one 768 × 768 network input. AP uses
+the top 100 detections at score threshold zero. The timing protocol below
+uses a separate 0.25 threshold. For v0.2.0 the mean, median and p95 were
+22.38, 22.50 and 24.03 ms on one RTX 3090.
+
+The public ZIP is byte-identical to `VV-COCO-scale.zip`. Its restored
+426 tensors match the [standalone PyTorch checkpoint](https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.pt).
+[SHA-256 checksums](https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/784f196475916919d8131a6404f648b3e171dfcf/SHA256SUMS)
+cover both downloads. To repeat the full inference check, install the
+Field dependencies and pycocotools 2.0.11, and point `ROOT` at COCO 2017.
+
+```bash
+python -m tools.fetch_field --version 0.2.0 --output field.pt
+python -m benchmarks.field32_coco --checkpoint field.pt --device mps \
+  --root "$ROOT" --per-category --output field-coco
+```
+
+## High-resolution images
+
+We evaluated people in the same 81 Pilot 31 frames on an M4 Max. The
+[native runner](field32_coco_native.py) keeps up to 500 detections across
+all classes per frame before filtering for people. AP uses the full ranked
+list. Counts use score > 0.25 and IoU ≥ 0.50. Timings exclude image decoding.
+On SeaDronesSee, swimmer labels serve as a proxy for people. Some unmatched
+detections may be unlabeled people. See [dataset notes](../DATASETS.md).
+
+| Sample | Frames | People | Person AP v0.1.0 → v0.2.0 | TP / FP / FN v0.2.0 | Median seconds v0.2.0 |
+|---|---:|---:|---:|---:|---:|
+| UAVid 4K | 32 | 407 | 5.17 → 5.37 | 73 / 92 / 334 | 0.42 |
+| SeaDronesSee 4K | 45 | 172 | 12.12 → 12.76 | 76 / 101 / 96 | 0.44 |
+| 8K | 4 | 192 | 54.99 → 53.85 | 163 / 50 / 29 | 1.49 |
+| Pooled | 81 | 771 | 19.64 → 19.84 | 312 / 243 / 459 | 0.44 |
+
+The new version found 11 more people and produced 15 more false positives
+overall. Its 8K AP fell by 1.13 points. One scene group contributes 190 of
+the 192 labels in that sample. This result gives little evidence about new
+8K scenes. [Full counts, timings and prediction hashes](fieldnext-native.csv)
+include both versions. Set `NATIVE` to the prepared Pilot 31 dataset root.
+
+```bash
+python -m benchmarks.field32_coco_native --checkpoint field.pt --device mps \
+  --data "$NATIVE" --output field-native
+```
 
 ## Experimental design
 

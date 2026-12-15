@@ -1,4 +1,7 @@
-# COCO Lab · VV Field on four RTX 3090 cards
+# COCO Lab · VV Field v0.1.0 on four RTX 3090 cards
+
+These are historical results. See [VV Field v0.2.0](fieldnext.md#results)
+for the next release and the [main guide](../README.md) for current usage.
 
 This is a fixed experiment on the standalone 80-class detector. The
 [Field Lab](fieldlab.md) queue instead trains ten VisDrone categories.
@@ -55,7 +58,7 @@ The 9,851,002-byte results archive SHA-256 is
 Each ZIP includes a trained model and a Python application. Download one
 from [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
 or [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80).
-Wide-Rank has the highest overall COCO AP. Wide scores highest on small
+Of the four v0.1.0 models, Wide-Rank has the highest overall COCO AP. Wide scores highest on small
 objects. Base was fastest on the station. These are research weights.
 See [training sources and terms](../DATASETS.md#vv-field-coco-80-model-provenance).
 

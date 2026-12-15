@@ -46,10 +46,13 @@ Keep separate provenance and use restrictions for each external asset.
 
 ## VV Field COCO-80 model provenance
 
-The [four COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized
+The [four v0.1.0 COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized
 from [TorchVision ResNet-50 ImageNet-1K V2](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet50.html).
 After VisDrone2019-DET, the parent trained for 44,000 updates on COCO train2017.
-Each variant continued for 150,000 COCO updates. Evaluation used val2017.
+Each variant continued for 150,000 COCO updates. [VV Field v0.2.0](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/784f196475916919d8131a6404f648b3e171dfcf)
+continued from v0.1.0 Wide-Rank for another 120,000 updates on 118,253
+train2017 images. The release uses the highest-scoring of four continuations
+on val2017. This selection makes the score exploratory.
 The model bundles include no images, annotations or optimizer state.
 
 Apache-2.0 covers the project code. This research preview makes no blanket

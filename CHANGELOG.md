@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Use [VV Field v0.2.0](benchmarks/fieldnext.md#results) by default in
+  `tools.fetch_field`. The [Hugging Face model](https://huggingface.co/yuravolokitin/vv-field-coco80)
+  reached 35.42 COCO box AP. Use `--version 0.1.0` or the previous
+  `--variant` options for archived weights. Model versions are independent
+  of Python package versions.
+
 - Publish four [VV Field COCO-80 models](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
   and add a [SHA-256 verified downloader](tools/fetch_field.py) with offline
   extraction. Replay all four COCO prediction streams and record

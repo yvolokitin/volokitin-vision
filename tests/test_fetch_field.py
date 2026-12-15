@@ -4,7 +4,7 @@ import hashlib
 import json
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import BytesIO, StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -54,12 +54,86 @@ class FetchFieldTests(unittest.TestCase):
         with redirect_stdout(StringIO()) as stdout:
             field.main(["--archive", str(self.archive), "--output", str(self.output)])
         report = json.loads(stdout.getvalue())
+        self.assertEqual(report["version"], "0.1.0")
         self.assertEqual(report["variant"], "wide-rank")
         self.assertEqual(report["sha256"], hashlib.sha256(b"weights").hexdigest())
         with self.assertRaises(FileExistsError):
             field.fetch(self.output)
         self.assertEqual(self.output.read_bytes(), b"weights")
         self.builder.assert_not_called()
+
+    def test_default_cli_downloads_current_release_only(self):
+        blob = self.archive.read_bytes()
+        request = self.builder.return_value.open
+        request.return_value = Response(blob)
+        with (
+            patch.object(field, "CURRENT_SHA256", hashlib.sha256(blob).hexdigest()),
+            redirect_stdout(StringIO()) as stdout,
+        ):
+            field.main(["--output", str(self.output)])
+        request.assert_called_once_with(
+            "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
+            "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip",
+            timeout=60,
+        )
+        report = json.loads(stdout.getvalue())
+        self.assertEqual(report["version"], "0.2.0")
+        self.assertIsNone(report["variant"])
+        self.assertEqual(self.output.read_bytes(), b"weights")
+
+    def test_no_downgrade_on_timeout_or_legacy_download(self):
+        request = self.builder.return_value.open
+        request.side_effect = [TimeoutError(), Response(self.archive.read_bytes())]
+        for version in (None, "0.2.0"):
+            with self.assertRaisesRegex(OSError, "No verified download"):
+                field.fetch(self.output, version=version)
+        self.assertEqual(
+            [c.args[0] for c in request.call_args_list], [field.CURRENT_URL] * 2
+        )
+        self.assertFalse(self.output.exists())
+        self.save.assert_not_called()
+
+    def test_local_archives_obey_version_and_preserve_legacy_arguments(self):
+        old = self.archive.read_bytes()
+        # A ZIP comment changes the digest without changing the model payload.
+        with ZipFile(self.archive, "a") as z:
+            z.comment = b"new"
+        digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        with patch.object(field, "CURRENT_SHA256", digest):
+            with self.assertRaisesRegex(ValueError, "Archive SHA-256"):
+                field.fetch(self.output, archive=self.archive, version="0.1.0")
+            for version in (None, "0.2.0"):
+                output = self.output.with_name(f"current-{version}.pt")
+                report = field.fetch(output, archive=self.archive, version=version)
+                self.assertEqual(report["version"], "0.2.0")
+                self.assertIsNone(report["variant"])
+            self.archive.write_bytes(old)
+            with self.assertRaisesRegex(ValueError, "Archive SHA-256"):
+                field.fetch(self.output, archive=self.archive, version="0.2.0")
+            report = field.fetch(self.output, "wide-rank", self.archive)
+            self.assertEqual(report["version"], "0.1.0")
+            self.assertEqual(report["variant"], "wide-rank")
+        self.builder.assert_not_called()
+
+    def test_invalid_versions_variants_and_flag_combinations_are_offline(self):
+        for flags in (
+            ["--version", "0.2.0", "--variant", "rank"],
+            ["--version", "0.2"],
+            ["--variant", "wider"],
+            ["--ver", "0.1.0"],
+        ):
+            with (
+                self.subTest(flags=flags),
+                redirect_stderr(StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                field.main(["--output", str(self.output), *flags])
+        for version, variant in (("0.3.0", None), (None, "scale"), ("0.2.0", "base")):
+            with self.assertRaises(ValueError):
+                field.fetch(self.output, variant, version=version)
+        self.assertFalse(self.output.exists())
+        self.builder.assert_not_called()
+        self.save.assert_not_called()
 
     def test_local_failures_are_offline_and_never_reach_decoder(self):
         self.archive.write_bytes(b"not even a zip")
@@ -105,7 +179,7 @@ class FetchFieldTests(unittest.TestCase):
             patch.object(field, "MIRRORS", urls),
             self.assertRaisesRegex(OSError, "HTTPS"),
         ):
-            field.fetch(self.output)
+            field.fetch(self.output, version="0.1.0")
         self.builder.return_value.open.assert_not_called()
         for url in urls:
             with self.assertRaisesRegex(ValueError, "HTTPS"):

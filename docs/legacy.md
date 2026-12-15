@@ -24,7 +24,7 @@ override lasts for that command only. The wheel never writes a `vv` executable.
 This is the historical car-detection workflow from the original README.
 The checkout retains the old `python -m vv.*` commands, reports, VV-CarMap
 and mode IDs. These require the source tree. The `legacy` extra adds OpenCV.
-The [VV-HiRes API](../README.md) has its own class mapping,
+The [VV-HiRes API](backend.md) has its own class mapping,
 geometry, training and evaluation. Historical experiment notes are preserved
 in their original language.
 

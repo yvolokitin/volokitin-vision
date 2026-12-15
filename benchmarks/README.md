@@ -37,8 +37,9 @@ ranking fixed boxes and trains a lightweight head on the parent's proposals.
 The [Wide-Rank follow-up](field-next-local.md) tests resizing, proposal
 refinement and feature distillation on an M4 Max. [VV Field Edge](field-decoder.md)
 adds cross-object attention and side localization. It reached 34.91 AP on
-COCO val2017 with 9,987,081 parameters. [Field Next](fieldnext.md)
-defines a separate COCO training experiment for four RTX 3090 GPUs.
+COCO val2017 with 9,987,081 parameters. [VV Field v0.2.0](fieldnext.md#results)
+reached 35.42 AP with 9,838,084 parameters. The report includes all four
+finalists, a fresh MPS evaluation and the 81-frame high-resolution check.
 [VV Relay](relay.md) records a negative result on frozen H2-DETR-S.
 The [same-depth controls](relay-controls.csv) show a loss of 0.374 AP for
 R3 and no clear gain for R4. Development of this head is paused.

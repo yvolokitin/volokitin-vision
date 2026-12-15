@@ -1,0 +1,961 @@
+job,split,category_id,name,AP
+screen-base,train2017-holdout,1,person,50.413682047671614
+screen-base,train2017-holdout,2,bicycle,32.3137577336294
+screen-base,train2017-holdout,3,car,39.76856743713307
+screen-base,train2017-holdout,4,motorcycle,38.76197365173202
+screen-base,train2017-holdout,5,airplane,52.73646354501101
+screen-base,train2017-holdout,6,bus,59.982947250142935
+screen-base,train2017-holdout,7,train,58.41278959753462
+screen-base,train2017-holdout,8,truck,35.104958467971606
+screen-base,train2017-holdout,9,boat,26.22426724747873
+screen-base,train2017-holdout,10,traffic light,32.35757551649318
+screen-base,train2017-holdout,11,fire hydrant,58.46330155882872
+screen-base,train2017-holdout,13,stop sign,65.45867337181373
+screen-base,train2017-holdout,14,parking meter,18.65070538100834
+screen-base,train2017-holdout,15,bench,19.320129544625317
+screen-base,train2017-holdout,16,bird,44.56712247879273
+screen-base,train2017-holdout,17,cat,56.06248395735614
+screen-base,train2017-holdout,18,dog,50.800075314657846
+screen-base,train2017-holdout,19,horse,49.843361746317186
+screen-base,train2017-holdout,20,sheep,54.3438299780831
+screen-base,train2017-holdout,21,cow,45.720810187991596
+screen-base,train2017-holdout,22,elephant,69.46569122281913
+screen-base,train2017-holdout,23,bear,71.49892092193001
+screen-base,train2017-holdout,24,zebra,64.82876327105875
+screen-base,train2017-holdout,25,giraffe,75.45563048942981
+screen-base,train2017-holdout,27,backpack,12.17695491934141
+screen-base,train2017-holdout,28,umbrella,30.33608512048428
+screen-base,train2017-holdout,31,handbag,9.44943312925549
+screen-base,train2017-holdout,32,tie,29.449006214668994
+screen-base,train2017-holdout,33,suitcase,37.090775279759114
+screen-base,train2017-holdout,34,frisbee,58.314559580386536
+screen-base,train2017-holdout,35,skis,18.241721579841162
+screen-base,train2017-holdout,36,snowboard,18.53656892240087
+screen-base,train2017-holdout,37,sports ball,35.30671349433718
+screen-base,train2017-holdout,38,kite,51.722005586407086
+screen-base,train2017-holdout,39,baseball bat,22.6601605193077
+screen-base,train2017-holdout,40,baseball glove,35.60914201494683
+screen-base,train2017-holdout,41,skateboard,44.47587466631432
+screen-base,train2017-holdout,42,surfboard,41.168116621642454
+screen-base,train2017-holdout,43,tennis racket,42.48090082150699
+screen-base,train2017-holdout,44,bottle,31.427908462200172
+screen-base,train2017-holdout,46,wine glass,33.1690371966575
+screen-base,train2017-holdout,47,cup,37.42909706712155
+screen-base,train2017-holdout,48,fork,31.662474447681472
+screen-base,train2017-holdout,49,knife,15.856300839210055
+screen-base,train2017-holdout,50,spoon,13.941863510900617
+screen-base,train2017-holdout,51,bowl,42.29942362112416
+screen-base,train2017-holdout,52,banana,32.95758164134268
+screen-base,train2017-holdout,53,apple,28.521942095589516
+screen-base,train2017-holdout,54,sandwich,37.043280584715184
+screen-base,train2017-holdout,55,orange,48.76019494370208
+screen-base,train2017-holdout,56,broccoli,28.722221194611038
+screen-base,train2017-holdout,57,carrot,28.64791483335377
+screen-base,train2017-holdout,58,hot dog,35.58454080166826
+screen-base,train2017-holdout,59,pizza,50.45795760243066
+screen-base,train2017-holdout,60,donut,54.8481935008626
+screen-base,train2017-holdout,61,cake,24.86948381686191
+screen-base,train2017-holdout,62,chair,25.96702748687755
+screen-base,train2017-holdout,63,couch,39.94424302920862
+screen-base,train2017-holdout,64,potted plant,27.638336333200897
+screen-base,train2017-holdout,65,bed,43.250698783968296
+screen-base,train2017-holdout,67,dining table,24.553112981244354
+screen-base,train2017-holdout,70,toilet,71.05879707558391
+screen-base,train2017-holdout,72,tv,51.20914898291711
+screen-base,train2017-holdout,73,laptop,53.08328130321498
+screen-base,train2017-holdout,74,mouse,58.0152964300331
+screen-base,train2017-holdout,75,remote,26.28113693828932
+screen-base,train2017-holdout,76,keyboard,43.46418744431234
+screen-base,train2017-holdout,77,cell phone,17.73585856363468
+screen-base,train2017-holdout,78,microwave,53.92752097948706
+screen-base,train2017-holdout,79,oven,32.033356532946684
+screen-base,train2017-holdout,80,toaster,36.44146767617939
+screen-base,train2017-holdout,81,sink,34.94830687277404
+screen-base,train2017-holdout,82,refrigerator,48.14181532378502
+screen-base,train2017-holdout,84,book,12.375095556367405
+screen-base,train2017-holdout,85,clock,54.81555963628348
+screen-base,train2017-holdout,86,vase,38.84033512937183
+screen-base,train2017-holdout,87,scissors,42.13524735440542
+screen-base,train2017-holdout,88,teddy bear,45.53617951406958
+screen-base,train2017-holdout,89,hair drier,2.9211265721166715
+screen-base,train2017-holdout,90,toothbrush,17.157380573930737
+screen-support,train2017-holdout,1,person,49.59085488605488
+screen-support,train2017-holdout,2,bicycle,32.609666944349314
+screen-support,train2017-holdout,3,car,39.35525284691991
+screen-support,train2017-holdout,4,motorcycle,38.197950588559046
+screen-support,train2017-holdout,5,airplane,51.29485258029812
+screen-support,train2017-holdout,6,bus,59.771576291155824
+screen-support,train2017-holdout,7,train,57.92368081613096
+screen-support,train2017-holdout,8,truck,34.253247184782595
+screen-support,train2017-holdout,9,boat,25.855374606291186
+screen-support,train2017-holdout,10,traffic light,31.68518809328028
+screen-support,train2017-holdout,11,fire hydrant,58.617328363906765
+screen-support,train2017-holdout,13,stop sign,65.54212808722785
+screen-support,train2017-holdout,14,parking meter,20.491918766349105
+screen-support,train2017-holdout,15,bench,18.817856032405448
+screen-support,train2017-holdout,16,bird,44.21653981364534
+screen-support,train2017-holdout,17,cat,55.5946107687687
+screen-support,train2017-holdout,18,dog,50.00604089848642
+screen-support,train2017-holdout,19,horse,49.684221219080065
+screen-support,train2017-holdout,20,sheep,53.76066610629652
+screen-support,train2017-holdout,21,cow,43.70730403831769
+screen-support,train2017-holdout,22,elephant,68.61738199521287
+screen-support,train2017-holdout,23,bear,71.48400754983423
+screen-support,train2017-holdout,24,zebra,64.93925255865875
+screen-support,train2017-holdout,25,giraffe,75.00210827102329
+screen-support,train2017-holdout,27,backpack,13.179666054595849
+screen-support,train2017-holdout,28,umbrella,29.388527400189986
+screen-support,train2017-holdout,31,handbag,8.701840381957886
+screen-support,train2017-holdout,32,tie,29.464274109991674
+screen-support,train2017-holdout,33,suitcase,35.615176122522215
+screen-support,train2017-holdout,34,frisbee,58.24837218371923
+screen-support,train2017-holdout,35,skis,17.88190812694428
+screen-support,train2017-holdout,36,snowboard,19.315826763356732
+screen-support,train2017-holdout,37,sports ball,34.703753930810755
+screen-support,train2017-holdout,38,kite,51.80729223892258
+screen-support,train2017-holdout,39,baseball bat,23.160294662306562
+screen-support,train2017-holdout,40,baseball glove,34.604904971867676
+screen-support,train2017-holdout,41,skateboard,43.02784692976566
+screen-support,train2017-holdout,42,surfboard,42.049227346371424
+screen-support,train2017-holdout,43,tennis racket,42.16817171196054
+screen-support,train2017-holdout,44,bottle,30.49565251173425
+screen-support,train2017-holdout,46,wine glass,33.0561582549574
+screen-support,train2017-holdout,47,cup,36.98988351511554
+screen-support,train2017-holdout,48,fork,30.282712873917315
+screen-support,train2017-holdout,49,knife,15.09843615593204
+screen-support,train2017-holdout,50,spoon,13.896940006712038
+screen-support,train2017-holdout,51,bowl,42.04491564339985
+screen-support,train2017-holdout,52,banana,31.196404417830387
+screen-support,train2017-holdout,53,apple,25.990815854214294
+screen-support,train2017-holdout,54,sandwich,37.74560249473017
+screen-support,train2017-holdout,55,orange,48.64872591599373
+screen-support,train2017-holdout,56,broccoli,28.739779180362163
+screen-support,train2017-holdout,57,carrot,28.364736165181043
+screen-support,train2017-holdout,58,hot dog,38.25836194376047
+screen-support,train2017-holdout,59,pizza,49.53072816673231
+screen-support,train2017-holdout,60,donut,54.007400192988776
+screen-support,train2017-holdout,61,cake,25.185698879495096
+screen-support,train2017-holdout,62,chair,25.60040065479384
+screen-support,train2017-holdout,63,couch,37.91322335604614
+screen-support,train2017-holdout,64,potted plant,28.448428908085532
+screen-support,train2017-holdout,65,bed,42.34447534966858
+screen-support,train2017-holdout,67,dining table,24.107360111988243
+screen-support,train2017-holdout,70,toilet,68.4713000941159
+screen-support,train2017-holdout,72,tv,50.72343241647073
+screen-support,train2017-holdout,73,laptop,53.06544751481172
+screen-support,train2017-holdout,74,mouse,57.16164985355417
+screen-support,train2017-holdout,75,remote,26.586802697412093
+screen-support,train2017-holdout,76,keyboard,42.52060169140892
+screen-support,train2017-holdout,77,cell phone,18.78706141935258
+screen-support,train2017-holdout,78,microwave,53.81334297656327
+screen-support,train2017-holdout,79,oven,31.713635120838042
+screen-support,train2017-holdout,80,toaster,35.92880716643093
+screen-support,train2017-holdout,81,sink,34.17689963519672
+screen-support,train2017-holdout,82,refrigerator,48.89073821413242
+screen-support,train2017-holdout,84,book,12.45857730035911
+screen-support,train2017-holdout,85,clock,54.852841884975454
+screen-support,train2017-holdout,86,vase,39.591014001767824
+screen-support,train2017-holdout,87,scissors,41.6938919711613
+screen-support,train2017-holdout,88,teddy bear,45.466871489562976
+screen-support,train2017-holdout,89,hair drier,2.6986814363051987
+screen-support,train2017-holdout,90,toothbrush,16.924014667473113
+screen-object,train2017-holdout,1,person,50.29693868484316
+screen-object,train2017-holdout,2,bicycle,32.887723953597195
+screen-object,train2017-holdout,3,car,39.770193823839314
+screen-object,train2017-holdout,4,motorcycle,37.99001394670429
+screen-object,train2017-holdout,5,airplane,53.39716032121032
+screen-object,train2017-holdout,6,bus,60.04282626274794
+screen-object,train2017-holdout,7,train,58.11370984199097
+screen-object,train2017-holdout,8,truck,35.955403930195864
+screen-object,train2017-holdout,9,boat,26.09272246909356
+screen-object,train2017-holdout,10,traffic light,31.979447097373953
+screen-object,train2017-holdout,11,fire hydrant,59.61735797414859
+screen-object,train2017-holdout,13,stop sign,66.64543739902027
+screen-object,train2017-holdout,14,parking meter,19.444272542145054
+screen-object,train2017-holdout,15,bench,19.496102703119416
+screen-object,train2017-holdout,16,bird,44.158068015361465
+screen-object,train2017-holdout,17,cat,55.53589493783767
+screen-object,train2017-holdout,18,dog,50.92606352313087
+screen-object,train2017-holdout,19,horse,49.39345644233371
+screen-object,train2017-holdout,20,sheep,53.614337902959655
+screen-object,train2017-holdout,21,cow,45.4964661634199
+screen-object,train2017-holdout,22,elephant,68.45607486963677
+screen-object,train2017-holdout,23,bear,72.13792003395996
+screen-object,train2017-holdout,24,zebra,65.38489223270825
+screen-object,train2017-holdout,25,giraffe,76.09381316873299
+screen-object,train2017-holdout,27,backpack,12.36444593381076
+screen-object,train2017-holdout,28,umbrella,30.862052469135875
+screen-object,train2017-holdout,31,handbag,9.643492767935124
+screen-object,train2017-holdout,32,tie,29.80731933805791
+screen-object,train2017-holdout,33,suitcase,36.713240744310355
+screen-object,train2017-holdout,34,frisbee,57.053409486986794
+screen-object,train2017-holdout,35,skis,18.247097376683
+screen-object,train2017-holdout,36,snowboard,18.965719285307596
+screen-object,train2017-holdout,37,sports ball,35.542767917036386
+screen-object,train2017-holdout,38,kite,51.983308351672754
+screen-object,train2017-holdout,39,baseball bat,23.593312620919182
+screen-object,train2017-holdout,40,baseball glove,35.206311455869695
+screen-object,train2017-holdout,41,skateboard,43.07198442611233
+screen-object,train2017-holdout,42,surfboard,41.25907655037923
+screen-object,train2017-holdout,43,tennis racket,42.491266502178455
+screen-object,train2017-holdout,44,bottle,31.779005941981133
+screen-object,train2017-holdout,46,wine glass,33.56425370637566
+screen-object,train2017-holdout,47,cup,36.87033485375175
+screen-object,train2017-holdout,48,fork,31.836502778605325
+screen-object,train2017-holdout,49,knife,15.21802578718942
+screen-object,train2017-holdout,50,spoon,13.169361640580993
+screen-object,train2017-holdout,51,bowl,42.54719631738993
+screen-object,train2017-holdout,52,banana,31.649487098964318
+screen-object,train2017-holdout,53,apple,28.3222008288431
+screen-object,train2017-holdout,54,sandwich,35.558608396220635
+screen-object,train2017-holdout,55,orange,47.9262364906561
+screen-object,train2017-holdout,56,broccoli,27.932110187475384
+screen-object,train2017-holdout,57,carrot,28.770625610520472
+screen-object,train2017-holdout,58,hot dog,35.117339834441076
+screen-object,train2017-holdout,59,pizza,50.92771907005703
+screen-object,train2017-holdout,60,donut,55.32908555040519
+screen-object,train2017-holdout,61,cake,24.382368286918748
+screen-object,train2017-holdout,62,chair,25.621073524336126
+screen-object,train2017-holdout,63,couch,39.214992989875114
+screen-object,train2017-holdout,64,potted plant,27.166690732330466
+screen-object,train2017-holdout,65,bed,42.38257249342532
+screen-object,train2017-holdout,67,dining table,25.125598977806746
+screen-object,train2017-holdout,70,toilet,69.67974158212382
+screen-object,train2017-holdout,72,tv,50.710367505851686
+screen-object,train2017-holdout,73,laptop,52.92123304643383
+screen-object,train2017-holdout,74,mouse,59.168028510250004
+screen-object,train2017-holdout,75,remote,26.26571938707658
+screen-object,train2017-holdout,76,keyboard,43.95271440965974
+screen-object,train2017-holdout,77,cell phone,17.830636252114058
+screen-object,train2017-holdout,78,microwave,52.49289366049752
+screen-object,train2017-holdout,79,oven,32.08805571910413
+screen-object,train2017-holdout,80,toaster,39.28712871287129
+screen-object,train2017-holdout,81,sink,35.88039403187697
+screen-object,train2017-holdout,82,refrigerator,48.06898529390556
+screen-object,train2017-holdout,84,book,12.806182699720086
+screen-object,train2017-holdout,85,clock,54.017134876157634
+screen-object,train2017-holdout,86,vase,39.27982878235004
+screen-object,train2017-holdout,87,scissors,40.67122303539732
+screen-object,train2017-holdout,88,teddy bear,44.28988298758819
+screen-object,train2017-holdout,89,hair drier,0.9846332001621214
+screen-object,train2017-holdout,90,toothbrush,16.687148042894567
+screen-tiny,train2017-holdout,1,person,50.176324980679574
+screen-tiny,train2017-holdout,2,bicycle,32.61205665193192
+screen-tiny,train2017-holdout,3,car,39.823450329641446
+screen-tiny,train2017-holdout,4,motorcycle,37.755639485614005
+screen-tiny,train2017-holdout,5,airplane,52.88812426192797
+screen-tiny,train2017-holdout,6,bus,60.097287876589675
+screen-tiny,train2017-holdout,7,train,58.2422391439922
+screen-tiny,train2017-holdout,8,truck,35.7234644214662
+screen-tiny,train2017-holdout,9,boat,25.768995868323124
+screen-tiny,train2017-holdout,10,traffic light,31.942793663646903
+screen-tiny,train2017-holdout,11,fire hydrant,59.441416542669955
+screen-tiny,train2017-holdout,13,stop sign,66.530231760713
+screen-tiny,train2017-holdout,14,parking meter,19.386160276487065
+screen-tiny,train2017-holdout,15,bench,19.286934263761754
+screen-tiny,train2017-holdout,16,bird,44.03378005590368
+screen-tiny,train2017-holdout,17,cat,55.491086096797105
+screen-tiny,train2017-holdout,18,dog,50.57715703875536
+screen-tiny,train2017-holdout,19,horse,49.37250604260095
+screen-tiny,train2017-holdout,20,sheep,53.26704277389289
+screen-tiny,train2017-holdout,21,cow,45.683908948141095
+screen-tiny,train2017-holdout,22,elephant,68.7084757805148
+screen-tiny,train2017-holdout,23,bear,71.88934861404898
+screen-tiny,train2017-holdout,24,zebra,65.24813056751753
+screen-tiny,train2017-holdout,25,giraffe,76.0650458817581
+screen-tiny,train2017-holdout,27,backpack,12.652556403758778
+screen-tiny,train2017-holdout,28,umbrella,30.339052888835273
+screen-tiny,train2017-holdout,31,handbag,9.300260414345804
+screen-tiny,train2017-holdout,32,tie,29.21438492468728
+screen-tiny,train2017-holdout,33,suitcase,36.37619642609865
+screen-tiny,train2017-holdout,34,frisbee,57.22835700398853
+screen-tiny,train2017-holdout,35,skis,17.89831179091903
+screen-tiny,train2017-holdout,36,snowboard,19.31797048356147
+screen-tiny,train2017-holdout,37,sports ball,35.68895087584239
+screen-tiny,train2017-holdout,38,kite,51.28955564998464
+screen-tiny,train2017-holdout,39,baseball bat,22.631532884956023
+screen-tiny,train2017-holdout,40,baseball glove,34.60372066641185
+screen-tiny,train2017-holdout,41,skateboard,42.85115596132057
+screen-tiny,train2017-holdout,42,surfboard,41.77765037310408
+screen-tiny,train2017-holdout,43,tennis racket,42.43627218955975
+screen-tiny,train2017-holdout,44,bottle,32.1015194078576
+screen-tiny,train2017-holdout,46,wine glass,33.60430036817954
+screen-tiny,train2017-holdout,47,cup,36.88130891730841
+screen-tiny,train2017-holdout,48,fork,31.35093859445042
+screen-tiny,train2017-holdout,49,knife,15.392171141888022
+screen-tiny,train2017-holdout,50,spoon,12.93516443446538
+screen-tiny,train2017-holdout,51,bowl,42.19894407823433
+screen-tiny,train2017-holdout,52,banana,31.445893050418988
+screen-tiny,train2017-holdout,53,apple,28.719063564420367
+screen-tiny,train2017-holdout,54,sandwich,35.760992809029815
+screen-tiny,train2017-holdout,55,orange,47.46795278819048
+screen-tiny,train2017-holdout,56,broccoli,27.603804817013728
+screen-tiny,train2017-holdout,57,carrot,28.845385630287478
+screen-tiny,train2017-holdout,58,hot dog,35.15959365288436
+screen-tiny,train2017-holdout,59,pizza,51.08011098908799
+screen-tiny,train2017-holdout,60,donut,55.09128696772322
+screen-tiny,train2017-holdout,61,cake,24.36305817292898
+screen-tiny,train2017-holdout,62,chair,25.317241273914032
+screen-tiny,train2017-holdout,63,couch,39.995715637769294
+screen-tiny,train2017-holdout,64,potted plant,27.721528557468517
+screen-tiny,train2017-holdout,65,bed,42.51578929021147
+screen-tiny,train2017-holdout,67,dining table,25.154572328838558
+screen-tiny,train2017-holdout,70,toilet,69.49471657001757
+screen-tiny,train2017-holdout,72,tv,50.71876868893842
+screen-tiny,train2017-holdout,73,laptop,53.291238744007806
+screen-tiny,train2017-holdout,74,mouse,59.40938397978483
+screen-tiny,train2017-holdout,75,remote,26.22517362993258
+screen-tiny,train2017-holdout,76,keyboard,43.21156498456226
+screen-tiny,train2017-holdout,77,cell phone,17.762162434182112
+screen-tiny,train2017-holdout,78,microwave,52.95592232113737
+screen-tiny,train2017-holdout,79,oven,32.14631423685212
+screen-tiny,train2017-holdout,80,toaster,39.59123055162658
+screen-tiny,train2017-holdout,81,sink,36.29219526209654
+screen-tiny,train2017-holdout,82,refrigerator,47.582355424712226
+screen-tiny,train2017-holdout,84,book,13.389089901389656
+screen-tiny,train2017-holdout,85,clock,54.33144488798731
+screen-tiny,train2017-holdout,86,vase,38.96113892804166
+screen-tiny,train2017-holdout,87,scissors,39.6280628661348
+screen-tiny,train2017-holdout,88,teddy bear,44.240641041641325
+screen-tiny,train2017-holdout,89,hair drier,0.9161561317422063
+screen-tiny,train2017-holdout,90,toothbrush,17.52040692899178
+screen-dynamic,train2017-holdout,1,person,49.92996842294255
+screen-dynamic,train2017-holdout,2,bicycle,32.51989911727085
+screen-dynamic,train2017-holdout,3,car,39.75634568716662
+screen-dynamic,train2017-holdout,4,motorcycle,37.92386308199844
+screen-dynamic,train2017-holdout,5,airplane,52.20271354962666
+screen-dynamic,train2017-holdout,6,bus,59.89581295821118
+screen-dynamic,train2017-holdout,7,train,59.059698918731264
+screen-dynamic,train2017-holdout,8,truck,35.03817624083654
+screen-dynamic,train2017-holdout,9,boat,26.182889569870486
+screen-dynamic,train2017-holdout,10,traffic light,32.20987162554987
+screen-dynamic,train2017-holdout,11,fire hydrant,57.8719654724089
+screen-dynamic,train2017-holdout,13,stop sign,66.68885695087342
+screen-dynamic,train2017-holdout,14,parking meter,21.43417398976539
+screen-dynamic,train2017-holdout,15,bench,19.603258659081714
+screen-dynamic,train2017-holdout,16,bird,43.6551058047175
+screen-dynamic,train2017-holdout,17,cat,56.301051252501445
+screen-dynamic,train2017-holdout,18,dog,51.375190887909085
+screen-dynamic,train2017-holdout,19,horse,50.05592839548441
+screen-dynamic,train2017-holdout,20,sheep,53.85099949662312
+screen-dynamic,train2017-holdout,21,cow,45.261348016520564
+screen-dynamic,train2017-holdout,22,elephant,68.6684639676451
+screen-dynamic,train2017-holdout,23,bear,71.9067615159791
+screen-dynamic,train2017-holdout,24,zebra,65.37582257697238
+screen-dynamic,train2017-holdout,25,giraffe,75.62167897948164
+screen-dynamic,train2017-holdout,27,backpack,12.997319628374592
+screen-dynamic,train2017-holdout,28,umbrella,29.98183965165442
+screen-dynamic,train2017-holdout,31,handbag,9.434279961982517
+screen-dynamic,train2017-holdout,32,tie,29.46564996629496
+screen-dynamic,train2017-holdout,33,suitcase,36.57218091376132
+screen-dynamic,train2017-holdout,34,frisbee,57.60878505927794
+screen-dynamic,train2017-holdout,35,skis,17.61683356844995
+screen-dynamic,train2017-holdout,36,snowboard,19.909339773466638
+screen-dynamic,train2017-holdout,37,sports ball,35.72545833882299
+screen-dynamic,train2017-holdout,38,kite,51.6503038546542
+screen-dynamic,train2017-holdout,39,baseball bat,23.523960323747694
+screen-dynamic,train2017-holdout,40,baseball glove,34.66858814790734
+screen-dynamic,train2017-holdout,41,skateboard,42.76034821380297
+screen-dynamic,train2017-holdout,42,surfboard,42.63075698021079
+screen-dynamic,train2017-holdout,43,tennis racket,42.94826438308931
+screen-dynamic,train2017-holdout,44,bottle,30.877565659842475
+screen-dynamic,train2017-holdout,46,wine glass,32.9933037633586
+screen-dynamic,train2017-holdout,47,cup,36.536516605173055
+screen-dynamic,train2017-holdout,48,fork,30.646688090945357
+screen-dynamic,train2017-holdout,49,knife,14.864197019796432
+screen-dynamic,train2017-holdout,50,spoon,13.71026590141845
+screen-dynamic,train2017-holdout,51,bowl,43.23976468630314
+screen-dynamic,train2017-holdout,52,banana,31.091988418765304
+screen-dynamic,train2017-holdout,53,apple,27.100352328694644
+screen-dynamic,train2017-holdout,54,sandwich,36.23614976546057
+screen-dynamic,train2017-holdout,55,orange,48.71537775791247
+screen-dynamic,train2017-holdout,56,broccoli,28.79140791881965
+screen-dynamic,train2017-holdout,57,carrot,28.644020584518454
+screen-dynamic,train2017-holdout,58,hot dog,37.35938306436108
+screen-dynamic,train2017-holdout,59,pizza,49.9678295380256
+screen-dynamic,train2017-holdout,60,donut,55.611918975793664
+screen-dynamic,train2017-holdout,61,cake,24.942547590453167
+screen-dynamic,train2017-holdout,62,chair,25.474798733970268
+screen-dynamic,train2017-holdout,63,couch,40.06642922927109
+screen-dynamic,train2017-holdout,64,potted plant,29.1506586483254
+screen-dynamic,train2017-holdout,65,bed,42.61435658230182
+screen-dynamic,train2017-holdout,67,dining table,26.102983616668645
+screen-dynamic,train2017-holdout,70,toilet,68.95943542133857
+screen-dynamic,train2017-holdout,72,tv,51.216501336828166
+screen-dynamic,train2017-holdout,73,laptop,54.699108723025994
+screen-dynamic,train2017-holdout,74,mouse,60.22184332068117
+screen-dynamic,train2017-holdout,75,remote,26.98690925910498
+screen-dynamic,train2017-holdout,76,keyboard,42.025227614777364
+screen-dynamic,train2017-holdout,77,cell phone,18.379440201241955
+screen-dynamic,train2017-holdout,78,microwave,53.92302688193956
+screen-dynamic,train2017-holdout,79,oven,31.464575083140783
+screen-dynamic,train2017-holdout,80,toaster,33.914191419141915
+screen-dynamic,train2017-holdout,81,sink,34.37266235192526
+screen-dynamic,train2017-holdout,82,refrigerator,48.15017171598202
+screen-dynamic,train2017-holdout,84,book,13.11664252588845
+screen-dynamic,train2017-holdout,85,clock,54.394525292815366
+screen-dynamic,train2017-holdout,86,vase,39.81265802621815
+screen-dynamic,train2017-holdout,87,scissors,39.81757324084057
+screen-dynamic,train2017-holdout,88,teddy bear,45.577511135225315
+screen-dynamic,train2017-holdout,89,hair drier,0.9298658325362563
+screen-dynamic,train2017-holdout,90,toothbrush,17.093785222148608
+screen-vfl,train2017-holdout,1,person,50.09682292252301
+screen-vfl,train2017-holdout,2,bicycle,32.6842073705518
+screen-vfl,train2017-holdout,3,car,39.63543527174927
+screen-vfl,train2017-holdout,4,motorcycle,38.11898315849413
+screen-vfl,train2017-holdout,5,airplane,52.85511117777752
+screen-vfl,train2017-holdout,6,bus,59.78851892835103
+screen-vfl,train2017-holdout,7,train,59.43716408137881
+screen-vfl,train2017-holdout,8,truck,35.310686654282684
+screen-vfl,train2017-holdout,9,boat,25.89976084385455
+screen-vfl,train2017-holdout,10,traffic light,32.36387928021587
+screen-vfl,train2017-holdout,11,fire hydrant,58.520378040041486
+screen-vfl,train2017-holdout,13,stop sign,66.15814525617095
+screen-vfl,train2017-holdout,14,parking meter,21.198331812143934
+screen-vfl,train2017-holdout,15,bench,19.636425150830135
+screen-vfl,train2017-holdout,16,bird,44.02679307413294
+screen-vfl,train2017-holdout,17,cat,56.40454024209129
+screen-vfl,train2017-holdout,18,dog,50.90032225517091
+screen-vfl,train2017-holdout,19,horse,50.534215970669294
+screen-vfl,train2017-holdout,20,sheep,53.83761768996502
+screen-vfl,train2017-holdout,21,cow,45.872977344040464
+screen-vfl,train2017-holdout,22,elephant,68.64494386162352
+screen-vfl,train2017-holdout,23,bear,72.01822368750506
+screen-vfl,train2017-holdout,24,zebra,65.35479776544516
+screen-vfl,train2017-holdout,25,giraffe,74.93427911966222
+screen-vfl,train2017-holdout,27,backpack,13.029956690545397
+screen-vfl,train2017-holdout,28,umbrella,29.70633632466822
+screen-vfl,train2017-holdout,31,handbag,9.464698036164108
+screen-vfl,train2017-holdout,32,tie,29.859815718412865
+screen-vfl,train2017-holdout,33,suitcase,36.926862206361754
+screen-vfl,train2017-holdout,34,frisbee,57.57770048334715
+screen-vfl,train2017-holdout,35,skis,17.75934816690966
+screen-vfl,train2017-holdout,36,snowboard,19.58841260575169
+screen-vfl,train2017-holdout,37,sports ball,35.734110188288035
+screen-vfl,train2017-holdout,38,kite,52.188718701478585
+screen-vfl,train2017-holdout,39,baseball bat,23.55671257961902
+screen-vfl,train2017-holdout,40,baseball glove,35.63582863325735
+screen-vfl,train2017-holdout,41,skateboard,43.049635673487096
+screen-vfl,train2017-holdout,42,surfboard,42.15410262354462
+screen-vfl,train2017-holdout,43,tennis racket,43.52881784972815
+screen-vfl,train2017-holdout,44,bottle,30.961849371884448
+screen-vfl,train2017-holdout,46,wine glass,33.628622770320064
+screen-vfl,train2017-holdout,47,cup,36.525446532295014
+screen-vfl,train2017-holdout,48,fork,30.902369174594185
+screen-vfl,train2017-holdout,49,knife,14.855357654457302
+screen-vfl,train2017-holdout,50,spoon,13.406211534084388
+screen-vfl,train2017-holdout,51,bowl,43.487905477035305
+screen-vfl,train2017-holdout,52,banana,31.293254964995437
+screen-vfl,train2017-holdout,53,apple,27.12476381700883
+screen-vfl,train2017-holdout,54,sandwich,37.021622041888186
+screen-vfl,train2017-holdout,55,orange,49.5796453680325
+screen-vfl,train2017-holdout,56,broccoli,28.507271271206918
+screen-vfl,train2017-holdout,57,carrot,28.52587600559512
+screen-vfl,train2017-holdout,58,hot dog,37.89100830333447
+screen-vfl,train2017-holdout,59,pizza,49.92503456388008
+screen-vfl,train2017-holdout,60,donut,55.91449421291128
+screen-vfl,train2017-holdout,61,cake,24.425918966138116
+screen-vfl,train2017-holdout,62,chair,25.43017329243184
+screen-vfl,train2017-holdout,63,couch,39.257597211137
+screen-vfl,train2017-holdout,64,potted plant,28.691764468876425
+screen-vfl,train2017-holdout,65,bed,43.106669337044146
+screen-vfl,train2017-holdout,67,dining table,26.15879962363043
+screen-vfl,train2017-holdout,70,toilet,68.99397758328405
+screen-vfl,train2017-holdout,72,tv,51.600976612958426
+screen-vfl,train2017-holdout,73,laptop,54.021650852490225
+screen-vfl,train2017-holdout,74,mouse,59.96476329404518
+screen-vfl,train2017-holdout,75,remote,27.745052996370084
+screen-vfl,train2017-holdout,76,keyboard,42.53821748146512
+screen-vfl,train2017-holdout,77,cell phone,18.030257538271194
+screen-vfl,train2017-holdout,78,microwave,53.74410418242562
+screen-vfl,train2017-holdout,79,oven,32.24485049957081
+screen-vfl,train2017-holdout,80,toaster,41.42166569598135
+screen-vfl,train2017-holdout,81,sink,34.14103827521448
+screen-vfl,train2017-holdout,82,refrigerator,47.67355903987656
+screen-vfl,train2017-holdout,84,book,13.0238465570291
+screen-vfl,train2017-holdout,85,clock,54.88132479849256
+screen-vfl,train2017-holdout,86,vase,40.26516261754679
+screen-vfl,train2017-holdout,87,scissors,41.35658525049505
+screen-vfl,train2017-holdout,88,teddy bear,45.303488662732086
+screen-vfl,train2017-holdout,89,hair drier,1.968387194049354
+screen-vfl,train2017-holdout,90,toothbrush,16.945536774196356
+screen-scale,train2017-holdout,1,person,50.325181088299686
+screen-scale,train2017-holdout,2,bicycle,33.041764434331014
+screen-scale,train2017-holdout,3,car,39.818894264982866
+screen-scale,train2017-holdout,4,motorcycle,38.637251151692
+screen-scale,train2017-holdout,5,airplane,51.723320979292886
+screen-scale,train2017-holdout,6,bus,59.835305195561894
+screen-scale,train2017-holdout,7,train,57.393076883627124
+screen-scale,train2017-holdout,8,truck,35.48026102724738
+screen-scale,train2017-holdout,9,boat,25.23258897467381
+screen-scale,train2017-holdout,10,traffic light,32.52660309575742
+screen-scale,train2017-holdout,11,fire hydrant,57.80066719202532
+screen-scale,train2017-holdout,13,stop sign,67.07367803333901
+screen-scale,train2017-holdout,14,parking meter,17.566062552454706
+screen-scale,train2017-holdout,15,bench,18.76470623858703
+screen-scale,train2017-holdout,16,bird,44.426353129765914
+screen-scale,train2017-holdout,17,cat,56.062177804017935
+screen-scale,train2017-holdout,18,dog,49.85221872371066
+screen-scale,train2017-holdout,19,horse,48.61828557788444
+screen-scale,train2017-holdout,20,sheep,54.10843219146463
+screen-scale,train2017-holdout,21,cow,45.56747398673311
+screen-scale,train2017-holdout,22,elephant,69.39411492756655
+screen-scale,train2017-holdout,23,bear,71.73730470944308
+screen-scale,train2017-holdout,24,zebra,66.38995707544737
+screen-scale,train2017-holdout,25,giraffe,74.36080411159055
+screen-scale,train2017-holdout,27,backpack,13.224685882430142
+screen-scale,train2017-holdout,28,umbrella,29.88888148167814
+screen-scale,train2017-holdout,31,handbag,9.044023553823493
+screen-scale,train2017-holdout,32,tie,30.050083704447868
+screen-scale,train2017-holdout,33,suitcase,35.786120039996824
+screen-scale,train2017-holdout,34,frisbee,58.793572988760545
+screen-scale,train2017-holdout,35,skis,18.17172704144076
+screen-scale,train2017-holdout,36,snowboard,17.636960151889113
+screen-scale,train2017-holdout,37,sports ball,35.0508166698647
+screen-scale,train2017-holdout,38,kite,52.15546200596018
+screen-scale,train2017-holdout,39,baseball bat,23.227005756925344
+screen-scale,train2017-holdout,40,baseball glove,34.067626542967304
+screen-scale,train2017-holdout,41,skateboard,43.13020517015002
+screen-scale,train2017-holdout,42,surfboard,42.228259208167266
+screen-scale,train2017-holdout,43,tennis racket,44.314092866471526
+screen-scale,train2017-holdout,44,bottle,31.288998594735034
+screen-scale,train2017-holdout,46,wine glass,34.228401160761955
+screen-scale,train2017-holdout,47,cup,36.60473020626543
+screen-scale,train2017-holdout,48,fork,29.72959467743927
+screen-scale,train2017-holdout,49,knife,15.621416994231355
+screen-scale,train2017-holdout,50,spoon,13.998386695208904
+screen-scale,train2017-holdout,51,bowl,42.15051590456864
+screen-scale,train2017-holdout,52,banana,31.878944322129666
+screen-scale,train2017-holdout,53,apple,27.224821360677716
+screen-scale,train2017-holdout,54,sandwich,35.466171917269484
+screen-scale,train2017-holdout,55,orange,48.05191203171784
+screen-scale,train2017-holdout,56,broccoli,27.788677078561662
+screen-scale,train2017-holdout,57,carrot,27.06753061646366
+screen-scale,train2017-holdout,58,hot dog,35.20061179389815
+screen-scale,train2017-holdout,59,pizza,50.46130592304709
+screen-scale,train2017-holdout,60,donut,54.1307684180846
+screen-scale,train2017-holdout,61,cake,25.551011869659074
+screen-scale,train2017-holdout,62,chair,25.190489708798587
+screen-scale,train2017-holdout,63,couch,38.45072359694498
+screen-scale,train2017-holdout,64,potted plant,28.581872547288434
+screen-scale,train2017-holdout,65,bed,42.660410271261426
+screen-scale,train2017-holdout,67,dining table,24.857284491882798
+screen-scale,train2017-holdout,70,toilet,71.17450478041555
+screen-scale,train2017-holdout,72,tv,51.833927236048325
+screen-scale,train2017-holdout,73,laptop,53.9205277979845
+screen-scale,train2017-holdout,74,mouse,58.519408457439525
+screen-scale,train2017-holdout,75,remote,26.628071809555287
+screen-scale,train2017-holdout,76,keyboard,43.77928092898813
+screen-scale,train2017-holdout,77,cell phone,18.379788152295518
+screen-scale,train2017-holdout,78,microwave,54.11697882213603
+screen-scale,train2017-holdout,79,oven,32.440861016939394
+screen-scale,train2017-holdout,80,toaster,52.58250825082508
+screen-scale,train2017-holdout,81,sink,34.83135913484644
+screen-scale,train2017-holdout,82,refrigerator,48.07977938032347
+screen-scale,train2017-holdout,84,book,12.70296718389308
+screen-scale,train2017-holdout,85,clock,55.306474030662656
+screen-scale,train2017-holdout,86,vase,38.82993128631967
+screen-scale,train2017-holdout,87,scissors,38.95274160332312
+screen-scale,train2017-holdout,88,teddy bear,42.70232061724888
+screen-scale,train2017-holdout,89,hair drier,2.259013484859295
+screen-scale,train2017-holdout,90,toothbrush,16.513222627590647
+screen-fusion,train2017-holdout,1,person,49.98580935058476
+screen-fusion,train2017-holdout,2,bicycle,32.94271003559398
+screen-fusion,train2017-holdout,3,car,39.393208587067775
+screen-fusion,train2017-holdout,4,motorcycle,38.623713889525455
+screen-fusion,train2017-holdout,5,airplane,52.2797275717322
+screen-fusion,train2017-holdout,6,bus,59.95236120231515
+screen-fusion,train2017-holdout,7,train,57.696387084608006
+screen-fusion,train2017-holdout,8,truck,35.20565251594365
+screen-fusion,train2017-holdout,9,boat,25.056721717738068
+screen-fusion,train2017-holdout,10,traffic light,32.796986718246124
+screen-fusion,train2017-holdout,11,fire hydrant,57.6953189572594
+screen-fusion,train2017-holdout,13,stop sign,66.70501155225878
+screen-fusion,train2017-holdout,14,parking meter,19.39535461574081
+screen-fusion,train2017-holdout,15,bench,19.05279606820075
+screen-fusion,train2017-holdout,16,bird,44.361954494084834
+screen-fusion,train2017-holdout,17,cat,56.29002208334136
+screen-fusion,train2017-holdout,18,dog,50.792289676071555
+screen-fusion,train2017-holdout,19,horse,49.00156612056723
+screen-fusion,train2017-holdout,20,sheep,53.23790521808175
+screen-fusion,train2017-holdout,21,cow,43.73118413298091
+screen-fusion,train2017-holdout,22,elephant,68.25049765848247
+screen-fusion,train2017-holdout,23,bear,72.45100261993103
+screen-fusion,train2017-holdout,24,zebra,65.62008731234366
+screen-fusion,train2017-holdout,25,giraffe,74.59526693881256
+screen-fusion,train2017-holdout,27,backpack,13.685421148695617
+screen-fusion,train2017-holdout,28,umbrella,29.959524828809325
+screen-fusion,train2017-holdout,31,handbag,8.916695416744984
+screen-fusion,train2017-holdout,32,tie,28.808882315026956
+screen-fusion,train2017-holdout,33,suitcase,34.81072699356232
+screen-fusion,train2017-holdout,34,frisbee,58.47957965574253
+screen-fusion,train2017-holdout,35,skis,17.60741650732012
+screen-fusion,train2017-holdout,36,snowboard,18.51055397391081
+screen-fusion,train2017-holdout,37,sports ball,36.286293784474296
+screen-fusion,train2017-holdout,38,kite,52.10175443635177
+screen-fusion,train2017-holdout,39,baseball bat,24.764507302898302
+screen-fusion,train2017-holdout,40,baseball glove,35.02112641362725
+screen-fusion,train2017-holdout,41,skateboard,41.251715375327905
+screen-fusion,train2017-holdout,42,surfboard,41.44157353848642
+screen-fusion,train2017-holdout,43,tennis racket,43.17227040488519
+screen-fusion,train2017-holdout,44,bottle,30.676007919180538
+screen-fusion,train2017-holdout,46,wine glass,33.397897295481805
+screen-fusion,train2017-holdout,47,cup,35.67489995857853
+screen-fusion,train2017-holdout,48,fork,29.837185201743548
+screen-fusion,train2017-holdout,49,knife,15.785829501824086
+screen-fusion,train2017-holdout,50,spoon,13.782042125635263
+screen-fusion,train2017-holdout,51,bowl,43.1935339869443
+screen-fusion,train2017-holdout,52,banana,30.170678135226677
+screen-fusion,train2017-holdout,53,apple,25.285711964609032
+screen-fusion,train2017-holdout,54,sandwich,35.296930014399514
+screen-fusion,train2017-holdout,55,orange,48.371458928922216
+screen-fusion,train2017-holdout,56,broccoli,27.66245719500603
+screen-fusion,train2017-holdout,57,carrot,26.959295072484757
+screen-fusion,train2017-holdout,58,hot dog,39.32849932835346
+screen-fusion,train2017-holdout,59,pizza,49.52149324480309
+screen-fusion,train2017-holdout,60,donut,53.22322007189349
+screen-fusion,train2017-holdout,61,cake,24.987798537014545
+screen-fusion,train2017-holdout,62,chair,24.847479723953654
+screen-fusion,train2017-holdout,63,couch,38.477336902107965
+screen-fusion,train2017-holdout,64,potted plant,28.279126953520304
+screen-fusion,train2017-holdout,65,bed,43.17940326200191
+screen-fusion,train2017-holdout,67,dining table,25.626098035811946
+screen-fusion,train2017-holdout,70,toilet,69.76164155509656
+screen-fusion,train2017-holdout,72,tv,51.10532909122865
+screen-fusion,train2017-holdout,73,laptop,53.477656565908035
+screen-fusion,train2017-holdout,74,mouse,59.28728126264665
+screen-fusion,train2017-holdout,75,remote,27.049875002574936
+screen-fusion,train2017-holdout,76,keyboard,42.3094556244833
+screen-fusion,train2017-holdout,77,cell phone,18.699252416049177
+screen-fusion,train2017-holdout,78,microwave,53.371209875831674
+screen-fusion,train2017-holdout,79,oven,31.4091317648941
+screen-fusion,train2017-holdout,80,toaster,35.363036303630366
+screen-fusion,train2017-holdout,81,sink,34.713751583883365
+screen-fusion,train2017-holdout,82,refrigerator,46.526929223264545
+screen-fusion,train2017-holdout,84,book,13.56396194914223
+screen-fusion,train2017-holdout,85,clock,54.65955754614161
+screen-fusion,train2017-holdout,86,vase,38.70409933828584
+screen-fusion,train2017-holdout,87,scissors,35.41206355718665
+screen-fusion,train2017-holdout,88,teddy bear,44.642929889612844
+screen-fusion,train2017-holdout,89,hair drier,1.4243560474645847
+screen-fusion,train2017-holdout,90,toothbrush,16.38549155176753
+final-base,val2017,1,person,51.0968458242323
+final-base,val2017,2,bicycle,26.51534379011488
+final-base,val2017,3,car,38.52468563407878
+final-base,val2017,4,motorcycle,38.32574544547609
+final-base,val2017,5,airplane,59.291406363112564
+final-base,val2017,6,bus,59.548000738799075
+final-base,val2017,7,train,55.14968784156113
+final-base,val2017,8,truck,29.471598757750773
+final-base,val2017,9,boat,21.30777175926771
+final-base,val2017,10,traffic light,24.85259161656452
+final-base,val2017,11,fire hydrant,58.007564501221474
+final-base,val2017,13,stop sign,59.51802968468599
+final-base,val2017,14,parking meter,39.640616969859096
+final-base,val2017,15,bench,17.184429070212826
+final-base,val2017,16,bird,31.273818896186008
+final-base,val2017,17,cat,56.283567709471384
+final-base,val2017,18,dog,53.06262648297763
+final-base,val2017,19,horse,47.45334072749907
+final-base,val2017,20,sheep,44.09891931230647
+final-base,val2017,21,cow,48.480931521767296
+final-base,val2017,22,elephant,56.40986942876485
+final-base,val2017,23,bear,63.08347280847295
+final-base,val2017,24,zebra,62.81128366668591
+final-base,val2017,25,giraffe,61.61678086794107
+final-base,val2017,27,backpack,11.668602238920048
+final-base,val2017,28,umbrella,35.51509383952329
+final-base,val2017,31,handbag,9.281438654237027
+final-base,val2017,32,tie,25.704962817568294
+final-base,val2017,33,suitcase,30.77956689091248
+final-base,val2017,34,frisbee,56.62913628176036
+final-base,val2017,35,skis,17.99247923522899
+final-base,val2017,36,snowboard,20.079330085002585
+final-base,val2017,37,sports ball,40.872530955556556
+final-base,val2017,38,kite,37.296941771519386
+final-base,val2017,39,baseball bat,16.72937701092676
+final-base,val2017,40,baseball glove,31.588325280728473
+final-base,val2017,41,skateboard,42.24376482674083
+final-base,val2017,42,surfboard,27.641344753180853
+final-base,val2017,43,tennis racket,39.4892034089378
+final-base,val2017,44,bottle,33.80728008419778
+final-base,val2017,46,wine glass,30.61804686615151
+final-base,val2017,47,cup,37.158978652080556
+final-base,val2017,48,fork,24.664211191499398
+final-base,val2017,49,knife,13.454121547937936
+final-base,val2017,50,spoon,12.235467543298304
+final-base,val2017,51,bowl,36.70946916757413
+final-base,val2017,52,banana,21.25959779482934
+final-base,val2017,53,apple,19.19495542300865
+final-base,val2017,54,sandwich,29.687275013556576
+final-base,val2017,55,orange,30.729066029770145
+final-base,val2017,56,broccoli,19.426290459138155
+final-base,val2017,57,carrot,21.25408376576268
+final-base,val2017,58,hot dog,25.02209392382362
+final-base,val2017,59,pizza,47.37450269874449
+final-base,val2017,60,donut,41.53172433444017
+final-base,val2017,61,cake,27.507450759520097
+final-base,val2017,62,chair,18.849210330910818
+final-base,val2017,63,couch,36.645638214693896
+final-base,val2017,64,potted plant,20.617288162034885
+final-base,val2017,65,bed,31.207314685838146
+final-base,val2017,67,dining table,21.21557469515886
+final-base,val2017,70,toilet,53.763003897050986
+final-base,val2017,72,tv,51.5172062910747
+final-base,val2017,73,laptop,53.04890677228693
+final-base,val2017,74,mouse,56.032156079301274
+final-base,val2017,75,remote,22.133192624564654
+final-base,val2017,76,keyboard,44.77107586493806
+final-base,val2017,77,cell phone,28.58832718915878
+final-base,val2017,78,microwave,53.14541534865334
+final-base,val2017,79,oven,30.184655218314994
+final-base,val2017,80,toaster,31.61760378491837
+final-base,val2017,81,sink,30.235455872621124
+final-base,val2017,82,refrigerator,45.58560648876857
+final-base,val2017,84,book,13.002247642752485
+final-base,val2017,85,clock,45.86070656500342
+final-base,val2017,86,vase,29.51635955159778
+final-base,val2017,87,scissors,16.09973787185758
+final-base,val2017,88,teddy bear,36.36927878840019
+final-base,val2017,89,hair drier,1.2396547050239637
+final-base,val2017,90,toothbrush,13.247932163939211
+final-vfl,val2017,1,person,50.881767450162066
+final-vfl,val2017,2,bicycle,26.481166542362406
+final-vfl,val2017,3,car,38.575138053128825
+final-vfl,val2017,4,motorcycle,38.37307182890852
+final-vfl,val2017,5,airplane,59.04012627335054
+final-vfl,val2017,6,bus,60.337487402345715
+final-vfl,val2017,7,train,55.05271330212371
+final-vfl,val2017,8,truck,30.474678634728587
+final-vfl,val2017,9,boat,20.675678913411232
+final-vfl,val2017,10,traffic light,24.84607766747107
+final-vfl,val2017,11,fire hydrant,58.08770055573768
+final-vfl,val2017,13,stop sign,60.526532250727506
+final-vfl,val2017,14,parking meter,39.01236465523296
+final-vfl,val2017,15,bench,17.987811947637006
+final-vfl,val2017,16,bird,31.408355694530098
+final-vfl,val2017,17,cat,57.70302789806679
+final-vfl,val2017,18,dog,53.011179291125806
+final-vfl,val2017,19,horse,47.810464124281744
+final-vfl,val2017,20,sheep,44.75325153244768
+final-vfl,val2017,21,cow,49.18888213762161
+final-vfl,val2017,22,elephant,56.37773124767856
+final-vfl,val2017,23,bear,64.57532704891598
+final-vfl,val2017,24,zebra,62.20673993342471
+final-vfl,val2017,25,giraffe,61.81154673571422
+final-vfl,val2017,27,backpack,11.538184217212397
+final-vfl,val2017,28,umbrella,33.885001991497305
+final-vfl,val2017,31,handbag,9.626664719325907
+final-vfl,val2017,32,tie,25.743529583626923
+final-vfl,val2017,33,suitcase,30.729131366129643
+final-vfl,val2017,34,frisbee,56.02516129948138
+final-vfl,val2017,35,skis,17.07134230725471
+final-vfl,val2017,36,snowboard,21.50552402484841
+final-vfl,val2017,37,sports ball,42.052606283010554
+final-vfl,val2017,38,kite,37.30177817272951
+final-vfl,val2017,39,baseball bat,16.8060439807587
+final-vfl,val2017,40,baseball glove,32.165746285248815
+final-vfl,val2017,41,skateboard,43.168051747079446
+final-vfl,val2017,42,surfboard,28.33738570632488
+final-vfl,val2017,43,tennis racket,39.21808714052671
+final-vfl,val2017,44,bottle,34.16559650076825
+final-vfl,val2017,46,wine glass,30.016913124472328
+final-vfl,val2017,47,cup,36.9931928623594
+final-vfl,val2017,48,fork,25.510765401378855
+final-vfl,val2017,49,knife,13.402054956647724
+final-vfl,val2017,50,spoon,12.0411343140752
+final-vfl,val2017,51,bowl,36.50828354881463
+final-vfl,val2017,52,banana,21.438306250303015
+final-vfl,val2017,53,apple,19.347232024891845
+final-vfl,val2017,54,sandwich,29.10524718876416
+final-vfl,val2017,55,orange,31.279722801342498
+final-vfl,val2017,56,broccoli,19.267227711912778
+final-vfl,val2017,57,carrot,21.07896296689651
+final-vfl,val2017,58,hot dog,26.396426221422935
+final-vfl,val2017,59,pizza,48.55481323247237
+final-vfl,val2017,60,donut,42.01974857418594
+final-vfl,val2017,61,cake,27.665374270194437
+final-vfl,val2017,62,chair,18.87869399756703
+final-vfl,val2017,63,couch,37.5802191069856
+final-vfl,val2017,64,potted plant,20.996733961595343
+final-vfl,val2017,65,bed,33.941094549700885
+final-vfl,val2017,67,dining table,22.836290574122884
+final-vfl,val2017,70,toilet,52.403756572030325
+final-vfl,val2017,72,tv,51.82825180851314
+final-vfl,val2017,73,laptop,53.16667620769796
+final-vfl,val2017,74,mouse,55.597986477167225
+final-vfl,val2017,75,remote,21.977510486059078
+final-vfl,val2017,76,keyboard,43.85291092940242
+final-vfl,val2017,77,cell phone,28.17283310518889
+final-vfl,val2017,78,microwave,52.72671973230152
+final-vfl,val2017,79,oven,29.629836704864665
+final-vfl,val2017,80,toaster,32.56013375409688
+final-vfl,val2017,81,sink,31.006800560584523
+final-vfl,val2017,82,refrigerator,46.609159158297494
+final-vfl,val2017,84,book,13.37085862679442
+final-vfl,val2017,85,clock,45.53481782339943
+final-vfl,val2017,86,vase,30.24517216406273
+final-vfl,val2017,87,scissors,19.376022223209166
+final-vfl,val2017,88,teddy bear,37.02586231259598
+final-vfl,val2017,89,hair drier,1.7269769591497293
+final-vfl,val2017,90,toothbrush,12.380125533747387
+final-scale,val2017,1,person,51.398076564925624
+final-scale,val2017,2,bicycle,26.613607941648908
+final-scale,val2017,3,car,38.71822631896902
+final-scale,val2017,4,motorcycle,38.863799514867374
+final-scale,val2017,5,airplane,58.9645339553926
+final-scale,val2017,6,bus,60.556503445699825
+final-scale,val2017,7,train,56.167172629762106
+final-scale,val2017,8,truck,30.22038807989822
+final-scale,val2017,9,boat,22.61731202689277
+final-scale,val2017,10,traffic light,25.2487332826411
+final-scale,val2017,11,fire hydrant,57.834798992532235
+final-scale,val2017,13,stop sign,59.28925775363959
+final-scale,val2017,14,parking meter,39.84036154412029
+final-scale,val2017,15,bench,17.31033943210826
+final-scale,val2017,16,bird,31.71624860018771
+final-scale,val2017,17,cat,58.715248842803334
+final-scale,val2017,18,dog,54.020655965671516
+final-scale,val2017,19,horse,48.86600188521485
+final-scale,val2017,20,sheep,44.628191707357985
+final-scale,val2017,21,cow,49.687000068549686
+final-scale,val2017,22,elephant,57.491926587736174
+final-scale,val2017,23,bear,62.79672700658495
+final-scale,val2017,24,zebra,63.83692677373766
+final-scale,val2017,25,giraffe,61.78970150773978
+final-scale,val2017,27,backpack,11.690420891948591
+final-scale,val2017,28,umbrella,35.53277253465095
+final-scale,val2017,31,handbag,9.302863694211267
+final-scale,val2017,32,tie,25.6203166506773
+final-scale,val2017,33,suitcase,32.13451878863849
+final-scale,val2017,34,frisbee,55.93458212897184
+final-scale,val2017,35,skis,17.883426414461482
+final-scale,val2017,36,snowboard,20.40806393175756
+final-scale,val2017,37,sports ball,41.737118973491796
+final-scale,val2017,38,kite,37.679143398737445
+final-scale,val2017,39,baseball bat,16.757949184299346
+final-scale,val2017,40,baseball glove,32.288715009434284
+final-scale,val2017,41,skateboard,43.395665943391464
+final-scale,val2017,42,surfboard,29.24249266659833
+final-scale,val2017,43,tennis racket,39.76577564967648
+final-scale,val2017,44,bottle,34.23746412119366
+final-scale,val2017,46,wine glass,30.824682182667857
+final-scale,val2017,47,cup,36.89718083848535
+final-scale,val2017,48,fork,24.22802987714241
+final-scale,val2017,49,knife,13.305989784916916
+final-scale,val2017,50,spoon,12.541029170792312
+final-scale,val2017,51,bowl,37.79195210811063
+final-scale,val2017,52,banana,21.987581931094415
+final-scale,val2017,53,apple,19.771231289571787
+final-scale,val2017,54,sandwich,28.795697535756677
+final-scale,val2017,55,orange,30.853405883731455
+final-scale,val2017,56,broccoli,20.648509153544197
+final-scale,val2017,57,carrot,21.884498293208807
+final-scale,val2017,58,hot dog,26.37948856283211
+final-scale,val2017,59,pizza,47.999070956853515
+final-scale,val2017,60,donut,42.96500493077435
+final-scale,val2017,61,cake,29.060889113380465
+final-scale,val2017,62,chair,19.613693279283023
+final-scale,val2017,63,couch,36.74397671737172
+final-scale,val2017,64,potted plant,21.19097243812536
+final-scale,val2017,65,bed,31.210161996538723
+final-scale,val2017,67,dining table,20.820117343182197
+final-scale,val2017,70,toilet,53.76452875177979
+final-scale,val2017,72,tv,51.82120014834793
+final-scale,val2017,73,laptop,53.22861497399632
+final-scale,val2017,74,mouse,54.667907163521555
+final-scale,val2017,75,remote,21.854314461120605
+final-scale,val2017,76,keyboard,43.05817862160545
+final-scale,val2017,77,cell phone,28.62951267311068
+final-scale,val2017,78,microwave,54.307778778897934
+final-scale,val2017,79,oven,29.911381086484656
+final-scale,val2017,80,toaster,31.99315238396486
+final-scale,val2017,81,sink,31.907575414209642
+final-scale,val2017,82,refrigerator,45.42771751841522
+final-scale,val2017,84,book,12.61202256393037
+final-scale,val2017,85,clock,45.46912508683365
+final-scale,val2017,86,vase,29.949863586254317
+final-scale,val2017,87,scissors,17.36746068782631
+final-scale,val2017,88,teddy bear,37.41013156028339
+final-scale,val2017,89,hair drier,0.5431099849979183
+final-scale,val2017,90,toothbrush,13.192510014762238
+final-dynamic,val2017,1,person,50.646951805560846
+final-dynamic,val2017,2,bicycle,26.76083356351157
+final-dynamic,val2017,3,car,38.363047217835046
+final-dynamic,val2017,4,motorcycle,38.654062784776414
+final-dynamic,val2017,5,airplane,58.67695534987213
+final-dynamic,val2017,6,bus,60.10017176941569
+final-dynamic,val2017,7,train,54.90380887762176
+final-dynamic,val2017,8,truck,30.072034634453715
+final-dynamic,val2017,9,boat,20.31449794972882
+final-dynamic,val2017,10,traffic light,24.89199498055249
+final-dynamic,val2017,11,fire hydrant,58.287545787090046
+final-dynamic,val2017,13,stop sign,60.43872418075041
+final-dynamic,val2017,14,parking meter,39.44149906127761
+final-dynamic,val2017,15,bench,17.675714181978687
+final-dynamic,val2017,16,bird,31.297730241537806
+final-dynamic,val2017,17,cat,56.500450185468864
+final-dynamic,val2017,18,dog,52.67723101417931
+final-dynamic,val2017,19,horse,47.60662630274828
+final-dynamic,val2017,20,sheep,43.55424802847205
+final-dynamic,val2017,21,cow,48.95431217936438
+final-dynamic,val2017,22,elephant,56.84342420501176
+final-dynamic,val2017,23,bear,63.87380782921427
+final-dynamic,val2017,24,zebra,61.532193757967654
+final-dynamic,val2017,25,giraffe,61.6208252557948
+final-dynamic,val2017,27,backpack,11.704610758640996
+final-dynamic,val2017,28,umbrella,33.99069937674891
+final-dynamic,val2017,31,handbag,9.377762438200666
+final-dynamic,val2017,32,tie,25.612250870510085
+final-dynamic,val2017,33,suitcase,30.822486218801416
+final-dynamic,val2017,34,frisbee,55.723269753492865
+final-dynamic,val2017,35,skis,18.18181697078517
+final-dynamic,val2017,36,snowboard,21.324335985930386
+final-dynamic,val2017,37,sports ball,42.41454651362902
+final-dynamic,val2017,38,kite,38.232308205362436
+final-dynamic,val2017,39,baseball bat,16.091073956000272
+final-dynamic,val2017,40,baseball glove,32.42551464709246
+final-dynamic,val2017,41,skateboard,42.57282020884441
+final-dynamic,val2017,42,surfboard,28.759343312238073
+final-dynamic,val2017,43,tennis racket,38.94504388157094
+final-dynamic,val2017,44,bottle,34.24809861599225
+final-dynamic,val2017,46,wine glass,29.97382786288459
+final-dynamic,val2017,47,cup,36.88892144932228
+final-dynamic,val2017,48,fork,24.975651211626904
+final-dynamic,val2017,49,knife,13.558376565177452
+final-dynamic,val2017,50,spoon,12.637085188958944
+final-dynamic,val2017,51,bowl,36.530846274913664
+final-dynamic,val2017,52,banana,21.92561044697937
+final-dynamic,val2017,53,apple,19.12053731040806
+final-dynamic,val2017,54,sandwich,29.296403315033352
+final-dynamic,val2017,55,orange,30.9925479509578
+final-dynamic,val2017,56,broccoli,19.676208207709273
+final-dynamic,val2017,57,carrot,20.681633904485068
+final-dynamic,val2017,58,hot dog,25.84644384280136
+final-dynamic,val2017,59,pizza,47.601125833527874
+final-dynamic,val2017,60,donut,40.898457289916394
+final-dynamic,val2017,61,cake,27.643210834219023
+final-dynamic,val2017,62,chair,17.783210098809878
+final-dynamic,val2017,63,couch,37.56459567442194
+final-dynamic,val2017,64,potted plant,20.88082490719346
+final-dynamic,val2017,65,bed,33.820224306936865
+final-dynamic,val2017,67,dining table,23.08297714841921
+final-dynamic,val2017,70,toilet,52.1680469393271
+final-dynamic,val2017,72,tv,52.0681134298482
+final-dynamic,val2017,73,laptop,53.30663470610413
+final-dynamic,val2017,74,mouse,55.917069315281424
+final-dynamic,val2017,75,remote,22.185107064218208
+final-dynamic,val2017,76,keyboard,43.77786354370194
+final-dynamic,val2017,77,cell phone,28.00304559577254
+final-dynamic,val2017,78,microwave,52.90805782093819
+final-dynamic,val2017,79,oven,30.445298018985902
+final-dynamic,val2017,80,toaster,32.79247790971693
+final-dynamic,val2017,81,sink,30.44567789516046
+final-dynamic,val2017,82,refrigerator,46.01374941581102
+final-dynamic,val2017,84,book,13.395364337352456
+final-dynamic,val2017,85,clock,44.82627940509896
+final-dynamic,val2017,86,vase,30.077347381883346
+final-dynamic,val2017,87,scissors,17.591041504892207
+final-dynamic,val2017,88,teddy bear,36.60675651110662
+final-dynamic,val2017,89,hair drier,2.345183189679404
+final-dynamic,val2017,90,toothbrush,13.496304114818559

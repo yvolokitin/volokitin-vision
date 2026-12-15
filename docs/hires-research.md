@@ -6,8 +6,10 @@ the experimental native-resolution detector and the first negative results.
 The long-term goal is a fine-tunable detector for small objects in very large
 images with a reproducible training recipe and redistributable pretrained
 weights. State of the art is an empirical claim requiring a fresh comparison.
-Our shipped detector is [RF-DETR Small](https://github.com/roboflow/rf-detr)
-1.13.2. Volokitin Vision provides the image pipeline, class mapping, training
+The [current VV Field release](../benchmarks/fieldnext.md#results) reached
+35.42 box AP at 9.84M parameters. The package also supports
+[RF-DETR Small](https://github.com/roboflow/rf-detr) 1.13.2 as its default
+adapter. Volokitin Vision provides the image pipeline, class mapping, training
 loop, checkpoint format and measurement tools. The separately trained
 [CarMap CNN](legacy.md) predicts car-centre priorities on Songdo only.
 
