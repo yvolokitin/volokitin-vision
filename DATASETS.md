@@ -40,9 +40,23 @@ Keep separate provenance and use restrictions for each external asset.
 | [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | CC BY 4.0. Native video frames decoded to RGB with v1.1 normalized boxes projected to source pixels. The CUDA check includes attributed conversions, a repeated-frame mosaic and height-derived class IDs for a training check. |
 | [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution) | The card states CC BY 4.0. Select 7680 × 4320 native original-source entries. Local person boxes are preliminary manual labels. The source supplies no exhaustive detection ground truth. |
 | [SeaDronesSee OD v2](https://seadronessee.cs.uni-tuebingen.de/dataset), [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | The mirror lists CC0-1.0. Check the original release before redistributing. We treat swimmer as a proxy for person. Other people can remain unlabeled. |
-| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | Research evaluation only in this project. The upstream checkout gives no blanket commercial grant. Verify permission with the authors before any wider use. Keep the official categories and ignore regions. |
+| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | Used for research training and evaluation, including the first 32,000 updates of the VV Field COCO-80 parent. The upstream README does not specify a license for trained weights. Keep the official categories and ignore regions. |
 | [STAR](https://huggingface.co/datasets/wliafe/STAR) | Large-image architectural comparison with eight classes. Verify the exact release and its terms before use. No STAR data or weights are distributed here. |
 | [COCO128](https://docs.ultralytics.com/datasets/detect/coco128/) | A small subset of COCO train2017. [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) list CC BY 4.0 for the original annotations. Image rights vary by photographer. Check any packaging or conversion terms separately. Compositions are pipeline checks with potential pretraining overlap. |
+
+## VV Field COCO-80 model provenance
+
+The [four COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized
+from [TorchVision ResNet-50 ImageNet-1K V2](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet50.html).
+After VisDrone2019-DET, the parent trained for 44,000 updates on COCO train2017.
+Each variant continued for 150,000 COCO updates. Evaluation used val2017.
+The model bundles include no images, annotations or optimizer state.
+
+Apache-2.0 covers the project code. This research preview makes no blanket
+commercial licensing claim for the weights. Review the
+[TorchVision weight notice](https://docs.pytorch.org/vision/stable/models.html),
+[VisDrone release](https://github.com/VisDrone/VisDrone-Dataset) and
+[COCO terms](https://cocodataset.org/dataset/termsofuse.htm) for your intended use.
 
 ## Okutama-Action sample audit
 

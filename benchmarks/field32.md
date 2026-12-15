@@ -4,9 +4,9 @@ VV Field is a standalone detector. Training initializes part of an ImageNet
 classifier, learns a feature pyramid, classifiers, box offsets, sizes and
 localization quality on labeled detection images, and exports all parameters.
 Inference runs offline with PyTorch, torchvision, Pillow and NumPy. It needs no
-other detector or proposal service. **The weights are local research artifacts.**
-The repository contains training code, evaluation code and results. Neither
-the wheel nor the repository distributes research images or trained weights.
+other detector or proposal service. Start with the four
+[COCO-80 models](cocolab.md#use-the-models) for inference or fine-tuning.
+The source tree and wheel exclude the images and model binaries.
 
 - [Field Lab confirmation on RTX 3090](fieldlab.md#verified-results) and [class scores](fieldlab-classes.csv)
 - [Earlier VisDrone DET results including per-class AP](field32-vis.csv)

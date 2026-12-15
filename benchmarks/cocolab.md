@@ -10,9 +10,11 @@ from the Mac. Finish the earlier queue before starting this one.
 The four jobs finished on 15 December 2026. **Wide-Rank reached 33.80
 box AP** and 50.21 person AP on all 5,000 COCO val2017 images. Local
 replay with pycocotools 2.0.11 reproduced the 12 summary metrics and
-80 category scores of the prespecified primary model to within 1e-9.
-The first archive supplied a full prediction stream for Wide-Rank only.
-It contains no deployable weights.
+80 category scores for **each** model to within 1e-9. A second transfer
+supplied the other three prediction streams and all four model ZIPs.
+The verifier checked each archive against the original training kit and
+the recorded SHA-256. Replay uses saved detections. GPU timings and
+training histories come from the station.
 
 | Model | AP | Small AP | Large AP | Person AP | RTX 3090 FPS | p95 ms |
 |---|---:|---:|---:|---:|---:|---:|
@@ -35,7 +37,7 @@ Wide-Rank gained 9.77 AP. Training duration, recipe and hardware changed
 together. The earlier [quality-head experiment](field51.md) used Wide50
 and its gain cannot be added to the station score.
 
-For the 500,000 returned boxes, [optimal matching](field51_bounds.py)
+For Wide-Rank's 500,000 returned boxes, [optimal matching](field51_bounds.py)
 gives an optimistic AP upper bound of 51.89 with fixed geometry and
 classes. This assumes perfect precision up to every attainable recall
 point and independent assignments per overlap threshold. The 51 AP
@@ -47,6 +49,74 @@ The original kit SHA-256 is
 `8fd1b40ec372ee302326d3d67b4f258c12df626ae4cdfeff38a92456ccd9298d`.
 The 9,851,002-byte results archive SHA-256 is
 `2600a4f80050bbf9e1f5c33d77b96c0012435b1efdc8dc6f997b78f21b06136e`.
+
+## Use the models
+
+Each ZIP includes a trained model and a Python application. Download one
+from [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
+or [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80).
+Wide-Rank has the highest overall COCO AP. Wide scores highest on small
+objects. Base was fastest on the station. These are research weights.
+See [training sources and terms](../DATASETS.md#vv-field-coco-80-model-provenance).
+
+From a current checkout, use Python 3.11–3.13 and a new checkpoint path.
+The downloader verifies the archive against [cocolab.csv](cocolab.csv)
+and extracts the tensors with local code. It never imports Python from
+the downloaded ZIP. Add `--archive /path/to/VV-COCO-wide-rank.zip` to
+skip network access. Other choices for `--variant` are `base`, `rank` and `wide`.
+
+```bash
+python -m pip install -e '.[field]'
+python -m tools.fetch_field --variant wide-rank --output model.pt
+volokitin-vision predict photo.jpg --adapter field --checkpoint model.pt --json boxes.json
+volokitin-vision train --adapter field --checkpoint model.pt --dataset my_dataset \
+  --epochs 1 --batch-size 2 --output-dir trained
+volokitin-vision predict photo.jpg --adapter field --checkpoint trained/model.pt --json custom.json
+```
+
+Use the [COCO Detection train/valid layout](../README.md#train-on-your-own-classes).
+Fine-tuning starts a new optimizer. The one-epoch example checks the workflow.
+In a CPU check with 25 training images and two custom classes, two new
+processes loaded the resulting checkpoint and produced identical detections
+on the same 4K image.
+
+### Standalone ZIP
+
+In a new Python virtual environment with matching PyTorch and torchvision
+builds, run the release without cloning the repository. The ZIP includes executable Python.
+Verify the digest before invoking it. This example uses `shasum` on macOS.
+
+```bash
+python -m pip install 'torch>=2.6' 'torchvision>=0.21' 'Pillow>=10.1,<14' 'numpy>=1.26,<3'
+curl -fL https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.1.0/VV-COCO-wide-rank.zip -o VV-COCO-wide-rank.zip
+echo '24e6f95937aec7e9f69d16607e1432faa9e8151aa015c59a62d36cfcdce953c0  VV-COCO-wide-rank.zip' | shasum -a 256 -c - &&
+  python -I VV-COCO-wide-rank.zip predict photo.jpg --json boxes.json --overlay marked.jpg
+```
+
+Use `python -I VV-COCO-wide-rank.zip unpack model.pt` to keep the restored
+single-view FP32 checkpoint. All four ZIPs produced the same tensors and
+CPU predictions as the local extractor on COCO image 139.
+
+## People at native resolution
+
+We ran the four exports on the [Pilot 31 frames](cuda31.md) on an M4 Max
+with the default single view. Keep the top 500 detections across all 80
+classes before selecting COCO person (ID 1). The table shows true positives
+and false positives at score > 0.25 and IoU ≥ 0.50. Pooled person AP uses
+all scores across the 81 images and 771 labels.
+
+| Model | 8K · 192 labels, TP / FP | UAVid · 407, TP / FP | SeaDronesSee · 172, TP / FP | Pooled AP |
+|---|---:|---:|---:|---:|
+| Base | 153 / 31 | 60 / 73 | 73 / 73 | 19.45 |
+| Rank | 158 / 31 | 61 / 89 | 68 / 90 | 19.79 |
+| Wide | 157 / 37 | 64 / 69 | 73 / 82 | 19.86 |
+| Wide-Rank | 161 / 36 | 65 / 94 | 75 / 98 | 19.64 |
+
+These are development scenes. One group accounts for 190 of 192 labels
+in the four 8K frames. UAVid contains many tiny pedestrians. The 45
+SeaDronesSee frames use swimmers as a proxy for people. The small
+differences in pooled AP do not establish a general ranking.
+[Counts, metrics and hashes](cocolab-native.csv) · [Evaluation code](field32_coco_native.py)
 
 ## What the experiment can establish
 

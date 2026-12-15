@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Publish four [VV Field COCO-80 models](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
+  and add a [SHA-256 verified downloader](tools/fetch_field.py) with offline
+  extraction. Replay all four COCO prediction streams and record
+  [native-resolution results](benchmarks/cocolab-native.csv).
 - Add the standalone VV Field detector and the `[field]` extra. Predict on
   original frames, transfer the trained network to custom COCO categories,
   save a checkpoint with its inference settings and restore it offline.

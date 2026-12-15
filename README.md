@@ -8,6 +8,11 @@ Detection export, and load the resulting model in a new Python process.
 detector in the source checkout. It learns where objects are, what they are
 and how closely each box fits. Its exported weights run offline.
 
+**[Download VV Field Wide-Rank · 14 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.1.0/VV-COCO-wide-rank.zip)**
+· [All four models and checksums](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
+· [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80)
+· [Run or fine-tune](benchmarks/cocolab.md#use-the-models)
+
 The default **VV-HiRes Small** runs [RF-DETR Small](https://github.com/roboflow/rf-detr)
 with a full-resolution image pipeline. RF-DETR predicts the classes, scores and
 boxes. Volokitin Vision handles coverage, batching, coordinate restoration,
@@ -27,13 +32,31 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 **[VV Field Wide-Rank](benchmarks/cocolab.md#results) reached 33.80 box AP**
 on COCO val2017 using a single pass and **9,838,084 parameters**.
 The RTX 3090 station measured 44.04 FPS on decoded COCO images.
-Replaying all 500,000 returned predictions on the Mac reproduced the AP.
+Replaying the predictions on the Mac reproduced AP for all four models.
 Our next target is 51.0 single-pass AP, a gap of 17.20 points.
 
 The R50 trunk starts from ImageNet weights. We train our own detection
 heads and combine fine image detail with context across tile boundaries.
 The base network predicts at strides 4, 8 and 16. Wide50 adds stride 32
 for large objects. No other detector supplies proposals or labels.
+
+### Try the COCO-80 weights
+
+From the current checkout with Python 3.11–3.13, download Wide-Rank once
+and run it on a photograph. No account or API key is required.
+
+```bash
+python -m pip install -e '.[field]'
+python -m tools.fetch_field --output model.pt
+volokitin-vision predict photo.jpg --adapter field --checkpoint model.pt \
+  --json boxes.json --overlay marked.jpg
+```
+
+The [download tool](tools/fetch_field.py) tries GitHub first and falls back
+to Hugging Face. It checks SHA-256 before reading the weights and leaves
+existing files untouched. The checkpoint works offline.
+See the [research preview](benchmarks/cocolab.md#use-the-models) for
+standalone ZIP commands, custom classes and weight provenance.
 
 ### COCO val2017 · 5,000 validation images, 80 classes
 
@@ -48,9 +71,9 @@ for large objects. No other detector supplies proposals or labels.
 
 Each model continued from the same 44k parent for 150,000 COCO updates.
 Wide-Rank gained 2.92 AP over Base. Wide scored highest on small objects.
-All four models were evaluated after export and reload. Only Wide-Rank's
-prediction stream was included in the first return. The other three rows
-and all timings come from the station. [Results and hashes](benchmarks/cocolab.csv)
+All four models were evaluated after export and reload. We verified each
+archive and recalculated all 320 class scores from the station's detections.
+The station supplied the timings. [Results and hashes](benchmarks/cocolab.csv)
 · [Per-class scores](benchmarks/cocolab-classes.csv)
 
 #### Earlier checkpoints · Apple M4 Max
@@ -139,16 +162,14 @@ the final candidate list. They allow one box to cover multiple labels.
 **Next tests.** The [learned quality head](benchmarks/field51.md) added
 0.97 AP to the earlier Wide50. Its weights are specific to that parent.
 Test scoring before suppression and learned box refinement on Wide-Rank
-separately before combining them. The 4K and 8K numbers below still
-refer to the earlier checkpoints.
+separately before combining them.
 
-**People on full-size images.** Wide50 at 1× reaches **2.03 FPS at 4K**
-and **0.59 FPS at 8K** on the M4 Max. On four original 8K frames, Wide50 found
-149 of 192 people with 26 false detections. The dedicated General model
-found 160 with 27 false detections at the same score cutoff of 0.25.
-On UAVid 4K, Wide50 missed 360 of 407 people at that cutoff. See the
-[81-frame check](benchmarks/field32.md#people-detected-by-the-80-class-checkpoints)
-for the limits of the general-purpose checkpoint.
+**People on full-size images.** Wide-Rank found **161 of 192 people**
+with 36 false detections on four original 8K frames at score > 0.25.
+The [earlier Wide50](benchmarks/field32.md#people-detected-by-the-80-class-checkpoints)
+found 149 with 26 false detections. On UAVid 4K, Wide-Rank detected only
+65 of 407 people. See the [81-frame evaluation](benchmarks/cocolab.md#people-at-native-resolution)
+for all four models and the limits of these samples.
 
 [Full COCO scores](benchmarks/field32-coco.csv) · [AP by category](benchmarks/field32-coco-classes.csv) ·
 [Throughput](benchmarks/field32-speed.csv) · [Training and evaluation](benchmarks/field32.md#reproduce-the-coco-training-schedule) · [COCO Lab](benchmarks/cocolab.md)
@@ -293,7 +314,8 @@ its best AP was 4.91 on UAVid, 21.69 on SeaDronesSee and 56.92 on 8K.
 Training and input budgets differ. These tests establish no overall ranking.
 
 Use the **current checkout** and a trusted local Field checkpoint. The
-published alpha predates this model. Research weights stay outside Git.
+published alpha predates this model. See [COCO-80 weights](benchmarks/cocolab.md#use-the-models)
+for the four variants and offline instructions.
 
 ```bash
 python -m pip install '.[field]'
@@ -596,7 +618,7 @@ A one-epoch run tests the workflow. Measure accuracy on independent scenes.
 **VV Spatial** is a source-checkout research model. It reads a full image,
 processes bounded blocks of original pixels and learns classes and box
 geometry in separate heads. It supports training from scratch or from a
-local, trusted Spatial checkpoint. No trained weights ship with the project.
+local, trusted Spatial checkpoint. The package does not include Spatial weights.
 Use pretrained RF-DETR Small for the default person workflow.
 
 ```bash
