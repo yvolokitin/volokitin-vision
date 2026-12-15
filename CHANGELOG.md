@@ -5,6 +5,9 @@
 - Add the standalone VV Field detector and the `[field]` extra. Predict on
   original frames, transfer the trained network to custom COCO categories,
   save a checkpoint with its inference settings and restore it offline.
+- Add COCO-80 transfer, a fourth prediction level for large objects and
+  [paired COCO measurements](benchmarks/field32-coco.md). Include the
+  [COCO Lab](benchmarks/cocolab.md) training queue and offline verifier.
 - Record [VV Field measurements](benchmarks/field32.md), [Pilot 31](benchmarks/cuda31.md)
   and the [compact model refinement study](benchmarks/rank32.md).
 - Protect nested and neighboring detections at tile boundaries. The experimental

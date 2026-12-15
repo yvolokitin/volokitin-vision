@@ -184,6 +184,20 @@ def objective(pred, target):
     return cls + reg
 
 
+def _architecture(row):
+    from . import multi
+
+    constructors = {
+        FORMAT: Field,
+        multi.FORMAT: multi.Multi,
+        multi.WIDE_FORMAT: multi.Wide,
+    }
+    name = row.get("format")
+    if not isinstance(name, str) or name not in constructors:
+        raise ValueError("Wrong detector format")
+    return constructors[name]
+
+
 def load_record(path):
     row = torch.load(Path(path), map_location="cpu", weights_only=True)
     if (
@@ -193,19 +207,14 @@ def load_record(path):
         or any(not isinstance(n, str) or not n or n.strip() != n for n in row["names"])
     ):
         raise ValueError("Invalid VV Field checkpoint")
-    from . import multi as field32_multi
-
-    if row.get("format") not in (FORMAT, field32_multi.FORMAT):
-        raise ValueError("Wrong detector format")
+    _architecture(row)
     if type(row.get("step")) != int or row["step"] < 0:
         raise ValueError("Invalid training step")
     return row
 
 
 def build(row):
-    from . import multi as field32_multi
-
-    constructor = Field if row["format"] == FORMAT else field32_multi.Multi
+    constructor = _architecture(row)
     model = constructor(row["names"])
     expected = model.state_dict()
     weights = row.get("state")

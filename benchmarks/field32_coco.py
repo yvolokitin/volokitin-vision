@@ -14,7 +14,7 @@ from volokitin_vision import load_model
 from volokitin_vision.detectors.field.net import digest
 
 
-def score(labels, data, category=1):
+def score(labels, data, category=1, *, breakdown=None):
     from pycocotools.cocoeval import COCOeval
 
     if not data:
@@ -25,6 +25,19 @@ def score(labels, data, category=1):
     evaluator.evaluate()
     evaluator.accumulate()
     evaluator.summarize()
+    if breakdown is not None:
+        # precision is indexed by IoU, recall, category, area and maxDets.
+        precision = evaluator.eval["precision"][:, :, :, 0, -1]
+        for i, cid in enumerate(evaluator.params.catIds):
+            valid = precision[:, :, i]
+            valid = valid[valid > -1]
+            breakdown.append(
+                {
+                    "category_id": int(cid),
+                    "name": labels.cats[cid]["name"],
+                    "ap": float(valid.mean()) * 100 if valid.size else None,
+                }
+            )
     keys = (
         "AP",
         "AP50",
@@ -102,7 +115,11 @@ def run(args):
                 print(
                     manifest["category"], i, round(time.monotonic() - t, 1), flush=True
                 )
-    stats = score(coco, predictions, category)
+    if getattr(args, "per_category", False):
+        manifest["by_category"] = []
+        stats = score(coco, predictions, category, breakdown=manifest["by_category"])
+    else:
+        stats = score(coco, predictions, category)
     manifest["metrics"] = stats
     manifest["predictions_sha256"] = digest(args.output / "predictions.jsonl")
     (args.output / "report.json").write_text(
@@ -116,5 +133,6 @@ if __name__ == "__main__":
     for key in ("root", "output", "checkpoint"):
         parser.add_argument("--" + key, type=Path, required=True)
     parser.add_argument("--device", default="mps")
+    parser.add_argument("--per-category", action="store_true")
     torch.set_num_threads(2)
     run(parser.parse_args())

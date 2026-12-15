@@ -95,7 +95,7 @@ def proposals(
 
             rows = [
                 decode(z, sizes, core, halo, step, 6 * step, limit)
-                for step, z in zip(STEPS, outputs, strict=True)
+                for step, z in zip(getattr(model, "steps", STEPS), outputs, strict=True)
             ]
             merged = torch.cat(rows, dim=1)
             top = merged[:, :, 7].topk(min(limit, merged.shape[1])).indices

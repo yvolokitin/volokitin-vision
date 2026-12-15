@@ -11,6 +11,25 @@ Our shipped detector is [RF-DETR Small](https://github.com/roboflow/rf-detr)
 loop, checkpoint format and measurement tools. The separately trained
 [CarMap CNN](legacy.md) predicts car-centre priorities on Songdo only.
 
+## VV Field and the next architecture experiments
+
+[VV Field](../benchmarks/field32.md) is the independent detector in the
+current checkout. It trains its own classification, localization and quality
+heads. The [COCO diagnostics](../benchmarks/field32-coco.md) led to
+VV Field Wide. Its stride-32 level learns long boxes while the stride-4
+path retains fine detail. [COCO Lab](../benchmarks/cocolab.md) tests the
+extra level and the weighting of positive examples independently. Next,
+evaluate a global feature map aligned with local detail and a training-only
+teacher for single-view deployment.
+Test each change separately. Track the cost of the global pass, the number
+of high-resolution blocks, missed tiny objects and full-image latency.
+The [Field Lab](../benchmarks/fieldlab.md#verified-results) search improved
+the ten-class model by 3.89 AP at one scale and 4.10 AP at three scales
+without changing the deployed inference graph. At original resolution
+person AP fell on both 4K datasets. This makes cross-domain transfer and
+false positives separate checks for future training recipes. The
+80-category COCO results are tracked [independently](../benchmarks/field32-coco.csv).
+
 ## Local detail and ranking
 
 [Pilot 09](../benchmarks/pilot09.md) established a one-frame learning control.

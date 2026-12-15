@@ -1,6 +1,6 @@
 """Multi-level VV Field. The context tower and subpixel branch are trained for detection.
 
-The three grids use source coordinates at strides 4, 8 and 16. A weighted
+The grids use source strides 4, 8, 16 and optionally 32. A weighted
 quality target links confidence to overlap. The original classification head
 and final ImageNet stage are discarded.
 """
@@ -8,6 +8,7 @@ and final ImageNet stage are discarded.
 from __future__ import annotations
 
 import math
+from functools import partial
 
 import numpy as np
 import torch
@@ -17,6 +18,7 @@ from torch.nn import functional as F
 from .net import conv, digest
 
 FORMAT = "vv-field-multi/1"
+WIDE_FORMAT = "vv-field-wide/1"
 IMAGE50 = "11ad3fa62ca79e40addfd354a8ec4b7c75143b3038b8d2a807fbc68deab379ca"
 STEPS = (4, 8, 16)
 # Square root of source box area is the level selector.
@@ -39,6 +41,9 @@ class Head(nn.Module):
 
 class Multi(nn.Module):
     """Three dense detectors share image features and exchange context before prediction."""
+
+    steps = STEPS
+    bands = BANDS
 
     def __init__(self, names, backbone=None):
         super().__init__()
@@ -81,7 +86,7 @@ class Multi(nn.Module):
             "std", torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1) * 255
         )
 
-    def forward(self, rgb):
+    def features(self, rgb):
         def join(a, b):
             return torch.cat((a, F.interpolate(b, scale_factor=2.0, mode="nearest")), 1)
 
@@ -97,20 +102,80 @@ class Multi(nn.Module):
         p4 = self.join4(join(torch.cat((detail, self.reduce4(a)), 1), p8))
         p8 = self.refine8(torch.cat((p8, self.feedback8(p4)), 1))
         p16 = self.refine16(torch.cat((p16, self.feedback16(p8)), 1))
-        return [head(p) for head, p in zip(self.heads, (p4, p8, p16), strict=True)]
+        return p4, p8, p16
+
+    def forward(self, rgb):
+        return [head(p) for head, p in zip(self.heads, self.features(rgb), strict=True)]
 
 
-def targets(data, ignored, side, classes, valid, *, min_axis=2):
+class Wide(Multi):
+    """Reserve a coarse grid for long objects while keeping the detail path intact."""
+
+    steps = (*STEPS, 32)
+    bands = (*BANDS[:2], (80, 224), (176, float("inf")))
+
+    def __init__(self, names, backbone=None):
+        super().__init__(names, backbone)
+        self.heads.append(Head(96, len(names)))
+        # Pool at the new cell centers. Start with an identity shortcut and
+        # learn corrections using samples three coarse cells away in each axis.
+        self.expand32 = nn.Sequential(
+            nn.Conv2d(96, 96, 3, padding=3, dilation=3, bias=False),
+            nn.BatchNorm2d(96),
+        )
+        nn.init.zeros_(self.expand32[1].weight)
+
+    def features(self, rgb):
+        features = super().features(rgb)
+        coarse = F.avg_pool2d(features[-1], 2)
+        return (*features, coarse + self.expand32(coarse))
+
+
+def widen(model):
+    """Extend a CPU three-level checkpoint, copying its coarse head once."""
+    if type(model) is not Multi:
+        raise ValueError("Expected a three-level VV Field model")
+    wide = Wide(model.names)
+    state = wide.state_dict()
+    state.update(model.state_dict())
+    wide.load_state_dict(state, strict=True)
+    wide.heads[3].load_state_dict(model.heads[2].state_dict())
+    return wide.train(model.training)
+
+
+def encoder(model, *, compact=False):
+    """Pack targets in the same level order used by forward and decode."""
+    return partial(targets, steps=model.steps, bands=model.bands, compact=compact)
+
+
+def targets(
+    data,
+    ignored,
+    side,
+    classes,
+    valid,
+    *,
+    min_axis=2,
+    steps=STEPS,
+    bands=BANDS,
+    compact=False,
+):
     """All levels packed into one tensor. Resolve conflicts by distance to center."""
-    total = sum((side // stride) ** 2 for stride in STEPS)
-    out = np.zeros((classes + 6, total), np.float32)
+    total = sum((side // stride) ** 2 for stride in steps)
+    if compact and len(data) > total:
+        raise ValueError("Too many instance IDs for the compact grid")
+    out = np.zeros((8 if compact else classes + 6, total), np.float32)
     offset = 0
     a, b, c, d = valid
     cls, l, t, r, bot = data.T
+    # Validate labels while they are still on the CPU. Invalid indices can
+    # otherwise corrupt dense geometry channels or fail inside a GPU scatter.
+    if not np.all((cls >= 0) & (cls < classes) & (cls == np.floor(cls))):
+        raise ValueError("Expected integer class indices in [0, classes)")
     width = r - l
     height = bot - t
     size = np.sqrt(width * height)
-    for stride, (lo, hi) in zip(STEPS, BANDS, strict=True):
+    for stride, (lo, hi) in zip(steps, bands, strict=True):
         s = side // stride
         end = offset + s * s
         plane = out[:, offset:end].reshape(-1, s, s)
@@ -158,8 +223,13 @@ def targets(data, ignored, side, classes, valid, *, min_axis=2):
         aa, bb = aa[first], bb[first]
         u = i[aa, bb]
         v = j[aa, bb]
-        plane[k[aa].astype(int), v, u] = 1
-        plane[classes:, v, u] = np.stack(
+        if compact:
+            plane[0, v, u] = k[aa]
+            # One training label can span two levels. Preserve its identity.
+            plane[1, v, u] = np.flatnonzero(keep)[aa] + 1
+        else:
+            plane[k[aa].astype(int), v, u] = 1
+        plane[-6:, v, u] = np.stack(
             (
                 dx[aa, bb],
                 dy[aa, bb],
@@ -172,13 +242,44 @@ def targets(data, ignored, side, classes, valid, *, min_axis=2):
     return out
 
 
-def loss(outputs, target, align):
+@torch.no_grad()
+def redistribute(mass, instance, quality, confidence, mix):
+    """Reweight existing positives while preserving each object's total weight."""
+    weight = mass * quality.clamp(min=0.05).pow(4) * confidence.clamp(min=0.01).sqrt()
+    # Spread zero contributions across bins. Otherwise nearly every background
+    # cell in a 640 crop issues an atomic addition to the same address.
+    cell = torch.arange(mass.shape[1], device=mass.device)
+    instance = torch.where(mass > 0, instance, cell)
+
+    def totals(x):
+        acc = x.new_zeros((x.shape[0], x.shape[1] + 1))
+        return acc.scatter_add_(1, instance, x).gather(1, instance)
+
+    adjusted = weight * (totals(mass) / totals(weight).clamp(min=1e-12))
+    return mass.lerp(adjusted, mix)
+
+
+def loss(outputs, target, align, *, compact=False, rank_mix=0.0):
     """Learn a score target from detached achieved overlap after a soft warmup."""
     scores, boxes = [
         torch.cat([a.flatten(2) for a in levels], 2).float() for levels in zip(*outputs)
     ]
-    binary = target[:, :-6]
+    batch, classes, cells = scores.shape
+    expected = (batch, 8 if compact else classes + 6, cells)
+    if target.shape != expected:
+        raise ValueError(f"Expected target shape {expected}, got {tuple(target.shape)}")
     truth, mass, mask = target[:, -6:-2], target[:, -2], target[:, -1]
+    if not 0 <= rank_mix <= 1 or (rank_mix and not compact):
+        raise ValueError(
+            "Instance reweighting requires compact targets and a valid mix"
+        )
+    if compact:
+        classes = target[:, 0:1].long()
+        binary = torch.zeros_like(scores).scatter_(
+            1, classes, (mass[:, None] > 0).float()
+        )
+    else:
+        binary = target[:, :-6]
     normalizer = mass.sum().clamp(min=1)
 
     def edges(z):
@@ -196,6 +297,9 @@ def loss(outputs, target, align):
     iou = inter / union
     giou = iou - (enclosure - union) / enclosure
     quality = iou.detach().clamp(0, 1)
+    if rank_mix:
+        confidence = scores.detach().gather(1, classes).squeeze(1).sigmoid()
+        mass = redistribute(mass, target[:, 1].long(), quality, confidence, rank_mix)
     soft = (1 - align) + align * (0.2 + 0.8 * quality)
     target_score = binary * soft[:, None]
     ce = F.binary_cross_entropy_with_logits(scores, target_score, reduction="none")

@@ -19,8 +19,19 @@ The [four-GPU results](cuda31.md) and [per-run metrics](cuda31.csv)
 cover all 12 VV Lab fits and nine RF-DETR controls.
 [Pilot 32](field32.md) trains VV Field, measures its [ten-class recognition](field32-vis.csv)
 and [native person detection](field32-native.csv), and tests local transfer.
-See the [CPU measurements](field32_cpu.md) and [Field Lab](fieldlab.md)
-for the optional CPU implementation and four-GPU training plan.
+[Pooled 4K and 8K results](field32-pooled.csv) compare two person checkpoints
+against six fixed settings. The [group analysis](field32.md#sensitivity-to-the-mix-of-scenes)
+shows how the result changes with the sample of scenes.
+See the [CPU measurements](field32_cpu.md), [MPS timings](field32-speed.csv)
+and [Field Lab results](fieldlab.md#verified-results). The four-GPU search
+selected one ten-class checkpoint with 33.61 AP at native scale and 38.04 AP
+at three scales on VisDrone DET.
+The [COCO results](field32-coco.csv) include [per-category scores](field32-coco-classes.csv)
+for all 80 classes. The [COCO analysis](field32-coco.md) measures the effect
+of training scale, crop policies and a fourth prediction level in six
+[matched continuations](field32-crops.csv).
+[COCO Lab](cocolab.md) tests a fourth prediction level and adaptive cell
+weighting in four controlled runs on 80 categories.
 Other experiments include [VV Lab refinement](rank32.md) and a
 [standalone architecture search on four GPUs](station32.md).
 

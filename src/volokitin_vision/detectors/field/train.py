@@ -122,15 +122,19 @@ def transfer(source, names, matched=None):
     return model
 
 
-def update(model, samples, opt):
+def update(model, samples, opt, *, compact=False, rank_mix=0.0, bf16=False):
     device = next(model.parameters()).device
     pixels, target = [
         torch.from_numpy(np.stack(arr)).to(device) for arr in zip(*samples)
     ]
     opt.zero_grad(set_to_none=True)
-    preds = model(pixels.permute(0, 3, 1, 2))
+    if bf16:
+        with torch.autocast(device.type, dtype=torch.bfloat16):
+            preds = model(pixels.permute(0, 3, 1, 2))
+    else:
+        preds = model(pixels.permute(0, 3, 1, 2))
     loss = (
-        multi.loss(preds, target, 1.0)
+        multi.loss(preds, target, 1.0, compact=compact, rank_mix=rank_mix)
         if isinstance(model, multi.Multi)
         else net.objective(preds, target)
     )
@@ -173,7 +177,7 @@ def fit(source, dataset, folder, settings):
         for layer in model.modules():
             if isinstance(layer, torch.nn.BatchNorm2d):
                 layer.eval()
-    encoder = multi.targets if isinstance(model, multi.Multi) else net.labels
+    encoder = multi.encoder(model) if isinstance(model, multi.Multi) else net.labels
     opt = torch.optim.AdamW(
         (p for p in model.parameters() if p.requires_grad),
         lr=settings["lr"],

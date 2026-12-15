@@ -12,7 +12,9 @@ import copy
 import hashlib
 import json
 import math
+import os
 import random
+import tempfile
 import time
 from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
@@ -240,7 +242,52 @@ def batches(args, groups, encoder, start):
             yield q.popleft().result()
 
 
+def _replace_text(path, text):
+    """Publish a complete file in one rename, retaining the normal umask."""
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged = Path(tmp) / path.name
+        with staged.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(staged, path)
+
+
+def _resume_log(path, checkpoint):
+    """Keep only committed steps. Exclude downtime and discarded updates."""
+    if not path.exists():
+        return 0.0
+    rows = []
+    with path.open("rb") as stream:
+        for line in stream:
+            if not line.endswith(b"\n"):  # process stopped during a write
+                break
+            row = json.loads(line)
+            step = row["step"]
+            if type(step) is not int or step < 1:
+                raise ValueError("Invalid training log step")
+            # Old versions appended after a restart without trimming the tail.
+            while rows and rows[-1]["step"] >= step:
+                rows.pop()
+            if step <= checkpoint:
+                rows.append(row)
+    elapsed = offset = 0.0
+    for row in rows:
+        seconds = row["seconds"]
+        if not math.isfinite(seconds) or seconds < 0:
+            raise ValueError("Invalid training log time")
+        if seconds + offset < elapsed:  # legacy restart with a fresh timer
+            offset = elapsed
+        elapsed = row["seconds"] = offset + seconds
+    _replace_text(
+        path, "".join(json.dumps(row, allow_nan=False) + "\n" for row in rows)
+    )
+    return elapsed
+
+
 def train(args):
+    if getattr(args, "coco_crops", None) is not None and args.plan != "coco80":
+        raise ValueError("--coco-crops is only supported by the coco80 plan")
     if (
         args.steps < 1
         or args.save < 1
@@ -256,6 +303,21 @@ def train(args):
     torch.manual_seed(args.seed)
     ck = net.load_record(args.checkpoint)
     source = net.build(ck)
+    architecture = ck["format"]
+    compact = getattr(args, "compact", False)
+    rank_mix = getattr(args, "rank_mix", 0.0)
+    bf16 = getattr(args, "bf16", False)
+    finish = getattr(args, "finish", 0)
+    if not 0 <= rank_mix <= 1 or (rank_mix and not compact):
+        raise ValueError("Use --compact and a rank mix in [0, 1]")
+    if not 0 <= finish <= args.steps or (
+        (compact or finish or bf16)
+        and (args.plan != "coco80" or not isinstance(source, multi.Multi))
+    ):
+        raise ValueError("Invalid COCO-80 schedule or architecture")
+    if getattr(args, "wide", False):
+        source = multi.widen(source)
+        architecture = multi.WIDE_FORMAT
     if args.plan == "coco80":
         from . import field32_all
 
@@ -299,7 +361,11 @@ def train(args):
         .train()
     )
     model.stem.requires_grad_(False).eval()
-    encoder = multi.targets if isinstance(model, multi.Multi) else net.labels
+    encoder = (
+        multi.encoder(model, compact=compact)
+        if isinstance(model, multi.Multi)
+        else net.labels
+    )
     ema = copy.deepcopy(model).eval().requires_grad_(False)
     levels = [[], []]
     for k, p in model.named_parameters():
@@ -310,8 +376,11 @@ def train(args):
         lr=args.lr,
         weight_decay=0.01,
         foreach=False,
+        fused=bool(bf16 and str(args.device).startswith("cuda")),
     )
     start = 0
+    log_path = folder / "loss.jsonl"
+    elapsed = 0.0
     if args.resume:
         r = torch.load(folder / "resume.pt", map_location="cpu", weights_only=True)
         if r["options"] != options:
@@ -320,9 +389,12 @@ def train(args):
         opt.load_state_dict(r["opt"])
         ema.load_state_dict(r["ema"])
         start = r["step"]
+        if type(start) is not int or not 1 <= start <= args.steps:
+            raise ValueError("Invalid training snapshot step")
+        elapsed = _resume_log(log_path, start)
     last = folder / f"step-{args.steps}.pt"
     t = time.monotonic()
-    with (folder / "loss.jsonl").open("a") as log:
+    with log_path.open("a") as log:
         for i, samples in enumerate(stream(args, groups, encoder, start), start):
             step = i + 1
             base = (
@@ -332,25 +404,30 @@ def train(args):
             )
             for g, m in zip(opt.param_groups, (0.18, 1.0), strict=True):
                 g["lr"] = base * m
-            value = update(model, samples, opt)
+            value = update(
+                model, samples, opt, compact=compact, bf16=bf16, rank_mix=rank_mix
+            )
             if not math.isfinite(value):
                 raise ValueError("Non-finite training loss")
             if step % 4 == 0 or step == args.steps:
                 average_weights(ema, model, 0.96 * (1 - math.exp(-step / 160)))
-            if step % 25 == 0 or step in (start + 1, args.steps):
+            saving = step % args.save == 0 or step == args.steps
+            if saving or step % 25 == 0 or step == start + 1:
                 row = json.dumps(
                     {
                         "step": step,
                         "loss": value,
                         "lr": base,
-                        "seconds": time.monotonic() - t,
+                        "seconds": elapsed + (time.monotonic() - t),
                     }
                 )
                 print(row, file=log, flush=True)
                 print(row, flush=True)
-            if step % args.save == 0 or step == args.steps:
+            if saving:
+                # The corresponding journal entry must precede the optimizer snapshot.
+                os.fsync(log.fileno())
                 record = {
-                    "format": ck["format"],
+                    "format": architecture,
                     "names": model.names,
                     "step": ck["step"] + step,
                     "state": (
@@ -359,6 +436,8 @@ def train(args):
                     "category_ids": ids,
                     "parent_sha256": options["sha256"],
                 }
+                if hasattr(args, "trial_id"):
+                    record["trial_id"] = args.trial_id
                 dump(folder / f"step-{step}.pt", record)
                 dump(
                     folder / "resume.pt",
@@ -381,7 +460,7 @@ def train(args):
             views=[(0.55, 0), (1.0, 0), (1.0, 1), (1.8, 0), (1.8, 1)], **params
         ),
     }
-    (folder / "recipe.json").write_text(json.dumps(recipes, indent=2))
+    _replace_text(folder / "recipe.json", json.dumps(recipes, indent=2))
     print("done", sha, flush=True)
 
 
@@ -398,6 +477,27 @@ if __name__ == "__main__":
         help="Warm up COCO-80 on a JSON mapping from train2017 filenames to SHA-256",
     )
     parser.add_argument("--plan", choices=tuple(PLANS), required=True)
+    parser.add_argument("--compact", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--bf16", action="store_true", default=argparse.SUPPRESS)
+    parser.add_argument("--rank-mix", type=float, default=argparse.SUPPRESS)
+    parser.add_argument(
+        "--finish",
+        type=int,
+        default=argparse.SUPPRESS,
+        help="Last COCO updates with full views and limited augmentation",
+    )
+    parser.add_argument(
+        "--wide",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="Add a stride-32 head when starting from three-level R50 weights",
+    )
+    parser.add_argument(
+        "--coco-crops",
+        choices=("visible", "paired"),
+        default=argparse.SUPPRESS,
+        help="Clip targets to visible pixels, optionally keeping half of each batch uncropped",
+    )
     parser.add_argument("--lr", type=float, default=0.00024)
     for key, default in {
         "seed": 42,

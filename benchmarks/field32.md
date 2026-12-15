@@ -8,8 +8,12 @@ other detector or proposal service. **The weights are local research artifacts.*
 The repository contains training code, evaluation code and results. Neither
 the wheel nor the repository distributes research images or trained weights.
 
-- [VisDrone DET results including per-class AP](field32-vis.csv)
+- [Field Lab confirmation on RTX 3090](fieldlab.md#verified-results) and [class scores](fieldlab-classes.csv)
+- [Earlier VisDrone DET results including per-class AP](field32-vis.csv)
+- [COCO-80 accuracy](#coco-results) and [inference speed](#throughput-on-apple-m4-max)
 - [Full-frame person results including raw counts and operating points](field32-native.csv)
+- [COCO error analysis and architecture experiments](field32-coco.md)
+- [Four controlled COCO continuations on RTX 3090](cocolab.md)
 - [Architecture and inference code](../src/volokitin_vision/detectors/field/)
 - [VV Spatial reference](pilot17.md) and [VV Lab reference](cuda31.md)
 
@@ -60,6 +64,11 @@ training bands below 42 pixels, 32–100 pixels and 80 pixels or more.
 Nearby grid cells predict center offsets, log dimensions and quality. Losses
 include focal classification, smooth L1, generalized IoU and a detached
 IoU target. The three-head version also gradually couples class targets to IoU.
+
+The optional [Wide checkpoint](cocolab.md) adds an independent fourth head
+on the refined coarse features. Its format is `vv-field-wide/1`. Standard
+prediction, grouped CPU inference, export and transfer select the matching
+grids from the checkpoint. The original three-head format remains supported.
 
 Use extracted VisDrone2019-DET train and val, original JPEGs and annotations.
 The [reader](data17.py) keeps all source rows for [DET scoring](vismetric17.md).
@@ -291,6 +300,17 @@ respectively. General R50 uses the same person weights and one view across all t
 | Aerial R50 single | 46.65 · 157/57/35 | 8.56 · 165/227/242 | 12.05 · 100/259/72 |
 | Aerial R50 five views | 47.82 · 167/244/25 | 9.35 · 216/640/191 | 12.02 · 123/1052/49 |
 | General R50 single | 53.04 · 160/27/32 | 7.82 · 171/215/236 | 8.85 · 79/159/93 |
+| General R50 five views | 51.39 · 169/124/23 | 7.74 · 208/554/199 | 10.16 · 102/401/70 |
+| Mixed R50 single | 53.29 · 158/26/34 | 8.77 · 176/242/231 | 16.27 · 111/167/61 |
+| Mixed R50 five views | 52.26 · 168/126/24 | 9.50 · 213/620/194 | 16.59 · 133/792/39 |
+
+A single view offers the best balance for the two person transfers at
+the default operating point. For example, on SeaDronesSee five views
+of Mixed found 22 additional people but added 625 false positives.
+The frozen 43-image VisDrone calibration chose a threshold of 0.29
+for Mixed single-view F1. This gave 155/16/37 on 8K, 163/162/244 on UAVid
+and 102/116/70 on SeaDronesSee. The same threshold was used on all three.
+
 
 Aerial training increased recall on both drone sets. The increase in extra
 boxes is a practical cost. For the single-view Aerial model, the 43-frame
@@ -305,7 +325,7 @@ and the [calibration code](field32_operating.py).
 ### Sensitivity to the mix of scenes
 
 The [pooled scores](field32-pooled.csv) reuse the saved detections from
-the [six Pilot 18 settings](baselines18.md) and General R50, with the same
+the [six Pilot 18 settings](baselines18.md), General R50 and Mixed R50, with the same
 source pixel digests and 771 person labels. For each model, concatenate
 frames under unique (dataset, image ID) keys, rank by confidence across all
 frames and compute 101-point AP at ten IoUs from 0.50 to 0.95. Limit each
@@ -322,15 +342,25 @@ with seed 20261214, drawing all 8K samples first, then UAVid, then Sea,
 with groups sorted by ID. Include every frame of each sampled group with
 its draw multiplicity. Recompute pooled AP for both models per draw.
 General minus RF-DETR Small 1024 gives +0.496 with a 95% percentile interval
-of [−3.423, +2.557]. This is a retrospective sensitivity check. Two groups
+of [−3.423, +2.557]. Mixed minus that same reference gives +2.417
+[−0.610, +4.006]. This is a retrospective sensitivity check. Two groups
 in each of the first two domains are insufficient for a population claim.
 
-Omitting Griffith Observatory alone leaves General at 8.45 AP and RF at
-10.43. It accounts for 190 of 192 native 8K labels. General found 158 there
+Omitting Griffith Observatory alone leaves General at 8.45 AP, Mixed at
+10.96 AP and RF at 10.43. It accounts for 190 of 192 native 8K labels. General found 158 there
 with 24 false positives, and both Oregon Coast labels with three false
 positives. On UAVid, it found 12 of 83 people shorter than 12 pixels in
 Residential and 11 of 44 in Lakeside. Only 60 of 127 such labels had any
 retained candidate at IoU ≥ 0.50 before applying the score threshold.
+
+Use the [replay command](field32_pool.py) with the Pilot 18 record tree
+and both single-view trial directories. It scores saved boxes without
+running any network. The output directory must be new.
+
+```bash
+python -m benchmarks.field32_pool --data "$PILOT09_DATA" --controls "$PILOT18_RECORDS" \
+  --general general-native-fast --mixed mixed-native-fast --output pooled
+```
 
 ### Export and transfer checks
 
@@ -348,11 +378,47 @@ was poor at 1.83 AP, with zero true positives for the second class at
 score > 0.25. This check covers the software path. It provides no evidence
 of reliable few-shot transfer.
 
+Repeating the 20-epoch run from the portable 44k COCO-80 checkpoint
+raised this demo to **12.19 AP** and **29.94 AP50**. The training-only
+probe mapped `scene_actor` to person and `road_transport` to truck. At
+the default score cutoff, the first class produced 12/13/14 and the second
+2/4/8 TP/FP/FN. Both independent reloads returned the same 13 detections
+on the 4K composite. These labels reinterpret categories already present
+in COCO. The two evaluation images are composites. This test demonstrates
+that a renamed class can be transferred, with many errors remaining.
+
+The [four-level variant](field32-coco.md#wide-adds-a-fourth-prediction-level)
+also completed a one-epoch transfer on the same demo. The saved network
+retained the `vv-field-wide/1` format and class IDs 7 and 42. Two fresh
+CPU processes returned identical detections on the street image at a
+low score cutoff of 0.05. Both reached the limit of 500 detections.
+This only checks serialization and class mapping.
+
+We repeated the same 20-epoch demo with the portable 50k models. The
+training probe chose person and truck for both. Every run used batch size
+6, 384-pixel crops and seed 42. The last column compares detections on one
+4K image in two independent CPU processes. Evaluation uses both composites.
+
+| Initial weights | AP | AP50 | ID 7 TP / FP / FN | ID 42 TP / FP / FN | Identical on reload |
+|---|---:|---:|---|---|---:|
+| COCO80 44k | 12.19 | 29.94 | 12 / 13 / 14 | 2 / 4 / 8 | 13 |
+| Rank50 | 17.97 | 34.44 | 9 / 4 / 17 | 2 / 0 / 8 | 5 |
+| Wide50 | 8.42 | 26.82 | 8 / 12 / 18 | 1 / 4 / 9 | 8 |
+
+The best COCO checkpoint did not give the best transfer result here.
+The demo has no group IDs to verify scene separation and only two
+validation images. Test each starting checkpoint on independent scenes
+from the target application before choosing a model for deployment.
+
 The portable General archive occupies 14,276,275 bytes. In a separate
 process its restored weights scored 52.965, 7.813 and 8.819 AP on native
 8K, UAVid and Sea. The 12-bit transport version retained all three TP and FN
 totals and produced one fewer extra detection per dataset. Tables elsewhere
 use the original FP32 weights.
+
+The 14,276,198-byte Mixed archive scored 53.114, 8.750 and 16.272 AP
+on the same sets after transport. It preserved TP and FN totals on each.
+Its false positives changed from 26, 242 and 167 to 26, 241 and 165.
 
 ### Reproduce the COCO training schedule
 
@@ -554,3 +620,193 @@ For the additional measurements use `single.recipe` and `overall.recipe`
 from `views80/chosen.json` as `fast` and `quality` in a separate copy of the
 full checkpoint recipe. Keep the final checkpoint hash. Export each mode
 to its own file. Run the COCO evaluator once per file with a new directory.
+
+### COCO results
+
+These are FP32 exports on MPS. All rows use the same 5,000 original COCO
+val2017 frames, the same class IDs and the same cap of 100 detections across
+all categories per image. Steps count COCO updates after VisDrone training.
+We checked the SHA-256 of every prediction stream and repeated COCOeval
+from the saved boxes. All twelve AP and AR values agreed within 1e-9 points.
+
+| Steps | Inference | AP | AP50 | AP75 | Small | Medium | Large | AR100 |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|
+| 12,000 | 1× | 13.09 | 22.55 | 13.49 | 8.75 | 16.37 | 12.59 | 34.10 |
+| 34,000 | 1× | 19.68 | 32.93 | 20.73 | 12.30 | 24.46 | 20.97 | 40.30 |
+| 44,000 | 1× | 20.97 | 34.81 | 21.98 | 12.76 | 26.00 | 22.57 | 41.63 |
+| 44,000 | 0.75× | 22.89 | 37.34 | 24.60 | 10.96 | 26.91 | 30.00 | 42.39 |
+| 44,000 | Six views | 26.55 | 41.54 | 29.39 | 15.27 | 29.40 | 33.72 | 46.54 |
+
+With one pass at original scale the additional 32,000 updates gained
+**7.88 AP**. Downscaling to 0.75× gained another **1.91 AP**, concentrated
+on large objects, at a cost of 1.80 AP on small ones. Both scales still
+fill the same padded 768×768 network input for these images. Six views
+improved both extremes. They require six forward passes or more when a
+scaled image needs multiple blocks.
+
+Performance differs widely by category. With six views the same 44k
+checkpoint scored 57.89 AP on zebra, 46.86 on person, 3.35 on handbag and
+0.08 on hair drier. The separate General model scores 39.96 AP on person
+alone. Its single-class result is excluded from all 80-class comparisons.
+The [complete scores](field32-coco.csv) and [per-class breakdown](field32-coco-classes.csv)
+include both tasks. For a new evaluation, pass `--per-category` to
+`benchmarks.field32_coco` to save class AP with the aggregate report.
+
+### Longer local continuations
+
+**Wide50** reaches 24.05 AP at original scale and 27.76 across six views.
+At 1× it improved 79 of 80 categories over 44k. Train gained 13.39 AP,
+cat gained 11.46 and bear gained 10.82. Snowboard lost 0.17. Shrinking the
+input to 0.75× yielded nearly identical aggregate AP but gave up 2.93
+points on small objects. The portable Wide50 model defaults to 1×.
+
+| Model | Input | AP | AP50 | AP75 | Small | Medium | Large | ΔAP vs 44k at same scale, 95% interval |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Rank50 | 1× | 22.23 | 36.93 | 23.37 | 13.63 | 27.32 | 24.32 | +1.26 [+1.09, +1.44] |
+| Rank50 | 0.75× | 23.69 | 38.41 | 25.35 | 11.06 | 27.81 | 31.48 | +0.81 [+0.60, +0.96] |
+| Rank50 | Six views | 27.07 | 42.32 | 30.01 | 15.69 | 30.47 | 34.45 | +0.52 [+0.35, +0.70] |
+| Wide50 | 1× | 24.05 | 38.78 | 25.62 | 13.74 | 27.86 | 29.12 | +3.07 [+2.81, +3.40] |
+| Wide50 | 0.75× | 24.04 | 38.79 | 25.85 | 10.81 | 27.59 | 33.40 | +1.16 [+0.91, +1.36] |
+| Wide50 | Six views | 27.76 | 43.03 | 30.45 | 15.72 | 30.90 | 35.73 | +1.21 [+1.01, +1.45] |
+
+The [paired intervals](field32-coco-intervals.csv) use the same
+[2,000 bootstrap draws](field32-coco.md#how-sensitive-is-the-gain-to-the-validation-images)
+as the short experiment. They reflect image sampling with fixed weights.
+The [long-box audit](field32_long.py) at 1× counts 607 labels longer
+than 576 px. At IoU 0.75 the 44k model matched 20, Rank50 matched 8
+and Wide50 matched 278. At IoU 0.50 the counts were 466, 450 and 503.
+The median predicted-to-true length ratio for matches at 0.50 rose
+from 0.704 to 0.867 with Wide50. Rank50 illustrates how aggregate AP
+can improve while a specific geometric failure gets worse.
+
+Both experiments restart from the 44k weights and use 6,000 additional
+updates, a batch of ten and a fresh AdamW optimizer. Rank50 uses three
+scales, mixed crop and complete images, and a final 600 updates with
+lighter augmentation. It redistributes 65% of each object's positive
+weight using detached category confidence and localization quality.
+Wide50 uses four scales, larger crops and the original target policy.
+The compact representation avoids dense one-hot target arrays.
+
+```bash
+for arm in rank50 wide50; do
+  if [ "$arm" = rank50 ]; then
+    set -- --side 512 --coco-crops paired --rank-mix .65 --finish 600
+  else
+    set -- --side 640 --wide
+  fi
+  python -m benchmarks.field32_person --root "$ROOT" --coco "$TRAIN2017" \
+    --checkpoint all80/step-32000.pt --plan coco80 --output "$arm" \
+    --steps 6000 --save 1000 --workers 2 --seed 91 --lr .00024 --compact "$@"
+done
+```
+
+Use the native and previously selected recipes above, rebinding each to the
+new checkpoint digest. Evaluate six views only if native AP exceeds the
+44k result of 20.97216577. Both comparisons are exploratory. They change
+training budget and multiple settings together. Use the [matched 800-step
+controls](field32-coco.md) to isolate the fourth prediction level.
+
+### Wide50 transport
+
+The [portable application](../tools/pack_field32.py) stores convolution
+weights at 12 bits per element and restores FP32 for inference. The
+14,704,988-byte Wide50 application has SHA-256
+`245fe0991103ea7c3d52282b7e027033920311cba14140a96ed9751b66f00408`.
+Both the portable Rank50 and Wide50 builds preserved all 80 category
+names and sparse IDs. Running each archive on a 4K composite and opening
+its unpacked checkpoint in another CPU process produced identical boxes
+and scores within each pair (22 for Rank50, 15 for Wide50).
+
+On all 5,000 COCO validation frames at 1× the original Wide50 checkpoint
+scored 24.0453 AP. The restored model scored 24.0342, a loss of 0.0111
+points. Its class AP is included separately in the [per-class CSV](field32-coco-classes.csv).
+The six-view result in the table uses the original exported weights.
+
+### People detected by the 80-class checkpoints
+
+The [native test](field32_coco_native.py) calls the public prediction API
+on the same 81 frames as the person-only evaluation. All 80 categories
+share a limit of 500 detections. Only the COCO person category (ID 1) is
+retained for scoring. The VisDrone projection of the first two classes
+would incorrectly count bicycles here. Each model sees the original
+image at 1×. Counts use score > 0.25 and IoU ≥ 0.50.
+
+| Model | UAVid AP | SeaDronesSee AP | 8K AP | 8K TP / FP / FN | Pooled AP | Total TP / FP / FN |
+|---|---:|---:|---:|---|---:|---|
+| COCO80 44k | 3.80 | 13.71 | 51.65 | 145 / 31 / 47 | 18.48 | 261 / 177 / 510 |
+| Rank50 | 4.24 | 13.22 | 52.22 | 151 / 41 / 41 | 18.91 | 273 / 191 / 498 |
+| Wide50 | 4.48 | 12.89 | 52.69 | 149 / 26 / 43 | 19.13 | 258 / 142 / 513 |
+
+Over all 771 people the Wide50 checkpoint has 64.5% precision and 33.5%
+recall at the fixed cutoff. It removes 35 false positives relative to
+44k but loses three true positives. Its gain in pooled AP over 44k is
++0.65 [+0.24, +0.95]. The difference from Rank50 is +0.22 [−0.07, +0.63].
+The [paired intervals](field32-coco-native-intervals.csv) use the same
+19 groups and 2,000 stratified draws as the [earlier analysis](#sensitivity-to-the-mix-of-scenes).
+They give limited information about new locations. Wide50 misses 360 of
+407 UAVid people at this cutoff. The one-class [General and Mixed
+checkpoints](field32-native.csv) recover more people in this cohort.
+
+```bash
+python -m benchmarks.field32_coco_native --checkpoint "$MODEL" \
+  --data "$PILOT09_DATA" --device mps --output coco-native
+```
+
+[Counts by split](field32-coco-native.csv) use the compact prediction
+stream in `predictions.bin`. Replay it with `evidence31.unpack` and
+`evidence31.summarize`. Pool with the same frame and annotation keys as
+in [field32_pool.py](field32_pool.py).
+
+### Throughput on Apple M4 Max
+
+The [timing tool](field32_speed.py) times one complete decoded RGB image
+at a time on MPS with PyTorch 2.15.0, FP32 and a 0.25 cutoff. The loaded
+adapter processes up to four internal tiles per batch. Timings include
+resizing, tensor preparation, the model, decoding, suppression and any
+box voting or consensus. We synchronize before and after each request.
+Model load, file reads, JPEG or PNG decoding, overlays and file writes
+are excluded.
+
+| Model and mode | Images | Calls | FPS ↑ | Median ms ↓ | p95 ms ↓ |
+|---|---|---:|---:|---:|---:|
+| COCO80 44k · 1× | COCO | 256 | 36.52 | 27.4 | 28.2 |
+| COCO80 44k · 0.75× | COCO | 256 | 35.18 | 28.4 | 29.4 |
+| COCO80 44k · six views | COCO | 256 | 4.46 | 206.4 | 259.8 |
+| Rank50 · 1× | COCO | 256 | 35.80 | 28.0 | 29.0 |
+| Rank50 · 0.75× | COCO | 256 | 34.57 | 28.9 | 30.2 |
+| Rank50 · six views | COCO | 256 | 4.38 | 210.2 | 266.3 |
+| Wide50 · 1× | COCO | 256 | 33.94 | 29.4 | 30.7 |
+| Wide50 · 0.75× | COCO | 256 | 32.93 | 30.4 | 31.7 |
+| Wide50 · six views | COCO | 256 | 3.89 | 243.5 | 310.2 |
+| Context R50 · native | VisDrone | 548 | 10.37 | 111.1 | 115.5 |
+| Context R50 · consensus | VisDrone | 548 | 2.04 | 523.9 | 619.3 |
+| General R50 · person | 4K | 154 | 2.35 | 439.8 | 448.5 |
+| General R50 · person | 8K | 20 | 0.68 | 1459.0 | 1525.3 |
+| Mixed R50 · person | 4K | 154 | 2.60 | 385.6 | 393.3 |
+| Mixed R50 · person | 8K | 20 | 0.73 | 1373.6 | 1410.1 |
+| COCO80 44k · 1× | 4K | 154 | 2.14 | 469.9 | 481.8 |
+| COCO80 44k · 1× | 8K | 20 | 0.61 | 1607.8 | 1732.6 |
+| Rank50 · 1× | 4K | 154 | 2.26 | 438.2 | 478.6 |
+| Rank50 · 1× | 8K | 20 | 0.56 | 1795.1 | 1934.7 |
+| Wide50 · 1× | 4K | 154 | 2.03 | 493.5 | 523.6 |
+| Wide50 · 1× | 8K | 20 | 0.59 | 1676.4 | 1748.6 |
+
+Each run discards four warm-up calls. COCO timing uses the first 128
+images in filename order twice. AP uses all 5,000. VisDrone uses one
+pass over all 548 frames. The 4K measurements pool two passes each over
+32 UAVid and 45 SeaDronesSee frames at 3840×2160. The 8K set contains only
+four original 7680×4320 frames, each measured five times. FPS is the
+reciprocal of mean seconds per image. The p95 is the nearest-rank 95th
+percentile. Repeats do not increase the number of independent scenes.
+These numbers describe this Mac and runtime. Cross-device FPS requires
+separate measurements.
+
+```bash
+python -m benchmarks.field32_speed --device mps --checkpoint "$MODEL" \
+  --images "$ROOT/val2017" --warmup 4 --repeats 2 --limit 128 --output timing.json
+```
+
+See the [timing records](field32-speed.csv) for the mean, input counts
+and hashes. `checkpoint_sha256` identifies the exact exported file.
+`source_sha256` identifies its training snapshot. The [person benchmarks](field32-native.csv)
+use the source hash. Combined 4K rows derive from the two individual runs.

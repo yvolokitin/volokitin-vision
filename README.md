@@ -24,16 +24,143 @@ The Python API, CLI options and checkpoint formats may change during the alpha.
 
 ## VV Field
 
-The R50 variant combines subpixel detail from the input image with three
-feature scales. Each prediction uses surrounding context across tile boundaries.
-We initialize the trunk from an ImageNet classifier and train the detection
-layers ourselves. No other detector supplies proposals or labels.
+**[Wide50](benchmarks/field32.md#longer-local-continuations) scores 24.05
+box AP** on COCO val2017 in one pass with **9.84M parameters** (15 December 2026).
+That is about half the published AP of similarly sized YOLO26s and DEIMv2-S.
+Wide50 scores 13.74 AP on small objects and 29.12 AP on large objects.
+
+The R50 trunk starts from ImageNet weights. We train our own detection
+heads and combine fine image detail with context across tile boundaries.
+The base network predicts at strides 4, 8 and 16. Wide50 adds stride 32
+for large objects. No other detector supplies proposals or labels.
+
+### COCO val2017 · 5,000 validation images, 80 classes
+
+| VV Field | Input | Box AP ↑ | AP50 ↑ | AP75 ↑ | Small AP ↑ | Medium AP ↑ | Large AP ↑ | M4 Max FPS ↑ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| COCO80 · 44k | 1× | 20.97 | 34.81 | 21.98 | 12.76 | 26.00 | 22.57 | 36.52 |
+| Rank50 | 1× | 22.23 | 36.93 | 23.37 | 13.63 | 27.32 | 24.32 | 35.80 |
+| **Wide50** | **1×** | **24.05** | 38.78 | 25.62 | 13.74 | 27.86 | 29.12 | **33.94** |
+| Wide50 · [portable](benchmarks/field32.md#wide50-transport) | 1× | 24.03 | 38.75 | 25.61 | 13.72 | 27.83 | 29.13 | — |
+| Wide50 | 0.75× | 24.04 | 38.79 | 25.85 | 10.81 | 27.59 | 33.40 | 32.93 |
+| Wide50 | 3 scales + mirrors | **27.76** | 43.03 | 30.45 | 15.72 | 30.90 | 35.73 | 3.89 |
+
+**Why the default is 1×.** At original resolution, Wide50 gains **2.93
+points on small objects** over 0.75× with nearly identical overall
+AP. Six views gain 3.71 AP over 1× at about 8.7 times the latency. The
+portable model restores 12-bit convolution weights to FP32 and loses
+0.011 AP compared with the original 1× checkpoint.
+
+**What improved.** Wide50 gained **3.07 AP** over the 44k checkpoint
+([95% interval +2.81 to +3.40](benchmarks/field32-coco-intervals.csv)
+across validation images with fixed weights). AP rose in 79 of 80 classes.
+The gain was +6.55 for large objects and +0.98 for small ones. The run
+also changed training resolution and added 6,000 updates. In a separate
+[controlled test](benchmarks/field32-coco.md#wide-adds-a-fourth-prediction-level)
+the fourth level alone gained 0.87 AP.
+
+#### How Wide50 compares
+
+The references below are the publishers' COCO measurements. The last
+three columns compare them with **Wide50 at 1×**. Input sizes, pretraining,
+compute and training schedules differ. 🟡 means within 5% in parameter
+count, 🟢 fewer parameters for Wide50 and 🔴 lower AP for Wide50.
+
+| Detector | Parameters | Box AP ↑ | Wide50 size | Wide50 AP gap | Reference AP ÷ Wide50 AP |
+|---|---:|---:|---|---:|---:|
+| **VV Field Wide50** | **9.84M** | **24.05** | — | — | 1.00× |
+| [YOLO26s](https://docs.ultralytics.com/tasks/detect/) · 640 | 9.5M | 48.6 | 🟡 Similar | 🔴 −24.55 | 2.02× |
+| [DEIMv2-S](https://github.com/Intellindust-AI-Lab/DEIMv2) | 9.7M | 50.9 | 🟡 Similar | 🔴 −26.85 | 2.12× |
+| [RF-DETR Small](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 512 | 32.1M | 52.8 | 🟢 Smaller | 🔴 −28.75 | 2.20× |
+| [RF-DETR 2XL](https://rfdetr.roboflow.com/latest/learn/run/detection/) · 880 | 126.9M | 60.1 | 🟢 Smaller | 🔴 −36.05 | 2.50× |
+
+Ultralytics also lists 47.8 AP for end-to-end YOLO26s. Box AP averages
+precision over recall, classes and IoU thresholds from 0.50 to 0.95.
+A twofold AP difference does not tell us how many objects either model
+finds at a given score cutoff or how fast it runs.
+
+<details>
+<summary>Training history, person AP and timing protocol</summary>
+
+| VV Field | Parameters | Inference | Box AP ↑ | AP50 ↑ | AP75 ↑ | Person AP ↑ | M4 Max FPS ↑ |
+|---|---:|---|---:|---:|---:|---:|---:|
+| COCO80 · 12k updates | 9.58M | 1× | 13.09 | 22.55 | 13.49 | 36.86 | — |
+| COCO80 · 44k | 9.58M | 1× | 20.97 | 34.81 | 21.98 | 41.92 | 36.52 |
+| COCO80 · 44k | 9.58M | 0.75× | 22.89 | 37.34 | 24.60 | 41.90 | 35.18 |
+| COCO80 · 44k | 9.58M | 3 scales + mirrors | 26.55 | 41.54 | 29.39 | 46.86 | 4.46 |
+| Rank50 | 9.58M | 1× | 22.23 | 36.93 | 23.37 | 42.71 | 35.80 |
+| Rank50 | 9.58M | 0.75× | 23.69 | 38.41 | 25.35 | 42.55 | 34.57 |
+| Rank50 | 9.58M | 3 scales + mirrors | 27.07 | 42.32 | 30.01 | 46.98 | 4.38 |
+| Wide50 | 9.84M | 1× | **24.05** | 38.78 | 25.62 | 44.55 | 33.94 |
+| Wide50 | 9.84M | 0.75× | 24.04 | 38.79 | 25.85 | 42.87 | 32.93 |
+| Wide50 | 9.84M | 3 scales + mirrors | **27.76** | 43.03 | 30.45 | 48.11 | 3.89 |
+
+Person AP covers one of the 80 categories. The [COCO evaluator](benchmarks/field32_coco.py)
+requests scores down to zero and keeps up to 100 detections per image.
+Input scale is relative to the original image. The [speed test](benchmarks/field32.md#throughput-on-apple-m4-max)
+uses a loaded model at score 0.25 on the first 128 decoded COCO images
+twice. It includes preprocessing, prediction and merging.
+
+</details>
+
+#### Where Wide50 loses accuracy
+
+In the [saved predictions](benchmarks/field32-coco.md#wide50-candidate-coverage),
+**5,532 of 15,264 small objects** had no box of any class at IoU ≥ 0.50
+among the top 100 detections. That is **36.2%** of small objects versus
+**5.0%** of large ones. Across all sizes, another **9,697** objects had
+a correct-class box at IoU ≥ 0.50 but none at 0.75. These counts describe
+the final candidate list. They allow one box to cover multiple labels.
+
+**Next tests.** [COCO Lab](benchmarks/cocolab.md) compares four variants
+from the same 44k parent on four RTX 3090s, with 150,000 additional
+updates per variant. It tests the fourth level and adaptive weighting
+separately and together. At the 15 December 13:53 UTC snapshot, 527,575
+of 600,000 updates were complete. No final validation AP was available.
+The [next experiments](benchmarks/field32-coco.md#experiments-in-order-of-priority)
+will check where small boxes disappear, test dynamic assignment and
+improve box localization while tracking single-pass speed.
+
+**People on full-size images.** Wide50 at 1× reaches **2.03 FPS at 4K**
+and **0.59 FPS at 8K** on the M4 Max. On four original 8K frames, Wide50 found
+149 of 192 people with 26 false detections. The dedicated General model
+found 160 with 27 false detections at the same score cutoff of 0.25.
+On UAVid 4K, Wide50 missed 360 of 407 people at that cutoff. See the
+[81-frame check](benchmarks/field32.md#people-detected-by-the-80-class-checkpoints)
+for the limits of the general-purpose checkpoint.
+
+[Full COCO scores](benchmarks/field32-coco.csv) · [AP by category](benchmarks/field32-coco-classes.csv) ·
+[Throughput](benchmarks/field32-speed.csv) · [Training and evaluation](benchmarks/field32.md#reproduce-the-coco-training-schedule) · [COCO Lab](benchmarks/cocolab.md)
 
 ### VisDrone DET · 548 validation images, 10 classes
 
-**VV Field Context R50 reaches 34.64 AP** with three scales and consensus.
-It leads our [H2-DETR-S run](benchmarks/baselines18.md#h2-detr-s-on-visdrone2019-det-val)
-by **3.65 AP**. At a single scale it trails by **0.93 AP**. All rows use
+**VV Field Lab R50 reaches 33.61 AP at one scale and 38.04 AP at three
+scales.** The [four-GPU experiment](benchmarks/fieldlab.md#verified-results)
+improved all ten classes over the starting R50 weights in both modes.
+The deployment file contains one network with 9,564,541 parameters.
+
+| Metric | R50 · one scale | Lab · one scale | R50 · three scales | Lab · three scales |
+|---|---:|---:|---:|---:|
+| AP ↑ | 29.72 | 🟢 **33.61** | 33.94 | 🟢 **38.04** |
+| AP50 ↑ | 53.73 | 🟢 59.47 | 58.64 | 🟢 64.41 |
+| AP75 ↑ | 28.39 | 🟢 32.59 | 33.71 | 🟢 38.34 |
+| Pedestrian AP ↑ | 29.62 | 🟢 32.88 | 35.18 | 🟢 37.90 |
+| AR500 ↑ | 46.42 | 🟢 49.29 | 50.26 | 🟢 53.10 |
+
+Green compares the new weights with the starting weights at the same
+inference settings. All four results are from the deployed weight format
+on RTX 3090. On 520 frames without shared training prefixes the gains
+were +3.88 and +4.11 AP. On two separate 4K datasets, person AP decreased
+slightly. A [follow-up on the Mac](benchmarks/fieldlab-mps.csv) reproduced
+38.04 AP, reached **38.30 AP** by adding three-view consensus and dropped
+to 37.26 with extra mirrors. [Class results](benchmarks/fieldlab-classes.csv) ·
+[4K and 8K latency and counts](benchmarks/fieldlab-native.csv)
+
+<details>
+<summary>Earlier models and comparison with H2-DETR-S</summary>
+
+Context R50 with consensus leads our [H2-DETR-S run](benchmarks/baselines18.md#h2-detr-s-on-visdrone2019-det-val)
+by 3.65 AP. At a single scale Context trails by 0.93 AP. All rows use
 the same images and [VisDrone evaluator](benchmarks/vismetric17.md).
 
 | Metric | VV Spatial | VV Field R18 | Context R50 · single | Context R50 · consensus | H2-DETR-S |
@@ -64,8 +191,7 @@ overlaps, in points out of 100. AP50 and AP75 require IoU of at least
 0.50 and 0.75. AR500 measures average recall with up to 500 detections per
 image. H2 returned at most 300 per image in all experiments.
 
-<details>
-<summary>How the training and inference changes contributed</summary>
+**How the training and inference changes contributed**
 
 | VV Field on the same 548 images | One scale | Multiple views | Multiple views + consensus |
 |---|---:|---:|---:|
@@ -84,61 +210,66 @@ and the [per-class comparison](benchmarks/field32.md#visdrone-by-class).
 
 ### People at original resolution · 81 images
 
-**General R50** learns to detect people from VisDrone and COCO. The
-original R50 merges the two human classes learned on VisDrone. Each Field
-column uses one checkpoint at native scale for all three datasets. The
-three [external models](benchmarks/spatial-comparison.csv) use COCO weights
-and 640×640 inputs per tile. The comparison uses identical frames, person labels and a 500-box limit.
-AP uses all retained scores. Precision and recall use score > 0.25 and
-IoU ≥ 0.50. Small AP covers boxes
-under 1,024 pixels². Colors compare General R50 with the best external
-value in each row.
-
-| Dataset | Metric | Field R50 | **General R50** | RF-DETR Small | H2-DETR-S | EdgeCrafter ECDet-S |
-|---|---|---:|---:|---:|---:|---:|
-| Network | Parameters ↓ | 9,564,541 | 🟡 9,562,498 | 32,111,170 | 9,926,235 | 9,811,307 |
-| **UAVid 4K** | AP ↑ | 6.84 | 🟢 **7.82** | 3.61 | 3.06 | 1.98 |
-| 32 frames | Small AP ↑ | 6.97 | 🟢 7.86 | 3.75 | 3.43 | 2.33 |
-| | Precision ↑ | 49.1% | 🟢 44.3% | 29.2% | 26.1% | 19.7% |
-| | Recall ↑ | 33.9% | 🟢 42.0% | 24.8% | 19.7% | 16.5% |
-| **SeaDronesSee 4K** | AP ↑ | 6.74 | 🔴 **8.85** | 20.52 | 14.42 | 20.52 |
-| 45 frames | Small AP ↑ | 6.18 | 🔴 8.57 | 13.20 | 11.73 | 19.96 |
-| | Precision ↑ | 25.9% | 🟡 33.2% | 33.9% | 28.0% | 28.3% |
-| | Recall ↑ | 33.1% | 🔴 45.9% | 72.7% | 56.4% | 76.7% |
-| **Native 8K** | AP ↑ | 47.33 | 🔴 **53.04** | 55.07 | 56.84 | 53.34 |
-| 4 frames | Small AP ↑ | 18.30 | 🔴 28.62 | 24.48 | 31.87 | 30.18 |
-| | Precision ↑ | 80.4% | 🟢 85.6% | 76.1% | 69.1% | 68.6% |
-| | Recall ↑ | 79.2% | 🔴 83.3% | 82.8% | 83.9% | 84.4% |
-
-General R50 found **160 of 192 people with 27 false positives** on 8K,
-up from 152 with 37 false positives for R50 and 147 with 94 for R18.
-One group accounts for 190 of the 192 labels. On UAVid General R50 found just
-**23 of 127** people shorter than 12 pixels. SeaDronesSee measures swimmers.
-These are development results. In the [wider RF-DETR input sweep](benchmarks/baselines18.md),
-its best AP was 4.91 on UAVid, 21.69 on SeaDronesSee and 56.92 on 8K.
-Training and input budgets differ. These tests establish no overall ranking.
+**General R50** learns from VisDrone and COCO. **Mixed R50** continues
+training for 3,000 steps with five UAVid and 58 SeaDronesSee training
+frames added. Neither used 8K training images. The [external models](benchmarks/spatial-comparison.csv)
+use COCO weights. Mixed therefore has a training advantage on the two
+drone datasets. Each column uses the same checkpoint on all 81 frames.
 
 #### All 81 frames pooled · 771 people
 
 This diagnostic ranks all detections together. It depends on scene mix and
-score calibration between domains. The table shows the strongest RF-DETR Small
-input by pooled AP. [All seven configurations](benchmarks/field32-pooled.csv)
-use the same 81 images and the same final box limit.
+score calibration between domains. The table shows the strongest RF-DETR
+Small input by pooled AP. [All eight configurations](benchmarks/field32-pooled.csv)
+use the same 81 images and a final limit of 500 boxes per frame.
+Field runs at native scale. External model sizes indicate input pixels per
+side of each resized tile. Colors compare Field with the best external
+value in each row.
 
-| Metric | **General R50** | RF-DETR Small 1024 | H2-DETR-S 640 | ECDet-S 640 |
-|---|---:|---:|---:|---:|
-| AP ↑ | 🟡 **18.91** | 18.42 | 17.63 | 17.41 |
-| AP50 ↑ | 🟢 **43.67** | 40.64 | 34.14 | 35.78 |
-| AP75 ↑ | 🔴 14.19 | 14.42 | 14.76 | 14.37 |
-| Small AP ↑ | 🟢 **8.36** | 7.49 | 5.49 | 5.47 |
-| Precision ↑ | 🟢 **50.6%** | 45.5% | 38.1% | 34.6% |
-| Recall ↑ | 🔴 53.2% | 55.4% | 43.8% | 46.8% |
-| Correct / extra / missed | 410 / 401 / 361 | 427 / 511 / 344 | 338 / 548 / 433 | 361 / 682 / 410 |
+| Metric | General R50 | **Mixed R50** | RF-DETR Small 1024 | H2-DETR-S 640 | ECDet-S 640 |
+|---|---:|---:|---:|---:|---:|
+| AP ↑ | 🟡 18.91 | 🟢 **20.83** | 18.42 | 17.63 | 17.41 |
+| AP50 ↑ | 🟢 43.67 | 🟢 **48.03** | 40.64 | 34.14 | 35.78 |
+| AP75 ↑ | 🔴 14.19 | 🟢 **15.42** | 14.42 | 14.76 | 14.37 |
+| Small AP ↑ | 🟢 8.36 | 🟢 **9.90** | 7.49 | 5.49 | 5.47 |
+| Precision ↑ | 🟢 50.6% | 🟢 **50.6%** | 45.5% | 38.1% | 34.6% |
+| Recall ↑ | 🔴 53.2% | 🟢 **57.7%** | 55.4% | 43.8% | 46.8% |
+| Correct / extra / missed | 410 / 401 / 361 | 445 / 435 / 326 | 427 / 511 / 344 | 338 / 548 / 433 | 361 / 682 / 410 |
+| Parameters ↓ | 🟡 9,562,498 | 🟡 9,562,498 | 32,111,170 | 9,926,235 | 9,811,307 |
 
-General produced **110 fewer false positives** than RF-DETR Small 1024
-and missed **17 more people**. The AP difference was +0.496 points with
-a [95% group bootstrap interval](benchmarks/field32.md#sensitivity-to-the-mix-of-scenes)
-of −3.42 to +2.56. Neither model has a reliable overall lead on this sample.
+Mixed found **18 more people** with **76 fewer false positives** than
+RF-DETR Small 1024. Its +2.42 AP lead has a [95% group bootstrap interval](benchmarks/field32.md#sensitivity-to-the-mix-of-scenes)
+of −0.61 to +4.01. The direction of the difference is uncertain. At the
+default threshold, nearly half of Mixed's returned boxes are false positives.
+
+#### Where performance changes
+
+Here the external models all use 640×640 inputs per tile. AP uses all
+retained scores. Precision and recall use score > 0.25 and IoU ≥ 0.50 in
+both tables. Small AP covers boxes under 1,024 pixels². The colors compare
+Mixed with the best external result shown in each row.
+
+| Dataset | Metric | General R50 | **Mixed R50** | RF-DETR Small | H2-DETR-S | EdgeCrafter ECDet-S |
+|---|---|---:|---:|---:|---:|---:|
+| **UAVid 4K** | AP ↑ | 7.82 | 🟢 **8.77** | 3.61 | 3.06 | 1.98 |
+| 32 frames | Small AP ↑ | 7.86 | 🟢 8.88 | 3.75 | 3.43 | 2.33 |
+| | Precision ↑ | 44.3% | 🟢 42.1% | 29.2% | 26.1% | 19.7% |
+| | Recall ↑ | 42.0% | 🟢 43.2% | 24.8% | 19.7% | 16.5% |
+| **SeaDronesSee 4K** | AP ↑ | 8.85 | 🔴 **16.27** | 20.52 | 14.42 | 20.52 |
+| 45 frames | Small AP ↑ | 8.57 | 🔴 14.39 | 13.20 | 11.73 | 19.96 |
+| | Precision ↑ | 33.2% | 🟢 39.9% | 33.9% | 28.0% | 28.3% |
+| | Recall ↑ | 45.9% | 🔴 64.5% | 72.7% | 56.4% | 76.7% |
+| **Native 8K** | AP ↑ | 53.04 | 🔴 **53.29** | 55.07 | 56.84 | 53.34 |
+| 4 frames | Small AP ↑ | 28.62 | 🔴 29.83 | 24.48 | 31.87 | 30.18 |
+| | Precision ↑ | 85.6% | 🟢 85.9% | 76.1% | 69.1% | 68.6% |
+| | Recall ↑ | 83.3% | 🔴 82.3% | 82.8% | 83.9% | 84.4% |
+
+General R50 found **160 of 192 people with 27 false positives** on 8K.
+Mixed found 158 with 26 false positives. One group accounts for 190 labels.
+On UAVid, Mixed found just **30 of 127** people shorter than 12 pixels.
+SeaDronesSee measures swimmers. In the [wider RF-DETR input sweep](benchmarks/baselines18.md),
+its best AP was 4.91 on UAVid, 21.69 on SeaDronesSee and 56.92 on 8K.
+Training and input budgets differ. These tests establish no overall ranking.
 
 Use the **current checkout** and a trusted local Field checkpoint. The
 published alpha predates this model. Research weights stay outside Git.
@@ -150,7 +281,7 @@ volokitin-vision predict photo.jpg --adapter field --checkpoint model.pt \
 ```
 
 [Training, export and evaluation](benchmarks/field32.md) ·
-[Per-class AP](benchmarks/field32-vis.csv) ·
+[Earlier VisDrone results](benchmarks/field32-vis.csv) ·
 [4K and 8K counts](benchmarks/field32-native.csv) ·
 [CPU optimization](benchmarks/field32_cpu.md) ·
 [Field Lab](benchmarks/fieldlab.md)

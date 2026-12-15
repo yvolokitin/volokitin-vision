@@ -118,11 +118,11 @@ def _level(tensor, step, x, y):
     return out
 
 
-def _decode_region(outputs, region):
+def _decode_region(outputs, region, steps=STEPS):
     cells = list(region.cells())
     sizes = [(w, h) for _, _, w, h in cells]
     rows = []
-    for step, pair in zip(STEPS, outputs, strict=True):
+    for step, pair in zip(steps, outputs, strict=True):
         level = [
             torch.cat([_level(t, step, x, y) for x, y, _, _ in cells], dim=0)
             for t in pair
@@ -146,7 +146,7 @@ def compact(model, image):
     proposals = {}
     for region in layout(image.size):
         out = model(_tensor(image, region, device))
-        for (y, x), r in _decode_region(out, region):
+        for (y, x), r in _decode_region(out, region, model.steps):
             r[:, [0, 2]] = np.clip(r[:, [0, 2]] + x, 0, image.width)
             r[:, [1, 3]] = np.clip(r[:, [1, 3]] + y, 0, image.height)
             proposals[y, x] = r[(r[:, 0] < r[:, 2]) & (r[:, 1] < r[:, 3])]

@@ -114,12 +114,32 @@ def read(args, excluded):
     return {"coco80": frames}, tuple(names), ids
 
 
-def augment(frame, side, rng, encoder):
+def visible_targets(boxes, ignored, valid):
+    """Supervise the visible extent. Mask tiny and heavily truncated fragments."""
+    lo, hi = valid[:2], valid[2:]
+    limits = np.tile(lo, 2), np.tile(hi, 2)
+    clipped = boxes.copy()
+    clipped[:, 1:] = np.clip(boxes[:, 1:], *limits)
+    extent = clipped[:, 3:5] - clipped[:, 1:3]
+    area = (boxes[:, 3:5] - boxes[:, 1:3]).prod(axis=1)
+    keep = (extent.min(axis=1) >= 2) & (extent.prod(axis=1) >= 0.25 * area)
+    mask = np.concatenate((np.clip(ignored, *limits), clipped[~keep, 1:]))
+    return clipped[keep], mask[(mask[:, 2:] > mask[:, :2]).all(axis=1)]
+
+
+def augment(frame, side, rng, encoder, *, policy=None):
     """Preserve aspect ratio. Jitter full frames while retaining contextual views."""
     with Image.open(frame.path) as raw:
         rgb = raw.convert("RGB")
     w, h = rgb.size
-    scale = side / max(w, h) * 2 ** rng.uniform(-0.45, 0.65)
+    if policy not in (None, "visible", "whole", "finish"):
+        raise ValueError("Invalid COCO crop policy")
+    zoom = (
+        rng.uniform(-0.15, 0)
+        if policy == "finish"
+        else rng.uniform(-0.45, 0 if policy == "whole" else 0.65)
+    )
+    scale = side / max(w, h) * 2**zoom
     a, b = max(1, round(w * scale)), max(1, round(h * scale))
     x = rng.randint(min(0, side - a), max(0, side - a))
     y = rng.randint(min(0, side - b), max(0, side - b))
@@ -141,9 +161,11 @@ def augment(frame, side, rng, encoder):
     )
     boxes[:, 1:] = move(boxes[:, 1:])
     ignore = move(np.asarray(frame.ignored, np.float32).reshape(-1, 4))
+    if policy:
+        boxes, ignore = visible_targets(boxes, ignore, valid)
     if flip:
         image = image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-    if rng.random() < 0.75:
+    if policy != "finish" and rng.random() < 0.75:
         gain = rng.uniform(0.78, 1.22)
         lut = [
             min(255, max(0, round(i * gain + bias)))
@@ -168,7 +190,27 @@ def batches(args, groups, encoder, start):
     def make(step, subset):
         rng = random.Random(args.seed * 1000000000 + step)
         sample = subset + [rng.choice(rng.choice(choices)) for _ in range(2)]
-        return [augment(f, args.side, rng, encoder) for f in sample]
+        if step >= args.steps - getattr(args, "finish", 0):
+            return [
+                augment(f, args.side, rng, encoder, policy="finish") for f in sample
+            ]
+        policy = getattr(args, "coco_crops", None)
+        if policy is None:
+            return [augment(f, args.side, rng, encoder) for f in sample]
+        if policy not in ("visible", "paired"):
+            raise ValueError("Unexpected COCO crop experiment")
+        # Alternate slots so that both streams (8 shuffled, 2 balanced)
+        # contribute equally to complete images and augmented crops.
+        return [
+            augment(
+                f,
+                args.side,
+                rng,
+                encoder,
+                policy="whole" if policy == "paired" and (i + step) % 2 else "visible",
+            )
+            for i, f in enumerate(sample)
+        ]
 
     def order():
         # A replay starting halfway through a permutation uses the same
