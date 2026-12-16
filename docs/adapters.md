@@ -1,17 +1,29 @@
-# Detector contracts
+# Detector adapters
 
-`load_model("rfdetr", weights=path)` and `VVHiResSmall(weights=path)` share
-the same RF-DETR implementation. Use `load_model("detail", checkpoint=path)`
-for the first native model or `load_model("spatial", checkpoint=path)` for
-the multiclass source-resolution model. A checkpoint never selects executable
-code. The caller chooses a trusted adapter. Use a new Python process to
-test loading from just the checkpoint and the installed package.
+An adapter connects a detector to the shared CLI, image loader, dataset
+validation and evaluation code. Choose the adapter explicitly when loading a
+trusted checkpoint. The file cannot select a plugin.
+
+```python
+from volokitin_vision import load_model
+
+model = load_model("field", checkpoint="field.pt", device="auto")
+print([(c.category_id, c.name) for c in model.categories])
+```
+
+| Adapter | Model input | How to start |
+|---|---|---|
+| `field` | Full image | Use `checkpoint="field.pt"` for prediction or class transfer. See the [backend guide](backend.md). |
+| `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
+| `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
+| `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |
 
 ## Registration
 
-In Python, `register_adapter("my-detector", factory)` registers a factory for
-the current process. For the CLI and the collector, publish the same callable
-as an entry point in your **own** installed package.
+In Python, `register_adapter("my-detector", factory)` registers a factory in
+the current process. To make the same factory available in a new process or
+through the CLI, declare an entry point in your own package and install it
+in the same environment as Volokitin Vision.
 
 ```toml
 [project.entry-points."volokitin_vision.detectors"]
@@ -19,79 +31,117 @@ my-detector = "my_detector:factory"
 ```
 
 The factory accepts keyword arguments `device`, `weights` and `checkpoint`.
-It must return an initialized adapter, or a trainer for a model that has no
-initial weights. Reject unsupported modes and incompatible weights explicitly.
-Built-in names take precedence and ambiguous plugin names fail. Select with
-`volokitin-vision predict photo.png --adapter my-detector --mode native --checkpoint model.pt`
-or set `"adapter": "my-detector"` in a collection config.
+The [registry](../src/volokitin_vision/registry.py) accepts at most one of
+the two file arguments. Return an initialized detector, or a trainer for a
+model that can start without weights. Reject unsupported modes and
+incompatible files explicitly. Local registrations and built-in names take
+precedence over entry points. Multiple matching entry points cause an error.
+
+```bash
+volokitin-vision predict photo.jpg --adapter my-detector --mode native --checkpoint model.pt
+```
 
 ## Inference
 
-Implement [the detector protocols](../src/volokitin_vision/detectors/__init__.py).
-Use one immutable `Category(category_id, name, head_index)` per class. Report
-`backend`, `version`, `device`, `synchronize()` and preferably `weights_sha256`,
-`dtype`, `runtime` and `max_detections`. Return `Prediction(head_index, score,
-xyxy)` objects using half-open coordinates in the supplied image. The runner
-filters on score and class, clips geometry and reports dropped counts.
+Implement one of the [detector protocols](../src/volokitin_vision/detectors/__init__.py).
+Expose `categories` as a tuple of immutable
+`Category(category_id, name, head_index)` records. The category ID belongs
+to the dataset. The head index selects a model output and may differ from
+that ID. Provide `backend`, `version`, `device` and `synchronize()`. Include
+`weights_sha256`, `dtype`, `runtime` and `max_detections` when available.
 
-- Batch models implement `predict_batch(images, score, *, input_size=None)`.
-  Restore the coordinates of each supplied crop inside the adapter. The
-  runner adds frame offsets and merges the resulting observations.
-  To restore trained geometry, expose an optional `adapter.settings` mapping
-  with integer `tile_size`, `overlap` and `input_size` entries after training
-  and loading. Explicit prediction options override them with a warning.
-  With no settings the built-in grid uses 1024 and 192. Without an explicit
-  or saved input size the runner omits the keyword and uses the adapter's
-  optional `default_input_size` for reporting. Keep it consistent with the
-  actual default in `predict_batch`.
-- Frame models implement `predict_frame(image, score)`. The image is upright
-  8-bit RGB at source size. The model owns all patching, routing, suppression
-  and internal limits. Optional `frame_stats()` returns additional telemetry.
-  Core measurement fields take precedence.
+Return `Prediction(head_index, score, xyxy)` records with scores in [0, 1]
+and half-open pixel edges in the supplied image. The
+[inference runner](../src/volokitin_vision/inference/__init__.py) applies
+the requested score and class filters, clips boxes and counts rejections.
+
+### Frame detectors
+
+Implement `predict_frame(image, score)`. The adapter receives one upright
+8-bit RGB image at source resolution and handles scaling, patching,
+duplicate suppression and detection limits internally. The runner selects
+`native` mode automatically. Return boxes in full-image pixels.
+
+An optional `frame_stats()` method returns extra measurements. Core fields
+take precedence. To reject unsupported inference settings, expose
+`fixed_inference = (batch_size, iou)` with the accepted CLI defaults.
+See [VV Field](../src/volokitin_vision/detectors/field/__init__.py).
+
+### Batch detectors
+
+Implement `predict_batch(images, score, *, input_size=None)`. Return one
+sequence of predictions per crop, in input order. Undo resizing inside the
+adapter. The runner adds the crop offset and merges observations. It
+supports `whole`, `tiled` and `context` modes. The supplied threshold can be
+lower than the user's output threshold so the merger can use seam evidence.
+
+To restore training geometry, expose an optional `settings` mapping with
+integer `tile_size`, `overlap` and `input_size` entries. Explicit overrides
+emit a warning when they change a saved value. Without saved geometry the
+grid defaults to 1024 pixels with 192 pixels of minimum overlap. If the
+runner omits `input_size`, keep the optional `default_input_size` attribute
+consistent with the adapter's own default.
+See [RF-DETR](../src/volokitin_vision/detectors/rfdetr/__init__.py).
 
 ## Training
 
-`Model(adapter).train(...)` validates both full-frame splits and calls
-`adapter.fit(dataset, output_dir, settings)` in a private staging directory.
-Return `(trained_adapter, metadata, history)`. Write a standalone `model.pt`
-in that directory, restore category IDs and names exactly, and keep the
-source model untouched. Return JSON-serializable metadata and history.
-The runner checks the class map, hashes the checkpoint, writes the report
-and publishes the complete directory. Implement changes to architecture,
-optimizer, encoding and checkpoint version exclusively inside the adapter.
-See [RF-DETR](../src/volokitin_vision/detectors/rfdetr/fit.py) and the
-[native trainer](../src/volokitin_vision/detectors/detail.py).
+`Model(adapter).train(...)` validates the [full-image splits](backend.md#train-on-your-own-classes)
+and calls `adapter.fit(dataset, output_dir, settings)` in a temporary
+directory. The adapter owns the architecture, preprocessing, optimization
+and checkpoint format.
 
-The native trainer uses `tile_size` as the internal patch size (multiple
-of eight), `batch_size` as the gradient accumulation group size, and
-`epochs`, `seed` and `lr` for optimization. It reads entire frames. External
-crop overlap, visibility filters and image resizing have no role in its loss.
-The prototype's `vv-detail/1` files preserve its architecture, weights and
-class map. Keep the report for the training settings. Its deployments remain
-experimental, as documented in [Pilot 05](../benchmarks/pilot05.md).
+1. Train a separate detector, leaving the starting model usable.
+2. Write a standalone `model.pt` inside `output_dir`. Preserve the exact
+   dataset category IDs, names and head indices. Head indices follow
+   ascending category ID.
+3. Return `(trained_adapter, metadata, history)`. Use JSON-serializable
+   dictionaries for metadata and history and include enough information
+   to identify the parent checkpoint and recipe.
+4. Check that the installed package restores the detector from `model.pt`
+   in a fresh process. Compare predictions on the same image and device.
 
-## VV Spatial
+The [training runner](../src/volokitin_vision/training/__init__.py) checks
+the category map, hashes the checkpoint, writes `config.json` and
+`report.json`, then publishes the completed directory. See the
+[Field class transfer code](../src/volokitin_vision/detectors/field/train.py)
+for an implementation.
 
-The [spatial adapter](../src/volokitin_vision/detectors/spatial.py) receives the
-full RGB image and creates internal blocks with a 384-pixel core, 40 pixels of
-context and padding at the image boundary. It uses four blocks per batch, up
-to 100 local peaks per block, per-class NMS at 0.50 and 500 final detections.
-The adapter advertises fixed inference settings. Non-default batch size and
-NMS arguments fail early. For training, `batch_size` controls the number of
-192-pixel crops per update. Omit external tiling and network input settings.
+## Experimental models
 
-Use `load_model("spatial", device="cpu")` for training from scratch. An
-untrained adapter cannot predict. `load_model("spatial", checkpoint=path)`
-restores a `vv-spatial/1` model with the detector variant, sparse class IDs,
-head indices and full state dictionary. Its `train` method initializes a
-separate detector, copies shared layers, copies output rows with identical
-names and leaves new rows at their seeded initialization. The source remains
-usable. No optimizer state is transferred. Only load trusted checkpoints.
+Install `python -m pip install -e '.[detail]'` from the checkout to try
+either prototype. Both require local training data. No pretrained weights
+are distributed for them.
 
-This route supervises each training center in a focused crop and adds a
-uniform crop per image. It can encode a large box extending beyond the crop
-but only sees local evidence. Multiple coincident centers can exhaust the
-available cells. Neighboring same-class peaks compete. See [the controlled
-study](../benchmarks/pilot17.md) for limitations and the independent research
-sampler. The [cross-view experiment](../benchmarks/pilot21.md) uses a separate
-head trained on detections produced by a frozen external model.
+### VV Spatial
+
+The [Spatial adapter](../src/volokitin_vision/detectors/spatial.py) uses a
+384-pixel core with 40 pixels of context. It processes four blocks at a
+time and keeps up to 500 detections after class-wise suppression. Its
+local evidence can be insufficient for large objects and nearby centers
+can compete for the same cells.
+
+```bash
+volokitin-vision train --adapter spatial --dataset my_dataset --output-dir spatial-run --epochs 1 --lr 0.002
+volokitin-vision predict photo.jpg --adapter spatial --checkpoint spatial-run/model.pt
+```
+
+Training batches contain 192-pixel crops. Omit external tiling and input
+settings. To transfer a `vv-spatial/1` checkpoint, pass it to `train` with
+`--checkpoint`. The trainer copies rows for matching class names, initializes
+new rows and starts a fresh optimizer.
+
+### DetailNet
+
+The [DetailNet adapter](../src/volokitin_vision/detectors/detail.py) trains
+on entire frames. Start with small images because full-frame gradients
+consume substantial memory. Its head can represent only one center per
+class per 8 × 8 cell. Training uses `--tile-size` as an internal patch size
+in multiples of eight and `--batch-size` for gradient accumulation.
+
+```bash
+volokitin-vision train --adapter detail --dataset small_dataset --tile-size 128 --output-dir detail-run
+volokitin-vision predict photo.jpg --adapter detail --checkpoint detail-run/model.pt
+```
+
+Keep the report for the training settings. The `vv-detail/1` checkpoint
+stores the architecture, weights and class map.

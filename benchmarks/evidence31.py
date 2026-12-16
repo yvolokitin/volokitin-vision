@@ -1,12 +1,16 @@
-"""Canonical Pilot 31 evidence. Both station and verifier score the transmitted boxes."""
+"""Validate the native image cohorts and score the packed person detections."""
 from functools import lru_cache
+import hashlib
 import math
 import struct
 
-from benchmarks import baselines18
-from benchmarks.pilot05 import events
+from volokitin_vision.datasets.coco import ANNOTATIONS, Dataset, _load_split
 from volokitin_vision.detectors import Detection
+from volokitin_vision.evaluation import average_precision
 from volokitin_vision.tiling import iou
+
+from . import collect
+from .pilot05 import counts, cutoff, events
 
 SCALE = 2048
 HEADER = struct.Struct("<IH")
@@ -17,9 +21,46 @@ DOMAINS = ("native8", "uav", "sea")
 MAX_BINARY = len(MAGIC) + 81 * (HEADER.size + LIMIT * 16)
 
 
+# Freeze both annotation bytes and the {image_id: decoded RGB digest} mapping.
+COHORTS = {
+    "native8": ("952664f45ab3d9dfef503c3afce7cc87888788bd37e6bf41054e5324aaf23a80",
+                "d309483844cf2fb3a7243ce33294c8f5abc24f2a3252789652ef80dcdd527e81"),
+    "uav": ("01b6187515e0484d62fecf1602a1c968e040106963d507b8cd753b0510e1ce5d",
+            "3b2c06f173b7024933e218a614d3dc24ad85bf7c1f99787d471e87733ffa4cd7"),
+    "sea": ("9cea89e810601d94a6ab6f98bd8096f72d7db892b326cdfd56c73b24f88eb43b",
+            "236f074f9ff8b17a28e52a5568cb3c95fbee53548a9b435b262706612f12c000"),
+}
+
+
+def sha(path):
+    """Hash the input bytes, including files addressed via a local cache symlink."""
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def dataset(root, domain):
+    valid = (root / domain / "valid").resolve(strict=True)
+    label_hash, pixel_hash = COHORTS[domain]
+    if sha(valid / ANNOTATIONS) != label_hash:
+        raise ValueError(f"Unexpected {domain} annotations")
+    categories, frames = _load_split(valid)
+    pixels = {str(f.image_id): f.pixel_sha256 for f in frames}
+    if collect._digest(pixels) != pixel_hash:
+        raise ValueError(f"Unexpected {domain} pixels")
+    return Dataset(valid.parent, categories, (), frames)
+
+
+def _metrics(frames, predicted, categories):
+    truth = {f.image_id: f.boxes for f in frames}
+    track = [events(f, predicted[f.image_id]) for f in frames]
+    metrics = average_precision(truth, predicted, categories, max_detections=LIMIT)
+    metrics.update(fixed=counts(track, .25), matched=counts(track, cutoff(track, .5, floor=0.)))
+    return metrics
+
+
 @lru_cache(maxsize=1)
 def cohorts(data):
-    return {name: baselines18.dataset(data, name) for name in DOMAINS}
+    return {name: dataset(data, name) for name in DOMAINS}
 
 
 def _row(det, frame):
@@ -101,7 +142,7 @@ def summarize(datasets, raw):
     stats = {}
     for domain, data in datasets.items():
         pred = predictions[domain]
-        q = baselines18.summarize(data.valid, pred, data.categories)
+        q = _metrics(data.valid, pred, data.categories)
         support = dict(gt=0, tiny_gt=0, supported=0, tiny_supported=0)
         for f in data.valid:
             ds = pred[f.image_id]

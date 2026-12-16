@@ -1,16 +1,21 @@
 ![Volokitin Vision — four cars marked on a highway interchange](https://raw.githubusercontent.com/yvolokitin/volokitin-vision/main/assets/volokitin-vision-1280x640.jpg)
 
-# VV Field v0.2.0
+# Volokitin Vision · VV Field v0.2.0
 
 **Volokitin Vision’s object detector for high-resolution photographs.** Find people,
 vehicles and other objects in 4K and 8K images at their original resolution.
 Export boxes in source pixels, draw an overlay, or fine-tune the detector on
 your own classes. Once you have the weights, inference runs offline.
 
-[Download weights · 37.8 MiB](https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/main/VV-Field-v0.2.0.pt) ·
-[Standalone ZIP · 14.0 MiB](https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/main/VV-Field-v0.2.0.zip) ·
+[Download weights · 37.8 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.2.0/VV-Field-v0.2.0.pt) ·
+[Standalone ZIP · 14.0 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.2.0/VV-Field-v0.2.0.zip) ·
+[GitHub Release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.2.0) ·
 [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80) ·
 [Run it](#quick-start) · [Fine-tune](#train-on-your-own-classes)
+
+**Songdo paper** · [Study results and offline verification](papers/paper01/README.md)
+with the bundled VV-CarMap weights and saved RF-DETR Small predictions.
+The benchmarks below describe VV Field.
 
 | Parameters | Classes | COCO box AP | AP50 | AP75 | RTX 3090 |
 |---:|---:|---:|---:|---:|---:|
@@ -25,7 +30,8 @@ was 22.50 ms and p95 was 24.03 ms. Large photos need multiple windows.
 
 We continued training with four-image mosaics and kept the same network.
 Box AP rose by **1.62 points** over v0.1.0 and improved in 74 of 80 classes.
-[Results by class](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/main/VV-Field-v0.2.0-classes.csv) ·
+We chose this checkpoint after comparing four runs on val2017.
+[Results by class](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.2.0/VV-Field-v0.2.0-classes.csv) ·
 [Version history and evaluation](benchmarks/fieldnext.md#results)
 
 ## Quick start
@@ -96,6 +102,16 @@ volokitin-vision predict photo.jpg --adapter field \
 ```
 
 One epoch checks the workflow. Evaluate on separate images before deployment.
+See the Python examples for [prediction](examples/people.py) and
+[fine-tuning and reloading](examples/train.py).
+
+## Reproducibility and citation
+
+The [Songdo study guide](papers/paper01/README.md) lists the exact source
+revisions, protocols, bundled data and limits of reproduction. For VV Field,
+use the [COCO results and training recipe](benchmarks/fieldnext.md). When
+citing the [software](CITATION.cff), include the Git revision and, if applicable,
+the model version.
 
 [Source code · Apache-2.0](LICENSE) · [Training data and weight provenance](DATASETS.md#vv-field-coco-80-model-provenance) ·
 [Backend guide](docs/backend.md) · [Benchmarks](benchmarks/README.md) · [Changelog](CHANGELOG.md)

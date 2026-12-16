@@ -2,8 +2,8 @@
 
 | Study | Protocol | Parameters | Historical runbook |
 | --- | --- | --- | --- |
-| 04 | [Fallback grid and batch size](../protocol04.md) | [Config](../config04.json) | [Reproduction](../reproduce04.md) |
-| 04b | [Filter controls](../protocol04b.md) and [counterbalanced follow-up](../cross04b.md) | [Config](../config04b.json) and [candidate](candidate.json) | [Reproduction](../reproduce04b.md) |
+| 04 | [Fallback grid and batch size](../protocol04.md) | [Config](../config04.json) | [Reproduction](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/experiments/reproduce04.md) |
+| 04b | [Filter controls](../protocol04b.md) and [counterbalanced follow-up](../cross04b.md) | [Config](../config04b.json) and [candidate](candidate.json) | [Reproduction](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/experiments/reproduce04b.md) |
 
 These experiments reused the 175 Pilot 03 evaluation frames. Pilot 04
 changed the fallback grid for 65 weak-map frames. The B=1 count was

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from tools.night09 import encode, sha
+from tools.field_runtime import encode, sha
 
 ROOT = Path(__file__).resolve().parents[1]
 PARENT = "c1e54f333237c9940d947680b8bfa671f4b1422f8427265489c80409f48777d5"
@@ -128,7 +128,7 @@ def archive(path, content):
         for name, data in sorted(content.items()):
             z.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED, compresslevel=6)
     if path.stat().st_size > LIMIT:
-        raise ValueError(f"{path.name} exceeds mail limit")
+        raise ValueError(f"{path.name} exceeds the {LIMIT}-byte archive limit")
 
 
 def check(app):
@@ -187,7 +187,7 @@ def build(checkpoint, wheel, evaluator, output):
     if "LICENSE" not in files:
         raise ValueError("Missing license")
     for folder, modules in {
-        "tools": "night09 launch17 launch29 bundle31 launch31 pack_field32 pack_cocolab cocolab_data cocolab_results launch_cocolab",
+        "tools": "field_runtime pack_field32 pack_cocolab cocolab_data cocolab_results launch_cocolab",
         "benchmarks": "vismetric17 data17 fit_field32 field32_all field32_person field32_coco field32_speed cocolab",
     }.items():
         for module in modules.split():

@@ -75,5 +75,5 @@ python tools/check_cross04b.py "$B"
 
 The staging and CPU replay paths were checked against the historical
 inputs. Repeating the multi-hour live timing experiment is a separate
-measurement. The [archived instructions](../reproduce04b.md) describe
+measurement. The [archived instructions](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/experiments/reproduce04b.md) describe
 the original snapshot and patch mechanism only.

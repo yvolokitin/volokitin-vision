@@ -15,7 +15,7 @@ from tools import fieldnext_replay as replay
 from tools import fieldnext_split as split
 from tools import fieldnext_verify as verify
 from tools import pack_cocolab
-from tools.night09 import encode, sha
+from tools.field_runtime import encode, sha
 
 
 def journal(lr):

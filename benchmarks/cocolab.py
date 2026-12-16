@@ -19,7 +19,7 @@ from benchmarks import field32_coco, field32_person, field32_speed
 from tools import pack_cocolab as kit
 from tools import pack_field32
 from tools.cocolab_results import pack_predictions
-from tools.night09 import now, read, save, sha
+from tools.field_runtime import now, read, save, sha
 from volokitin_vision import load_model
 from volokitin_vision.detectors.field import multi, net
 from volokitin_vision.detectors.field.train import update

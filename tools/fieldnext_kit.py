@@ -9,7 +9,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from tools import pack_cocolab
-from tools.night09 import encode, sha
+from tools.field_runtime import encode, sha
 
 ROOT = Path(__file__).resolve().parents[1]
 PARENT = "24e6f95937aec7e9f69d16607e1432faa9e8151aa015c59a62d36cfcdce953c0"
@@ -119,20 +119,27 @@ def check(app):
     return sha(app)
 
 
-def build(parent, lab, wheel, output):
-    if sha(parent) != PARENT or sha(lab) != LAB:
-        raise ValueError("Use the released Wide-Rank ZIP and the original COCO Lab kit")
-    with ZipFile(lab) as original:
-        evaluator = original.read("evaluator.whl")
-    if pack_cocolab.digest(evaluator) != pack_cocolab.COCO_WHEEL:
-        raise ValueError("Wrong pycocotools wheel")
+def build(parent, lab, wheel, output, *, evaluator=None):
+    if (lab is None) == (evaluator is None):
+        raise ValueError("Supply exactly one of --evaluator or --lab")
+    if sha(parent) != PARENT:
+        raise ValueError("Expected the released VV Field v0.1.0 Wide-Rank ZIP")
+    if lab is not None:
+        if sha(lab) != LAB:
+            raise ValueError("Expected the original COCO Lab kit")
+        with ZipFile(lab) as original:
+            payload = original.read("evaluator.whl")
+    else:
+        payload = evaluator.read_bytes()
+    if pack_cocolab.digest(payload) != pack_cocolab.COCO_WHEEL:
+        raise ValueError("Wrong pycocotools wheel SHA-256")
     files = {
         "__main__.py": ENTRY,
         "tools/__init__.py": b"",
         "benchmarks/__init__.py": b"",
         "parent.zip": parent.read_bytes(),
         "plan.json": encode(plan()),
-        "evaluator.whl": evaluator,
+        "evaluator.whl": payload,
         "source-wheel.sha256": sha(wheel).encode(),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
     }
@@ -153,7 +160,7 @@ def build(parent, lab, wheel, output):
     files.update(code)
     for folder, modules in {
         "tools": (
-            "night09 launch17 launch29 bundle31 launch31 pack_field32 pack_cocolab "
+            "field_runtime pack_field32 pack_cocolab "
             "cocolab_data cocolab_results launch_cocolab verify_cocolab "
             "fieldnext_kit fieldnext_launch fieldnext_verify fieldnext_split"
         ),
@@ -174,8 +181,19 @@ def build(parent, lab, wheel, output):
     }
 
 
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("parent", "lab", "wheel", "output"):
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    for name in ("parent", "wheel", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
-    print(json.dumps(build(**vars(parser.parse_args())), indent=2))
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument(
+        "--evaluator",
+        type=Path,
+        help="pycocotools 2.0.11 CPython 3.12 Linux x86-64 wheel",
+    )
+    source.add_argument("--lab", type=Path, help="Original VV-COCO-Lab.zip")
+    print(json.dumps(build(**vars(parser.parse_args(argv))), indent=2))
+
+
+if __name__ == "__main__":
+    main()

@@ -14,7 +14,7 @@ from volokitin_vision.detectors.rfdetr.classes import COCO
 from volokitin_vision.export import write_json
 
 from . import evidence31
-from .transfer09 import sha
+from .evidence31 import sha
 
 
 def manifest(model):

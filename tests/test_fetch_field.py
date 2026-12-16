@@ -72,8 +72,8 @@ class FetchFieldTests(unittest.TestCase):
         ):
             field.main(["--output", str(self.output)])
         request.assert_called_once_with(
-            "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
-            "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip",
+            "https://github.com/yvolokitin/volokitin-vision/releases/download/"
+            "vv-field-coco80-v0.2.0/VV-Field-v0.2.0.zip",
             timeout=60,
         )
         report = json.loads(stdout.getvalue())
@@ -81,14 +81,30 @@ class FetchFieldTests(unittest.TestCase):
         self.assertIsNone(report["variant"])
         self.assertEqual(self.output.read_bytes(), b"weights")
 
+    def test_current_falls_back_to_pinned_hugging_face_revision(self):
+        blob = self.archive.read_bytes()
+        request = self.builder.return_value.open
+        request.side_effect = [Response(b"corrupt"), Response(blob)]
+        with patch.object(field, "CURRENT_SHA256", hashlib.sha256(blob).hexdigest()):
+            report = field.fetch(self.output, version="0.2.0")
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(
+            request.call_args.args[0],
+            "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
+            "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip",
+        )
+        self.assertEqual(report["version"], "0.2.0")
+        self.assertEqual(self.output.read_bytes(), b"weights")
+        self.save.assert_called_once()
+
     def test_no_downgrade_on_timeout_or_legacy_download(self):
         request = self.builder.return_value.open
-        request.side_effect = [TimeoutError(), Response(self.archive.read_bytes())]
         for version in (None, "0.2.0"):
+            request.side_effect = [TimeoutError(), Response(self.archive.read_bytes())]
             with self.assertRaisesRegex(OSError, "No verified download"):
                 field.fetch(self.output, version=version)
         self.assertEqual(
-            [c.args[0] for c in request.call_args_list], [field.CURRENT_URL] * 2
+            [c.args[0] for c in request.call_args_list], list(field.CURRENT_URLS) * 2
         )
         self.assertFalse(self.output.exists())
         self.save.assert_not_called()

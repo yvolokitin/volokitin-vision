@@ -1,7 +1,0 @@
-After original Relay runs, we found the subset label issue in the training data.
-Repeat R3 and R4, keeping the same selection, optimizer, warm start, seed and inference recipe.
-Compute class and box targets across 300 before gathering the same 80 queries.
-Report both reruns as a robustness check to the original results, whatever the sign.
-Only assignment changes. Primary remains R3. Keep original results and SHA unchanged.
-Fixed models become the recommended artifacts if they satisfy the original dev and reserve
-tolerance and finish at or above 51 AP on full COCO val2017.

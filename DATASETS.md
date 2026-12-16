@@ -1,65 +1,81 @@
-# Источники данных и весов
+# Data and model sources
+
+The source code uses [Apache-2.0](LICENSE). The source checkout includes
+the Paper 01 numerical supplement and VV-CarMap v2 selector. Training
+images, VV Field checkpoints and optimizer state remain outside Git.
+Each external source has its own terms.
 
 ## Songdo Vision v2
 
 Robert Fonod, Haechan Cho, Hwasoo Yeo, Nikolas Geroliminis (2026). [Songdo Vision: Vehicle Annotations from High-Altitude BeV Drone Imagery in a Smart City, v2](https://doi.org/10.5281/zenodo.21728430). Zenodo. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Связанная работа авторов — [Advanced computer vision for extracting georeferenced vehicle trajectories from drone imagery](https://doi.org/10.1016/j.trc.2025.105205), Transportation Research Part C, 178, 105205 (2025).
+Related work by the dataset authors includes [Advanced computer vision for
+extracting georeferenced vehicle trajectories from drone imagery](https://doi.org/10.1016/j.trc.2025.105205),
+Transportation Research Part C, 178, 105205 (2025).
 
-| Файл | Кадры | MD5 по каталогу |
-| --- | ---: | --- |
-| [train.zip](https://zenodo.org/records/21728430/files/train.zip?download=1) | 4 335 | 521fff93d9a2d0034d1133188cde8fb6 |
-| [test.zip](https://zenodo.org/records/21728430/files/test.zip?download=1) | 1 084 | 4a84cebf5accd465e08e01bee6a3524e |
+| Archive | Frames | Published MD5 |
+|---|---:|---|
+| [train.zip](https://zenodo.org/records/21728430/files/train.zip?download=1) | 4,335 | 521fff93d9a2d0034d1133188cde8fb6 |
+| [test.zip](https://zenodo.org/records/21728430/files/test.zip?download=1) | 1,084 | 4a84cebf5accd465e08e01bee6a3524e |
 
-Команда подготовки читает только train.zip после извлечения. Официальное разбиение случайное, исходники взяты из видео. При работе с тестом учитывай сходство ракурсов. Для оценки обобщения нужна независимая съёмка.
+The Songdo study uses only the extracted training archive. Frames come from
+video, so even distinct frames can share a viewpoint. The official test
+split remained unused. Testing on independent captures is necessary before
+drawing conclusions about new locations.
 
-Изменения данных при запуске кода
+The Paper 01 supplement retains car coordinates for 126 validation and
+175 evaluation frames under the Songdo attribution and CC BY 4.0 terms
+above. It omits photos and unrelated metadata. The archive adds the
+study's proposals, heatmaps, final detections and timing measurements.
+The VV-CarMap v2 selector was trained on 108 Songdo frames. The source
+checkout includes both files, checksums and a replay guide under
+`papers/paper01/`.
 
-- Берём COCO-рамки car, включая фургоны и лёгкие автомобили по определению авторов. В исходнике id 1, в локальной выборке id 0. Для стартовой модели до обучения используется класс car из COCO.
-- Исключаем bus, truck, motorcycle из целевых классов. Их изображения остаются в качестве фона для задачи car.
-- Разделяем исходные кадры на train и valid. По умолчанию используем окна 512×512 и шаг 416, последнее окно выравниваем по краю. Берём до 12 окон для каждого обучающего кадра, примерно четверть по возможности отводим под фон. Остальные выбираем по числу новых целых машин. Все пересекающие окно рамки обрезаем по его границам. Кадры сохраняем в JPEG. В valid оставляем все окна.
-- При распространении изображений, фрагментов или примеров разметки сохрани авторство, ссылку на источник и лицензию, а также укажи изменения. Приложи эти сведения к распространяемым файлам.
+The original preparation pipeline uses the following transformations.
 
-## Модель
+- Map the source car category (ID 1, including vans and light vehicles)
+  to local ID 0. The pretrained detector uses the COCO car class.
+  Buses, trucks and motorcycles remain visible as background.
+- Split source frames before cropping. The default training tiles measure
+  512 × 512 pixels with a 416-pixel stride. Align the last crop to the edge.
+  Keep up to 12 tiles per training frame, reserving about a quarter for
+  background when possible. Prefer tiles covering previously unseen whole
+  cars. Clip boxes to tile boundaries and save JPEGs. Keep every validation
+  tile. The study protocols specify the inference grids separately.
+- Retain the source attribution, license link and a description of the
+  transformations with any redistributed examples.
 
-[RF-DETR](https://github.com/roboflow/rf-detr) от Roboflow. В проекте используется [rfdetr 1.13.2](https://pypi.org/project/rfdetr/1.13.2/), вариант Small, Apache 2.0. Перед распространением сохрани применимые сведения об авторстве, LICENSE и NOTICE. У других вариантов могут быть иные лицензии.
-
-- [Предобученные варианты](https://rfdetr.roboflow.com/latest/learn/pretrained/)
-- [Обучение](https://rfdetr.roboflow.com/latest/learn/train/) и [запуск на нескольких GPU](https://rfdetr.roboflow.com/latest/learn/train/advanced/)
-- [Core ML](https://rfdetr.roboflow.com/latest/exports/coreml/), [LiteRT](https://rfdetr.roboflow.com/latest/exports/litert/), [ONNX](https://rfdetr.roboflow.com/latest/exports/onnx/)
-
-В архив проекта не входят чужие веса и датасеты. Для кода проекта выбрана [Apache-2.0](LICENSE). Условия использования данных и сторонних весов проверяются отдельно.
-
-## Additional high-resolution datasets
-
-Source and use review, 13 December 2026. Project code uses [Apache-2.0](LICENSE).
-Keep separate provenance and use restrictions for each external asset.
-
-| Source | Use and limits |
-| --- | --- |
-| [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | CC BY 4.0. Native video frames decoded to RGB with v1.1 normalized boxes projected to source pixels. The CUDA check includes attributed conversions, a repeated-frame mosaic and height-derived class IDs for a training check. |
-| [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution) | The card states CC BY 4.0. Select 7680 × 4320 native original-source entries. Local person boxes are preliminary manual labels. The source supplies no exhaustive detection ground truth. |
-| [SeaDronesSee OD v2](https://seadronessee.cs.uni-tuebingen.de/dataset), [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | The mirror lists CC0-1.0. Check the original release before redistributing. We treat swimmer as a proxy for person. Other people can remain unlabeled. |
-| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | Used for research training and evaluation, including the first 32,000 updates of the VV Field COCO-80 parent. The upstream README does not specify a license for trained weights. Keep the official categories and ignore regions. |
-| [STAR](https://huggingface.co/datasets/wliafe/STAR) | Large-image architectural comparison with eight classes. Verify the exact release and its terms before use. No STAR data or weights are distributed here. |
-| [COCO128](https://docs.ultralytics.com/datasets/detect/coco128/) | A small subset of COCO train2017. [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) list CC BY 4.0 for the original annotations. Image rights vary by photographer. Check any packaging or conversion terms separately. Compositions are pipeline checks with potential pretraining overlap. |
+The study uses Roboflow’s [RF-DETR Small](https://github.com/roboflow/rf-detr)
+with [rfdetr 1.13.2](https://pypi.org/project/rfdetr/1.13.2/). Preserve
+applicable attributions and license notices. The detector and VV-CarMap
+selector are separate from the VV Field weights.
 
 ## VV Field COCO-80 model provenance
 
 The [four v0.1.0 COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized
 from [TorchVision ResNet-50 ImageNet-1K V2](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet50.html).
-After VisDrone2019-DET, the parent trained for 44,000 updates on COCO train2017.
+After VisDrone2019-DET, the parent trained for 44,000 updates on [COCO train2017](https://cocodataset.org/#download).
 Each variant continued for 150,000 COCO updates. [VV Field v0.2.0](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/784f196475916919d8131a6404f648b3e171dfcf)
 continued from v0.1.0 Wide-Rank for another 120,000 updates on 118,253
 train2017 images. The release uses the highest-scoring of four continuations
 on val2017. This selection makes the score exploratory.
-The model bundles include no images, annotations or optimizer state.
+Evaluation used the 5,000 val2017 images and original COCO instance annotations.
 
 Apache-2.0 covers the project code. This research preview makes no blanket
 commercial licensing claim for the weights. Review the
 [TorchVision weight notice](https://docs.pytorch.org/vision/stable/models.html),
 [VisDrone release](https://github.com/VisDrone/VisDrone-Dataset) and
 [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) for your intended use.
+
+## Additional evaluation data
+
+| Source | Use and limits |
+|---|---|
+| [UAVid](https://uavid.nl/) and [SAR-Tiny boxes](https://github.com/MingshuoXu/SAR-Tiny/tree/3adad0a42999bde360b9b668c6b9f5642361b2a5) | Two validation locations, 32 frames. Of 406 small boxes, 179 lack supporting human-mask pixels. Review disagreements before interpreting errors. |
+| [SeaDronesSee OD v2](https://github.com/Ben93kie/SeaDronesSee) and [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | Swimmers serve as a proxy for people on 45 frames. Other people can remain unlabeled. Check the original terms before redistributing. |
+| [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution/tree/9acdfe44b5612d4ec137d6b73c2ba58d1d6ebcfb/8K) | Four native 7680 × 4320 images. Local person labels are preliminary. Two Griffith Observatory frames share people and account for 190 of 192 labels. |
+| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 VV Field updates used these data. Retain the original categories and ignore regions for evaluation. |
+| [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | The FloorballGame regression uses RGB frames and v1.1 normalized boxes projected to source pixels. The upstream data are distributed under CC BY 4.0. |
 
 ## Okutama-Action sample audit
 

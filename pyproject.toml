@@ -5,14 +5,14 @@ build-backend = "hatchling.build"
 [project]
 name = "volokitin-vision"
 version = "0.4.0a1"
-authors = [{name = "Volokitin Vision contributors"}]
+authors = [{name = "Yura Volokitin"}]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-description = "High-resolution object detection, tiled inference, evaluation and fine-tuning with RF-DETR Small"
+description = "High-resolution object detection, evaluation and fine-tuning with VV Field and RF-DETR Small"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = ["Pillow>=10.1,<14", "numpy>=1.26,<3"]
-keywords = ["computer vision", "object detection", "tiled inference", "RF-DETR", "COCO"]
+keywords = ["computer vision", "object detection", "tiled inference", "VV Field", "RF-DETR", "COCO"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

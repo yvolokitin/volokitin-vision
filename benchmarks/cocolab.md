@@ -3,19 +3,12 @@
 These are historical results. See [VV Field v0.2.0](fieldnext.md#results)
 for the next release and the [main guide](../README.md) for current usage.
 
-This is a fixed experiment on the standalone 80-class detector. The
-[Field Lab](fieldlab.md) queue instead trains ten VisDrone categories.
-Both use separate directories and run without a persistent connection
-from the Mac. Finish the earlier queue before starting this one.
-
 ## Results
 
 The four jobs finished on 15 December 2026. **Wide-Rank reached 33.80
 box AP** and 50.21 person AP on all 5,000 COCO val2017 images. Local
 replay with pycocotools 2.0.11 reproduced the 12 summary metrics and
-80 category scores for **each** model to within 1e-9. A second transfer
-supplied the other three prediction streams and all four model ZIPs.
-The verifier checked each archive against the original training kit and
+80 category scores for **each** model to within 1e-9. The verifier checked each archive against the original training kit and
 the recorded SHA-256. Replay uses saved detections. GPU timings and
 training histories come from the station.
 
@@ -35,19 +28,6 @@ Its overall gain of 2.92 points included +6.76 large AP and +0.02 small
 AP. Keep Wide as a small-object control. Each variant ran once on a
 different GPU, so the timings include device and workload differences.
 
-Compared with the earlier [portable Wide50](field32.md#wide50-transport),
-Wide-Rank gained 9.77 AP. Training duration, recipe and hardware changed
-together. The earlier [quality-head experiment](field51.md) used Wide50
-and its gain cannot be added to the station score.
-
-For Wide-Rank's 500,000 returned boxes, [optimal matching](field51_bounds.py)
-gives an optimistic AP upper bound of 51.89 with fixed geometry and
-classes. This assumes perfect precision up to every attainable recall
-point and independent assignments per overlap threshold. The 51 AP
-target leaves very little room for errors with this candidate set.
-Next, measure the effect of scoring candidates before suppression and
-refining their boundaries.
-
 The original kit SHA-256 is
 `8fd1b40ec372ee302326d3d67b4f258c12df626ae4cdfeff38a92456ccd9298d`.
 The 9,851,002-byte results archive SHA-256 is
@@ -57,7 +37,7 @@ The 9,851,002-byte results archive SHA-256 is
 
 Each ZIP includes a trained model and a Python application. Download one
 from [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0)
-or [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80).
+or [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/a8cefe32d8b5fa48639637f2147ac3de3044859c).
 Of the four v0.1.0 models, Wide-Rank has the highest overall COCO AP. Wide scores highest on small
 objects. Base was fastest on the station. These are research weights.
 See [training sources and terms](../DATASETS.md#vv-field-coco-80-model-provenance).
@@ -102,7 +82,7 @@ CPU predictions as the local extractor on COCO image 139.
 
 ## People at native resolution
 
-We ran the four exports on the [Pilot 31 frames](cuda31.md) on an M4 Max
+We ran the four exports on the [Pilot 31 frames](fieldnext.md#high-resolution-images) on an M4 Max
 with the default single view. Keep the top 500 detections across all 80
 classes before selecting COCO person (ID 1). The table shows true positives
 and false positives at score > 0.25 and IoU ≥ 0.50. Pooled person AP uses
@@ -164,7 +144,7 @@ experiment does not test dynamic selection of additional positive cells.
 
 ## Training and evaluation
 
-The [trainer](cocolab.py) starts from the [44,000-update COCO run](field32.md#reproduce-the-coco-training-schedule)
+The [trainer](cocolab.py) starts from the [44,000-update COCO run](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/benchmarks/field32.md#reproduce-the-coco-training-schedule)
 after 32,000 earlier VisDrone updates. The kit transports convolution
 weights in 12 bits per element and restores them to FP32 before training.
 The Mac checkpoints evaluated before transport and the restored starting
@@ -194,72 +174,15 @@ point may differ slightly.
   synchronization. Other workers can be busy on the same host. Treat
   these as workload measurements. GPU reductions can vary across runs.
 
-## Build and run
+## Reproduction limits
 
-The local builder checks the exact parent SHA-256 printed in the plan.
-It needs the trusted original training checkpoint, a matching package
-wheel and the pinned pycocotools 2.0.11 CPython 3.12 Linux x86-64 wheel.
-The latter is embedded in the kit for private worker imports without
-altering the station's environment.
+The four published checkpoints can be evaluated on COCO val2017 with
+[the current evaluator](fieldnext.md#verification). Use the v0.1.0
+download commands above and pass the checkpoint you want to measure.
 
-```bash
-python -m tools.pack_cocolab --checkpoint all80/step-32000.pt \
-  --wheel "$VV_WHEEL" --evaluator "$COCO_WHEEL" --output VV-COCO-Lab.zip
-```
-
-On the station use Linux x86-64, Python 3.12, CUDA-enabled PyTorch,
-torchvision, NumPy and Pillow. Check the trusted kit digest first.
-The default command preflights the available cards, detaches and begins
-data preparation. Wait for the process ID before closing the terminal.
-
-```bash
-P=~/vv-3090-pilot01/.venv/bin/python
-"$P" -I ~/VV-COCO-Lab.zip
-"$P" -I ~/VV-COCO-Lab.zip status
-tail -f ~/vv-coco-lab/run.log
-```
-
-To queue the follow-up while the previous VV Field Lab is running, use
-`"$P" -I ~/VV-COCO-Lab.zip after-field-lab` as the start command. The
-detached process waits for the previous lock to be released, then checks
-the 214 completed jobs and SHA-256 of the previous result. It starts GPU
-probes only after that check. A failed or interrupted predecessor stops
-the queue. This mode expects the original `~/vv-field-lab` folder.
-
-Use `check` for preflight only, `run` for foreground operation and
-`--gpus 0,1,2,3` to require all four cards. Automatic selection excludes
-busy cards and failed probes. Each job runs on one GPU. Jobs can queue on
-fewer than four cards. Data preparation looks for complete official
-COCO-2017 archives under `~/vv-datasets` and `~/vv-datasets/raw`, or
-verified extracted files. Missing archives can download from the official
-bucket. Use `--offline` to disable downloads. The [data checks](../tools/cocolab_data.py)
-verify all JPEGs and both instance annotation files. Allow 14 GiB for
-training and results, plus about 21 GiB for extraction and another 19 GiB
-if all archives need downloading. The launcher leaves the existing cache alone.
-
-Keep the kit and work folder on interruption. Repeat the same start
-command. The queue checks the original kit identity, verifies completed
-jobs and resumes AdamW, model and EMA state every 2,500 updates. Work
-since the last completed snapshot can repeat. One failed job gets one
-automatic retry per invocation.
-
-## Return and independent checks
-
-Return `~/vv-coco-lab/VV-COCO-Lab-results.zip` first. The file contains
-all four histories, metrics, timing samples, hashes, and the complete
-wide-rank detection stream. Separate files under `jobs/<job>/` are
-`VV-COCO-<job>.zip` for deployment and `VV-COCO-<job>.bin` for exact
-prediction replay. Each return file has a 15 MiB ceiling. Keep the
-station directory until checks finish.
-
-```bash
-python -m tools.verify_cocolab --results VV-COCO-Lab-results.zip \
-  --kit-sha256 "$EXPECTED_KIT_SHA256" --root "$ROOT" --output checked
-```
-
-Supply additional prediction files with repeated `--artifact FILE`.
-To check a model archive also pass `--kit VV-COCO-Lab.zip` from the
-original trusted build. The verifier reads returned ZIPs as data.
-It checks recorded evidence and replays pycocotools for the available
-streams. The report lists which scores could be recalculated. Checksums
-alone cannot authenticate a physical GPU, runtime or training history.
+The original training queue used an intermediate checkpoint and archived
+prediction streams that are external to this repository. The
+[historical build instructions](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/benchmarks/cocolab.md#build-and-run)
+and [verification tool](../tools/verify_cocolab.py) describe that run.
+The [v0.2.0 training procedure](fieldnext.md#build-and-run) starts from
+the public v0.1.0 checkpoint.

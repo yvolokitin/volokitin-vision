@@ -2,7 +2,7 @@ name: CPU
 on:
   pull_request:
   push:
-    branches: [main, codex/hires-pilot05, codex/hires-pilot07]
+    branches: [main]
 
 permissions:
   contents: read

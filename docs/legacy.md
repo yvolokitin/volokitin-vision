@@ -61,13 +61,18 @@ Choose new names for every dataset, run and exported JSON.
 
 ## One unlabelled 4K frame
 
-For the original Pilot 02 profile use the trained selector in
-`$VV_DATA/runs/m4-selector108/selector.pt` and the RF-DETR Small COCO weights.
-The command accepts 3840 × 2160 and 2160 × 3840 JPEGs. Use an existing parent
-directory for the output and a new filename.
+The Pilot 02 CLI looks for the selector under `$VV_DATA/runs/`. Verify
+the [bundled selector](../papers/paper01/weights/selector.pt) and copy
+it once into a new run directory. This example also requires RF-DETR
+Small COCO weights and a 3840 × 2160 or 2160 × 3840 JPEG. Use a fresh
+output filename.
 
 ```bash
-python -m vv.infer "$VV_DATA/songdo-v2/train/images/04785.jpg" \
+python -m papers.paper01.verify &&
+  mkdir -p "$VV_DATA/runs/m4-selector108" "$VV_DATA/comparisons" &&
+  cp -n papers/paper01/weights/selector.pt "$VV_DATA/runs/m4-selector108/selector.pt" &&
+  cmp papers/paper01/weights/selector.pt "$VV_DATA/runs/m4-selector108/selector.pt" &&
+  python -m vv.infer "$VV_DATA/songdo-v2/train/images/04785.jpg" \
   --selector m4-selector108 --device mps --output "$VV_DATA/comparisons/frame-04785.json"
 ```
 
@@ -80,8 +85,9 @@ The custom selector is a CNN for relative car-centre priorities.
 Run the Python example below from the repository root with `PYTHONPATH="$PWD/src:$PWD"`.
 The historical `vv` package and `volokitin_vision.models.carmap` both require
 the source checkout. For the separate Pilot 04b candidate use the original selector and a native
-RF-DETR Small COCO detector. The following example assumes the external
-run files and a full-sized, correctly oriented source frame. VV-CarMap
+RF-DETR Small COCO detector. The following example reads the selector
+directly from the checkout. Supply the RF-DETR weights and a full-sized,
+correctly oriented source frame. VV-CarMap
 verifies the selector SHA-256 before deserialization. The expected detector
 digest is in [candidate.json](../experiments/pilot04/candidate.json).
 
@@ -93,7 +99,7 @@ from rfdetr import RFDETRSmall
 from volokitin_vision.models.carmap import VVCarMap
 
 data = Path(os.environ["VV_DATA"])
-selector = VVCarMap(data / "runs/m4-selector108/selector.pt")
+selector = VVCarMap(Path("papers/paper01/weights/selector.pt"))
 detector = RFDETRSmall(device="mps", pretrain_weights=str(data / "weights/rf-detr-small.pth"))
 with Image.open(data / "songdo-v2/train/images/00041.jpg") as image:
     priorities = selector.heatmap(image)

@@ -19,7 +19,7 @@ from PIL import Image
 from tools import fieldnext_kit as kit
 from tools import fieldnext_split as split
 from tools.cocolab_results import pack_predictions
-from tools.night09 import now, read, save, sha
+from tools.field_runtime import now, read, save, sha
 from volokitin_vision import load_model
 from volokitin_vision.detectors.field import net
 

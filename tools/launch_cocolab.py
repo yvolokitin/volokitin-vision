@@ -20,9 +20,7 @@ from zipfile import ZipFile
 
 from tools import cocolab_data
 from tools import pack_cocolab as kit
-from tools.launch29 import detach
-from tools.launch31 import schedule
-from tools.night09 import available, encode, environment, now, read, save, sha
+from tools.field_runtime import detach, schedule, available, encode, environment, now, read, save, sha
 
 RESULT = "VV-COCO-Lab-results.zip"
 
@@ -198,8 +196,8 @@ def deliver(root, identity):
             "fit/loss.jsonl",
         ):
             payload[f"{name}/{key}"] = (work / key).read_bytes()
-    # One predeclared candidate fits in the mail budget together with every
-    # score, training history and timing sample. Other streams stay on disk.
+    # Include predictions for the predeclared candidate and summaries for all
+    # variants. The other prediction streams remain in their job directories.
     proof = "wide-rank/VV-COCO-wide-rank.bin"
     payload[proof] = (root / "jobs" / proof).read_bytes()
     receipt = {
@@ -402,7 +400,7 @@ def supervise(app, root, args, fd):
             if completed(work, job, identity) is None:
                 raise RuntimeError(f"Incomplete trial {job}")
 
-        failed = schedule(root, kit.JOBS, done, cards, None, execute, update)
+        failed = schedule(kit.JOBS, done, cards, execute, update)
         if failed:
             update({}, failed, "PARTIAL")
             print("PARTIAL", failed, flush=True)

@@ -52,3 +52,15 @@ lightning_logs/
 build/
 dist/
 *.whl
+field-next-dist/
+field-coco/
+field-native/
+checked-next/
+
+# Keep only the two checksummed Paper 01 artifacts.
+!/papers/paper01/data/
+/papers/paper01/data/*
+!/papers/paper01/data/songdo-paper01-inputs.zip
+!/papers/paper01/weights/
+/papers/paper01/weights/*
+!/papers/paper01/weights/selector.pt

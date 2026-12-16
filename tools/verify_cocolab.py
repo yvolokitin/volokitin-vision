@@ -19,7 +19,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 from tools import cocolab_results as wire
 from tools import pack_cocolab as kit
-from tools.night09 import encode, sha
+from tools.field_runtime import encode, sha
 
 PROOF = "wide-rank/VV-COCO-wide-rank.bin"
 FIELDS = ("complete.json", "speed.json", "fit/options.json", "fit/loss.jsonl")

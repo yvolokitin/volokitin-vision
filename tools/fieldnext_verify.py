@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from tools import fieldnext_kit as kit
 from tools import fieldnext_split as split
 from tools import pack_cocolab
-from tools.night09 import encode
+from tools.field_runtime import encode
 from tools.verify_cocolab import FIELDS, parse, require
 
 PROOF = "primary.bin"

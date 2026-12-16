@@ -7,13 +7,14 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from tools import fieldnext_kit as kit
 from tools import fieldnext_launch as launch
 from tools import fieldnext_split as split
 from tools import fieldnext_verify as verify
 from tools import pack_cocolab
-from tools.night09 import read, save, sha
+from tools.field_runtime import read, save, sha
 
 IDENTITY = "a" * 64
 
@@ -79,6 +80,72 @@ def emit(folder, name, score):
         (folder / filename).write_bytes(b"{}")
         row[key] = sha(folder / filename)
     save(folder / "complete.json", row)
+
+
+class KitBuilderTests(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.parent = root / "parent.zip"
+        self.evaluator = root / "pycocotools.whl"
+        self.lab = root / "lab.zip"
+        self.wheel = root / "field.whl"
+        self.output = root / "kit.zip"
+        self.parent.write_bytes(b"frozen parent")
+        self.evaluator.write_bytes(b"evaluator fixture")
+        pack_cocolab.archive(self.lab, {"evaluator.whl": self.evaluator.read_bytes()})
+        self.enterContext(patch.object(kit, "PARENT", sha(self.parent)))
+        self.enterContext(patch.object(kit, "LAB", sha(self.lab)))
+        self.enterContext(patch.object(pack_cocolab, "COCO_WHEEL", sha(self.evaluator)))
+        self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+        self.enterContext(contextlib.redirect_stderr(io.StringIO()))
+        self.args = [
+            "--parent",
+            str(self.parent),
+            "--wheel",
+            str(self.wheel),
+            "--output",
+            str(self.output),
+        ]
+
+    def test_public_and_archived_evaluator_build_identical_kits(self):
+        src = kit.ROOT / "src"
+        pack_cocolab.archive(
+            self.wheel,
+            {
+                path.relative_to(src).as_posix(): path.read_bytes()
+                for path in (src / "volokitin_vision").rglob("*.py")
+                if "carmap" not in path.parts
+            },
+        )
+        kit.main([*self.args, "--evaluator", str(self.evaluator)])
+        with ZipFile(self.output) as built:
+            self.assertEqual(built.read("evaluator.whl"), self.evaluator.read_bytes())
+        archived = self.output.with_name("archived.zip")
+        kit.build(self.parent, self.lab, self.wheel, archived)
+        self.assertEqual(kit.check(self.output), kit.check(archived))
+
+    def test_evaluator_source_is_exclusive_and_required(self):
+        both = ["--lab", str(self.lab), "--evaluator", str(self.evaluator)]
+        for options in ([], both):
+            with self.assertRaises(SystemExit) as exc:
+                kit.main([*self.args, *options])
+            self.assertEqual(exc.exception.code, 2)
+        self.assertFalse(self.output.exists())
+
+    def test_reject_changed_wheel_and_lab_before_output(self):
+        self.evaluator.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "pycocotools wheel SHA-256"):
+            kit.main([*self.args, "--evaluator", str(self.evaluator)])
+        self.lab.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "original COCO Lab kit"):
+            kit.main([*self.args, "--lab", str(self.lab)])
+        self.assertFalse(self.output.exists())
+
+    def test_public_evaluator_still_requires_pinned_parent(self):
+        self.parent.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "Wide-Rank"):
+            kit.main([*self.args, "--evaluator", str(self.evaluator)])
+        self.assertFalse(self.output.exists())
 
 
 class NextTests(unittest.TestCase):
@@ -163,8 +230,8 @@ class NextTests(unittest.TestCase):
             self.enterContext(patch.object(obj, target, return_value=val))
         self.enterContext(patch.object(launch.sys, "version_info", (3, 12, 1)))
         self.enterContext(patch.object(launch, "invoke", side_effect=execute))
-        self.enterContext(patch("tools.launch31.still_idle", return_value=True))
-        self.enterContext(patch("tools.launch31.time.sleep", return_value=None))
+        self.enterContext(patch("tools.field_runtime.still_idle", return_value=True))
+        self.enterContext(patch("tools.field_runtime.time.sleep", return_value=None))
         self.assertIsNone(run())
         self.assertEqual(len(events), 12)
         self.assertEqual(read(self.work / "status.json")["status"], "PASS")

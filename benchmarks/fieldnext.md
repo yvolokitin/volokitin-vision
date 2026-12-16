@@ -89,7 +89,10 @@ The new version found 11 more people and produced 15 more false positives
 overall. Its 8K AP fell by 1.13 points. One scene group contributes 190 of
 the 192 labels in that sample. This result gives little evidence about new
 8K scenes. [Full counts, timings and prediction hashes](fieldnext-native.csv)
-include both versions. Set `NATIVE` to the prepared Pilot 31 dataset root.
+include both versions. The exact prepared Pilot 31 frames and annotations
+are external to this repository. The [evaluator](evidence31.py) checks their
+annotation and decoded pixel hashes. With those inputs, set `NATIVE` to
+the directory containing `native8/valid`, `uav/valid` and `sea/valid`.
 
 ```bash
 python -m benchmarks.field32_coco_native --checkpoint field.pt --device mps \
@@ -165,87 +168,73 @@ to constrain CPU memory use.
 
 ## Build and run
 
-The [builder](../tools/fieldnext_kit.py) requires a matching wheel from the
-checkout, the released parent and the original COCO Lab kit for its pinned
-Linux CPython 3.12 pycocotools 2.0.11 wheel. It includes local source and
-the project license. It excludes datasets, optimizer snapshots and previous
-results. Build into a fresh output directory with the project's pinned
-build dependencies. The distributed kit used `SOURCE_DATE_EPOCH=1770000000`.
+To repeat the 12 training runs, start in the repository root with Python
+3.12 and pip. The [builder](../tools/fieldnext_kit.py) checks the source
+wheel against this checkout and verifies SHA-256 for both public downloads.
+The evaluator targets Linux x86-64 even if you build the kit on macOS.
 
 ```bash
-SOURCE_DATE_EPOCH=1770000000 python -m build --wheel --no-isolation --outdir field-next-dist
-python -m tools.fieldnext_kit --parent VV-COCO-wide-rank.zip --lab VV-COCO-Lab.zip \
-  --wheel field-next-dist/*.whl --output rebuilt.zip
-python -I - <<'PY'
-from zipfile import ZipFile, ZipInfo
-with ZipFile("rebuilt.zip") as source, ZipFile("VV-Field-Next2.zip", "x") as dest:
-    for name in sorted(source.namelist()):
-        dest.writestr(ZipInfo(name), source.read(name))
-PY
-shasum -a 256 VV-Field-Next2.zip
+mkdir field-next-dist
+curl -fL 'https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/a8cefe32d8b5fa48639637f2147ac3de3044859c/VV-COCO-wide-rank.zip' \
+  -o field-next-dist/VV-COCO-wide-rank.zip
+python -m pip download --only-binary=:all: --no-deps --platform manylinux_2_17_x86_64 \
+  --python-version 3.12 --implementation cp --abi abi3 pycocotools==2.0.11 --dest field-next-dist
+SOURCE_DATE_EPOCH=1770000000 python -m pip wheel . --no-deps --wheel-dir field-next-dist
+python -m tools.fieldnext_kit --parent field-next-dist/VV-COCO-wide-rank.zip \
+  --evaluator field-next-dist/pycocotools-*.whl --wheel field-next-dist/volokitin_vision-*.whl \
+  --output VV-Field-Next2.zip
 ```
 
-The first kit stopped during the CUDA probe before any trial started.
-The preflight tried to compare CUDA buffers with CPU normalization constants
-during export. The corrected probe moves its model to CPU for serialization
-and reloads the exported model on the accelerator. The full training jobs
-already loaded the saved checkpoint on CPU before export. The corrected
-kit passed preflight on four RTX 3090 GPUs on 15 December 2026.
+Keep the ZIP and the SHA-256 printed by the builder. Pass that digest to
+`--kit-sha256` during replay. The original run used an earlier build with
+SHA-256 `960e8804e4d59ada3e230c12e92d902cf72db38adac13ed3220b62dde95f3f28`.
+For compatibility, `--lab VV-COCO-Lab.zip` can replace `--evaluator` when
+you already have the original kit. Both paths verify the same evaluator bytes.
 
-The corrected 15,655,213-byte distribution uses uncompressed ZIP members
-in lexical order with the default Python ZipInfo timestamp. It has the
-SHA-256 below. Its contents match a compressed build. A rebuilt kit may
-differ when the checkout or wheel metadata changes. Record the builder's
-final uncompressed SHA-256 and keep that archive for resume and verification.
-On the station with four free RTX 3090 cards use the existing Linux x86-64
-Python 3.12 environment with CUDA PyTorch, torchvision, Pillow and NumPy.
+For an optional local check, run `python -I VV-Field-Next2.zip check-cpu`
+with the Field dependencies and pycocotools 2.0.11 installed for your host.
+This tests two training updates, export, reload and prediction on synthetic data.
+
+For training, copy the ZIP to a Linux x86-64 machine with one to four idle
+RTX 3090 cards, Python 3.12, CUDA PyTorch, torchvision, Pillow and NumPy.
+Verify the transferred ZIP against the builder's digest and launch it from
+the directory containing the file.
 
 ```bash
-cd ~
-P=~/vv-3090-pilot01/.venv/bin/python
-echo '960e8804e4d59ada3e230c12e92d902cf72db38adac13ed3220b62dde95f3f28  VV-Field-Next2.zip' | sha256sum -c - &&
-  "$P" -I ~/VV-Field-Next2.zip --work ~/vv-field-next2 --gpus 0,1,2,3
-"$P" -I ~/VV-Field-Next2.zip status --work ~/vv-field-next2
+python -I VV-Field-Next2.zip --work ~/vv-field-next2
+python -I VV-Field-Next2.zip status --work ~/vv-field-next2
 tail -f ~/vv-field-next2/run.log
 ```
 
-Wait for `PASS preflight` and `Started PID` before disconnecting. Omit
-`--gpus` to select idle cards automatically. The launcher can reuse
-`~/vv-coco-lab/coco2017` or `~/vv-datasets` and rechecks every source
-file. Use `--cache PATH` for another location and `--offline` to forbid
-downloads. Allow 8 GiB for work files beyond the dataset. On interruption
-rerun the same command with the original kit and directory. Optimizer,
-model and EMA are checkpointed every 1,500 steps. The launcher checks
-completed trials and retries unfinished trials once per invocation.
+The launcher selects idle cards automatically. Use `--gpus 0,1,2,3` to
+choose specific cards. Wait for `PASS preflight` and `Started PID` before
+disconnecting. The launcher downloads COCO 2017 or verifies a local copy.
+Use `--cache PATH` for an existing cache and `--offline` to forbid downloads.
+Allow 8 GiB beyond the dataset. To resume, rerun the same command with the
+same ZIP and directory. Each job saves optimizer, model and EMA every 1,500 steps.
 
-## Return and verification
+## Verify a training run
 
-Send `~/vv-field-next2/VV-Field-Next-results.zip` and
-`~/vv-field-next2/VV-Field-Next-model.zip` separately. Each file has a
-15 MiB ceiling. The first includes all 12 summaries, fit settings,
-training logs, speed samples and the primary candidate's packed val2017
-stream. The second contains that candidate's portable model. Keep the
-station directory until verification is complete.
+The training directory contains `VV-Field-Next-results.zip` with summaries,
+fit settings, timing samples and the primary validation predictions.
+`VV-Field-Next-model.zip` contains the prespecified primary model.
+The v0.2.0 release uses `jobs/final-scale/VV-COCO-scale.zip`.
+Keep those files separate when comparing checkpoints.
 
-The [local replay tool](../tools/fieldnext_replay.py) requires the original
-trusted application, pycocotools 2.0.11 and both original instances JSON
-files under `$ROOT/annotations`. It validates the split, trial identities,
-training records, timing protocol and score summaries. It compares all
-returned Python code with the original application before any use of
-the weights. It treats the returned archives as data. It reports separately
-which AP scores were reproduced from predictions and which rely on the
-station report.
+The [replay tool](../tools/fieldnext_replay.py) uses the trusted training
+ZIP, pycocotools 2.0.11 and the original COCO instance annotations under
+`$ROOT/annotations`. It validates identities, training records, timings,
+selection and code hashes before scoring the archived predictions.
+Set `KIT_SHA256` to the digest recorded at build time.
 
 ```bash
+RUN="$HOME/vv-field-next2"
 python -m tools.fieldnext_replay --kit VV-Field-Next2.zip \
-  --results VV-Field-Next-results.zip --model VV-Field-Next-model.zip \
-  --root "$ROOT" --output checked-next
+  --kit-sha256 "$KIT_SHA256" --root "$ROOT" --output checked-next \
+  --results "$RUN/VV-Field-Next-results.zip" --model "$RUN/VV-Field-Next-model.zip"
 ```
 
-For a rebuilt kit supply `--kit-sha256` with the independently recorded
-digest. For other finalists add repeated `--artifact FILE` arguments for
-the corresponding `jobs/final-<variant>/VV-COCO-<variant>.bin` predictions
-and `.zip` models. Keep them separate from the earlier COCO Lab archives
-with the same names. Development AP, hardware identity and training
-history remain station reports. The verifier can establish consistency
-of those records and independently recompute supplied validation streams.
+For each additional finalist pass `--artifact` twice, once for its
+`jobs/final-<variant>/VV-COCO-<variant>.bin` predictions and once for the
+corresponding ZIP. The report distinguishes metrics calculated from
+predictions from training and timing information reported by the host.

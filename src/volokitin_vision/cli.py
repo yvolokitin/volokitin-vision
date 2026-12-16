@@ -191,8 +191,7 @@ def main():
         extra = "train" if adapter == "rfdetr" and args.action == "train" else adapter
         if extra == "spatial":
             extra = "detail"
-        requirement = f"volokitin-vision[{extra}]=={__version__}" if __version__ != "source" else f".[{extra}]"
-        parser.exit(1, f"{parser.prog}: {exc}. Install with python -m pip install '{requirement}'\n")
+        parser.exit(1, f"{parser.prog}: {exc}. From the source checkout run python -m pip install -e '.[{extra}]'\n")
     except (ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
 

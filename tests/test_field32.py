@@ -18,42 +18,23 @@ from volokitin_vision import load_model
     find_spec("torch") and find_spec("torchvision"), "Install field extra"
 )
 class FieldTests(unittest.TestCase):
-    def test_frozen_intervention_does_not_change_subsequent_predictions(self):
-        from benchmarks.field32_ablate import disable
-
-        model = self.torch.nn.Module()
-        model.detail = self.torch.nn.Identity()
-        model.eval()
-        x = self.torch.ones(1, 16, 8, 8)
-        with (
-            self.assertRaisesRegex(RuntimeError, "interrupt"),
-            disable(model, "detail"),
-        ):
-            self.assertEqual(model.detail(x).count_nonzero().item(), 0)
-            raise RuntimeError("interrupt")
-        self.assertIs(model.detail(x), x)
-        with self.assertRaises(ValueError), disable(model.train(), "detail"):
-            self.fail("Training-mode intervention was accepted")
-
-    def test_coco_view_sweep_reuses_the_live_decoder(self):
+    def test_released_coco_recipes_reuse_the_live_decoder(self):
         from unittest.mock import patch
 
-        from benchmarks.field32_coco_views import plans
+        from tools.pack_cocolab import RECIPES
 
-        candidates = list(plans())
-        self.assertEqual(len({json.dumps(c) for c in candidates}), 52)
-        self.assertEqual(sum(len(c["views"]) == 1 for c in candidates), 4)
         image = Image.new("RGB", (37, 29))
         raw = np.array([[0, 0, 35, 29, 0, 0.88, 0.91]], np.float32)
-        with patch.object(self.decode, "proposals", return_value=raw):
-            for recipe in candidates:
-                cached = self.decode.combine(
-                    [raw] * len(recipe["views"]), image.size, recipe
-                )
-                live = self.decode.infer(None, image, recipe)
+        for mode, count in (("fast", 1), ("quality", 6)):
+            with self.subTest(mode=mode):
+                recipe = self.decode.checked(RECIPES[mode])
+                cached = self.decode.combine([raw] * count, image.size, recipe)
+                with patch.object(self.decode, "proposals", return_value=raw) as draw:
+                    live = self.decode.infer(None, image, recipe)
+                self.assertEqual(draw.call_count, count)
                 np.testing.assert_array_equal(live, cached)
-            with self.assertRaises(ValueError):
-                self.decode.combine([], image.size, candidates[0])
+                with self.assertRaises(ValueError):
+                    self.decode.combine([], image.size, recipe)
 
     @classmethod
     def setUpClass(cls):

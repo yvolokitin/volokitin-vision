@@ -17,10 +17,8 @@ from pathlib import Path
 from tools import cocolab_data
 from tools import fieldnext_kit as kit
 from tools import fieldnext_verify as verify
-from tools.launch29 import detach
-from tools.launch31 import schedule
 from tools.launch_cocolab import evaluator, invoke, offline, preflight
-from tools.night09 import encode, now, read, save, sha
+from tools.field_runtime import detach, schedule, encode, now, read, save, sha
 from tools.pack_cocolab import archive, digest
 
 
@@ -327,14 +325,14 @@ def supervise(app, root, args, fd):
 
         if selection is None:
             stage = "screen"
-            failed = schedule(root, kit.SCREEN, done, cards, None, execute, update)
+            failed = schedule(kit.SCREEN, done, cards, execute, update)
             if failed:
                 update({}, failed, "PARTIAL")
                 return 1
             selection = lock_selection()
         stage = "final"
         jobs = (*kit.SCREEN, *selection["finalists"])
-        failed = schedule(root, jobs, done, cards, None, execute, update)
+        failed = schedule(jobs, done, cards, execute, update)
         if failed:
             update({}, failed, "PARTIAL")
             return 1

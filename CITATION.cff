@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Cite this software with the Git revision used in your experiment. For VV Field, also record the model version."
+type: software
+title: "Volokitin Vision"
+authors:
+  - family-names: "Volokitin"
+    given-names: "Yura"
+version: "0.4.0a1"
+repository-code: "https://github.com/yvolokitin/volokitin-vision"
+license: Apache-2.0
+keywords:
+  - object detection
+  - high-resolution images
+  - computer vision

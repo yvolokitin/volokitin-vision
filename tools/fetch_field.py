@@ -12,9 +12,11 @@ from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
 CURRENT = "0.2.0"
-CURRENT_URL = (
+CURRENT_URLS = (
+    "https://github.com/yvolokitin/volokitin-vision/releases/download/"
+    "vv-field-coco80-v0.2.0/VV-Field-v0.2.0.zip",
     "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
-    "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip"
+    "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip",
 )
 CURRENT_SHA256 = "5255e72d3a97ea85b83f028bc865e42305fda4874fef366f332a341e7d4fbecc"
 LEGACY = "0.1.0"
@@ -69,7 +71,7 @@ def _archive(variant, archive, version):
         urls = [f"{base.rstrip('/')}/VV-COCO-{variant}.zip" for base in MIRRORS]
     else:
         expected = {CURRENT_SHA256: (CURRENT, None)}
-        urls = [CURRENT_URL]
+        urls = CURRENT_URLS
         # Older offline examples supplied the previous default ZIP without flags.
         if archive is not None and version is None:
             expected[_legacy_digest("wide-rank")] = (LEGACY, "wide-rank")

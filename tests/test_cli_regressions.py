@@ -35,6 +35,13 @@ class CliRegressionTests(unittest.TestCase):
         with patch.object(sys, "argv", ["volokitin-vision", "predict", str(self.source), *map(str, args)]):
             cli.main()
 
+    def test_missing_field_dependencies_recommend_the_source_extra(self):
+        self.load.side_effect = ImportError("torch unavailable")
+        with self.assertRaises(SystemExit) as exc:
+            self.predict("--adapter", "field")
+        self.assertEqual(exc.exception.code, 1)
+        self.assertIn("python -m pip install -e '.[field]'", self.err.getvalue())
+
     def test_overlay_failure_keeps_structured_outputs(self):
         dest, coco, preview = (self.root / p for p in ("prediction.json", "coco.json", "preview.png"))
         Image.new("RGB", (8, 8)).save(self.source)

@@ -1,52 +1,22 @@
-# Full-frame benchmark
+# Evaluation and training
 
-[The development decision](decision.md) pins the person-only evaluation and
-the stopping rule. [Pilots 05 and 06](pilot05.md) describe the exploratory routing experiment,
-the native detector prototype and the optional CUDA quality queue.
-[Pilot 07](pilot07.md) examines tile boundaries. [Pilot 08](pilot08.md) tests
-input resolution and [Pilot 09](pilot09.md) compares local detail features
-with pretrained and fine-tuned controls on the same development frames.
-[Pilot 09 on CUDA](rtx09.md), [frozen controls](baselines18.md),
-[VV Vote](pilot21.md), [conditional inference](pilot24.md) and
-[Pilot 29 on RTX 3090](cuda29.md) record the subsequent comparisons.
-[Pilot 30](pilot30.md) tests published routing implementations, compares
-seven selectors at a fixed RF-DETR budget and follows missed targets from
-window selection through final ranking. See the [plan](protocol30.md),
-[MPS measurements](pilot30.csv), [verified RTX 3090 results](cuda30.md)
-and [offline CUDA instructions](station30.md).
-[Pilot 31](pilot31.md) compares H2-DETR window choices on VisDrone.
-The [four-GPU results](cuda31.md) and [per-run metrics](cuda31.csv)
-cover all 12 VV Lab fits and nine RF-DETR controls.
-[Pilot 32](field32.md) trains VV Field, measures its [ten-class recognition](field32-vis.csv)
-and [native person detection](field32-native.csv), and tests local transfer.
-[Pooled 4K and 8K results](field32-pooled.csv) compare two person checkpoints
-against six fixed settings. The [group analysis](field32.md#sensitivity-to-the-mix-of-scenes)
-shows how the result changes with the sample of scenes.
-See the [CPU measurements](field32_cpu.md), [MPS timings](field32-speed.csv)
-and [Field Lab results](fieldlab.md#verified-results). The four-GPU search
-selected one ten-class checkpoint with 33.61 AP at native scale and 38.04 AP
-at three scales on VisDrone DET.
-The [COCO results](field32-coco.csv) include [per-category scores](field32-coco-classes.csv)
-for all 80 classes. The [COCO analysis](field32-coco.md) measures the effect
-of training scale, crop policies and a fourth prediction level in six
-[matched continuations](field32-crops.csv).
-[COCO Lab](cocolab.md) tests a fourth prediction level and adaptive cell
-weighting in four controlled runs on 80 categories.
-The [single-pass quality experiment](field51.md) measures the limits of
-ranking fixed boxes and trains a lightweight head on the parent's proposals.
-The [Wide-Rank follow-up](field-next-local.md) tests resizing, proposal
-refinement and feature distillation on an M4 Max. [VV Field Edge](field-decoder.md)
-adds cross-object attention and side localization. It reached 34.91 AP on
-COCO val2017 with 9,987,081 parameters. [VV Field v0.2.0](fieldnext.md#results)
-reached 35.42 AP with 9,838,084 parameters. The report includes all four
-finalists, a fresh MPS evaluation and the 81-frame high-resolution check.
-[VV Relay](relay.md) records a negative result on frozen H2-DETR-S.
-The [same-depth controls](relay-controls.csv) show a loss of 0.374 AP for
-R3 and no clear gain for R4. Development of this head is paused.
-[VV Query](query.md) records the
-D-FINE-S experiment that failed confirmation before validation.
-Other experiments include [VV Lab refinement](rank32.md) and a
-[standalone architecture search on four GPUs](station32.md).
+| Goal | Start here |
+|---|---|
+| Reproduce the Songdo 4K car detection study | [Paper 01](../papers/paper01/README.md) |
+| Measure the current VV Field weights on COCO val2017 | [v0.2.0 results and verification](fieldnext.md#verification) |
+| Repeat the continuation training runs | [Inputs and commands](fieldnext.md#build-and-run) |
+| Compare VV Field releases on high-resolution images | [Native evaluation](fieldnext.md#high-resolution-images) |
+| Check the original four COCO-80 variants | [v0.1.0 results](cocolab.md) |
+| Evaluate VisDrone detection | [Dataset and scoring conventions](vismetric17.md) |
+| Profile whole-frame and tiled inference on your data | [Benchmark collector](#benchmark-collector) |
+| Estimate the potential of adaptive window selection | [Routing analysis](routing.md) and [decision protocol](decision.md) |
+
+Keep the dataset, label set, resolution, detection limit and timing scope
+fixed within a comparison. The Songdo study measures car recall and latency.
+The COCO benchmark measures box AP over 80 categories. The native image
+check evaluates people on a small development sample.
+
+## Benchmark collector
 
 From a checkout with the library and RF-DETR installed, use a small COCO Detection
 dataset with preassigned `train` and `valid` splits. Every category must match a
@@ -65,7 +35,7 @@ For one RTX 3090 use the same inputs and config with
 `CUDA_VISIBLE_DEVICES=0 python -m benchmarks.collect --dataset "$DATASET" --config configs/hires.json --output runs/bench-3090 --weights "$WEIGHTS" --device cuda`.
 Keep hardware, backend, weights, precision and source IDs fixed within comparisons.
 
-## What to read
+### Output files
 
 - `manifest.json` records model identity, weight SHA-256 when provided, software versions,
   runtime if reported by the adapter, dtype, device, hardware, head mapping,
@@ -103,7 +73,7 @@ Keep hardware, backend, weights, precision and source IDs fixed within compariso
   measured repeat. Only merged detections above the requested score count.
   This replay needs neither images nor a model. It does not compute COCO AP.
 
-## Timing scope
+### Timing scope
 
 The supplied config is a smoke comparison of whole-frame RF-DETR at 512 and
 960 and a complete overlapping grid at 512. Each method receives ten warmups
@@ -117,8 +87,8 @@ resident model tensors. MPS reports current allocator and driver bytes only.
 Peak process RSS covers the process lifetime, including startup and validation.
 
 Select a registered model through `--adapter` or the top-level `adapter` config
-key. If both are given they must agree. For a native DetailNet checkpoint
-set `"adapter": "detail"` and `"methods": {"detail": {"mode": "native"}}`,
+key. If both are given they must agree. For a VV Field checkpoint
+set `"adapter": "field"` and `"methods": {"field": {"mode": "native"}}`,
 then provide `--checkpoint`. For general collection, `--require-groups` checks
 that every train and validation image declares a capture `group_id`.
 The development diagnostic requires this automatically.

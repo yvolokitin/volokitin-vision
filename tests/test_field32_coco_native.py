@@ -136,3 +136,11 @@ class NativeCocoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "checkpoint changed"):
             self.evaluate()
         self.assertFalse((self.args.output / "report.json").exists())
+
+    def test_checkpoint_from_a_symlinked_model_cache(self):
+        link = self.args.checkpoint.with_name("cached.pt")
+        link.symlink_to(self.args.checkpoint)
+        self.args.checkpoint = link
+        self.evaluate()
+        report = json.loads((self.args.output / "report.json").read_bytes())
+        self.assertEqual(report["sha256"], self.adapter.weights_sha256)

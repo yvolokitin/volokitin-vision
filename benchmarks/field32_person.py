@@ -1,8 +1,7 @@
 """Field transfer with fixed sampling proportions from explicitly named training splits.
 
-Validation is deliberately absent. Use field32_trial native for evaluation in
-a separate process. Keep a person-only COCO transfer separate from aerial-only
-runs in reports.
+Evaluate COCO checkpoints separately with benchmarks.field32_coco. Keep
+person-only COCO transfer and aerial-only runs separate in reports.
 """
 
 from __future__ import annotations

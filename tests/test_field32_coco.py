@@ -18,33 +18,6 @@ from benchmarks import field32_all
 
 
 class TransferTests(unittest.TestCase):
-    def test_long_recall_competes_with_short_boxes_and_preserves_score_order(self):
-        from benchmarks.field32_long import matching
-
-        # A short target takes the first detection. The second can match only
-        # the long target. Filtering by length before matching inflates TP75.
-        overlap = np.array([[0.90, 0.30], [0.85, 0.60]])
-        self.assertEqual(matching(overlap, 0.75).tolist(), [0, -1])
-        self.assertEqual(matching(overlap, 0.50).tolist(), [0, 1])
-        ties = np.array([[0.75, 0.50], [0.75, 0.90]])
-        self.assertEqual(matching(ties, 0.75).tolist(), [-1, 0])
-
-    def test_long_recall_rejects_replaced_stream_and_wrong_order(self):
-        from benchmarks.field32_long import COCO_SHA256, evaluate
-
-        line = b'{"id": 71, "rows": []}\n'
-        report = {
-            "labels_sha256": COCO_SHA256,
-            "category": "COCO-80",
-            "frames": 5000,
-            "maxDets": 100,
-            "predictions_sha256": "0" * 64,
-        }
-        with self.assertRaisesRegex(ValueError, "digest mismatch"):
-            evaluate("fixture", report, [line], ([71], {1}, {}))
-        with self.assertRaisesRegex(ValueError, "Bad image ID"):
-            evaluate("fixture", report, [line], ([72], {1}, {}))
-
     @unittest.skipUnless(
         find_spec("torch") and find_spec("pycocotools"), "COCO evaluator"
     )

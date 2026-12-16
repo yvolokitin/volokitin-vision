@@ -1,7 +1,7 @@
-"""Run from a directory containing street_4k.jpg and street_8k.jpg."""
-from volokitin_vision import VVHiResSmall
+"""Use field.pt, street_4k.jpg and street_8k.jpg in the working directory."""
+from volokitin_vision import load_model
 
-model = VVHiResSmall(pretrained=True, device="auto")
+model = load_model("field", checkpoint="field.pt")
 people = model.predict("street_4k.jpg", classes=["person"])
 scene = model.predict("street_8k.jpg", classes=["person", "bicycle", "car"])
 everything = model.predict("street_4k.jpg")

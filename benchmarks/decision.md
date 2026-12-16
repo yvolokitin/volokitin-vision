@@ -103,7 +103,7 @@ These strata are descriptive. The decision pools all scenes.
 
 Two earlier analyses shared the same v2 collection hash. Reports without
 `decision.comparison` used only cheap routes. Later ones also included whole
-frames, including [Pilot 07](pilot07.md) with 10,000 draws. Keep those reports
+frames, including [Pilot 07](https://github.com/yvolokitin/volokitin-vision/blob/80d1e749236fb35f4e5075d1dbb46aa67e0fc963/benchmarks/pilot07.md) with 10,000 draws. Keep those reports
 intact and use their original checkout to reproduce the historical intervals.
 Use a new output path for v3. Reanalysis of those same scenes is exploratory.
 

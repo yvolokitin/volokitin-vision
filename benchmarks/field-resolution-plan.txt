@@ -1,9 +1,0 @@
-15 December 2026. Single-scale transfer of the locked VV Field Edge checkpoint.
-Use the same weights, scores, box distribution mean, RGB interpolation,
-right/bottom padding, no TTA or ensembling. Change the length of the long
-side and the square tensor extent together. Compare 512, 640, 768, 896 and
-1024 on dev. Each input must use exactly one forward. Prefer highest AP,
-then smaller input. Advance a changed scale only if dev AP is at least 0.20
-above 640. Confirm only that scale and 640 on reserve, requiring AP +0.20 and
-no loss of more than 0.2 small AP. Only a passing scale may reach val2017.
-All training-split results are exploratory. Keep 640 as primary for comparison.

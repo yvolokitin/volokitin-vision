@@ -1,128 +1,94 @@
 # Volokitin Vision backend guide
 
-For the current VV Field model, start with the [model card and usage examples](../README.md).
-This guide covers the package defaults, the RF-DETR adapter, dataset format,
-evaluation, older adapters and development workflows. Commands without
-`--adapter field` use the default RF-DETR adapter unless another is named.
+Start with [VV Field](../README.md) to detect objects in high-resolution
+photographs or train on your own categories. The examples below specify
+`--adapter field` explicitly. Omitting `--adapter` selects
+[RF-DETR Small](#rf-detr-small) for compatibility with existing scripts.
 
 ## Install
 
-Use Python 3.11–3.13. For inference on macOS or Linux, start in a clean environment.
+Use Python 3.11–3.13. In a checkout of this repository, run the following
+commands from the top-level directory. The shell examples use macOS or Linux.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install 'volokitin-vision[rfdetr]==0.4.0a1'
+python -m pip install -e '.[field]'
 volokitin-vision doctor
-volokitin-vision --help
-volokitin-vision classes
+python -m tools.fetch_field --version 0.2.0 --output field.pt
+volokitin-vision classes --adapter field --checkpoint field.pt
 ```
 
-| Install with `python -m pip install` | Features |
-| --- | --- |
-| `volokitin-vision==0.4.0a1` | Offline classes, image geometry, tiling, COCO validation, metrics and custom adapters. Only NumPy and Pillow are required. |
-| `'volokitin-vision[rfdetr]==0.4.0a1'` | Pretrained RF-DETR Small inference and evaluation. |
-| `'volokitin-vision[train]==0.4.0a1'` | RF-DETR inference and fine-tuning. Install this extra before the training example below. |
-| `'volokitin-vision[detail]==0.4.0a1'` | PyTorch for native detectors. The current source checkout adds VV Spatial. |
-| `'volokitin-vision[legacy]==0.4.0a1'` | OpenCV dependency for historical scripts in the source checkout. |
+The downloader tries [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.2.0)
+and falls back to a pinned Hugging Face revision. It checks the ZIP's
+SHA-256 before extracting the checkpoint. For an offline installation with dependencies already installed,
+pass `--archive VV-Field-v0.2.0.zip` to the downloader or use the
+[PyTorch checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.2.0/VV-Field-v0.2.0.pt)
+directly as `field.pt`. Only load files from a trusted source.
 
-The command also works as `python -m volokitin_vision`. For scripts written
-against the development checkout, replace the leading `vv` with
-`volokitin-vision` or see the [compatibility instructions](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md).
-The unrelated [vv project](https://pypi.org/project/vv/) installs a command of that name.
-This wheel installs only `volokitin-vision`.
+| Install from the checkout | Purpose |
+|---|---|
+| `python -m pip install -e .` | Dataset validation, geometry, metrics and adapter registration |
+| `python -m pip install -e '.[field]'` | VV Field inference and fine-tuning |
+| `python -m pip install -e '.[rfdetr]'` | RF-DETR inference and evaluation |
+| `python -m pip install -e '.[train]'` | RF-DETR inference and training |
+| `python -m pip install -e '.[detail]'` | Experimental Spatial and DetailNet adapters |
+| `python -m pip install -e '.[legacy]'` | OpenCV for [historical Songdo scripts](legacy.md) |
 
-On Linux with an NVIDIA GPU install a [matching PyTorch and torchvision build](https://pytorch.org/get-started/locally/)
-before installing the extras. Use `--device auto` to prefer CUDA, then MPS,
-then CPU. An explicitly requested unavailable device raises an error.
-Use `--device mps` on an Apple Silicon Mac or
-`CUDA_VISIBLE_DEVICES=0 volokitin-vision predict street_4k.jpg --device cuda --classes person --json people.json`
-on a single RTX 3090.
-
-By default RF-DETR downloads its official Small COCO weights on first use.
-Set `RF_HOME` to a directory containing `rf-detr-small.pth` to use that cache.
-You can also pass `--weights /path/to/rf-detr-small.pth` or
-`VVHiResSmall(weights="rf-detr-small.pth")`. Supply only trusted local files.
-With `HF_HUB_OFFLINE=1`, supply a local file or populate the RF-DETR
-cache first. For a trained VV model use `--checkpoint` or `from_checkpoint`.
+Use `python -m volokitin_vision` as an alternative to `volokitin-vision`.
+On Linux with NVIDIA hardware, install compatible [PyTorch and torchvision
+builds](https://pytorch.org/get-started/locally/) before the extras.
+`--device auto` tries CUDA, MPS and CPU in that order. To choose a device,
+pass `--device cuda`, `--device mps` or `--device cpu` to the model command.
 
 ## Detect without training
 
-Place your own files at the example paths or use absolute paths. The package
-does not include images or weights. Use **new** output filenames each time.
-CLI predictions go to stdout as JSON and logs to stderr. Use `--json -` for
-stdout or `--json FILE` for a file and a JSON response giving its path.
-Use `--image-id` together with `--coco`. Output paths are checked before model
-loading, including aliases of existing inputs. Files are staged privately
-on the target filesystem and each is published atomically using a hard link.
-Use a filesystem that supports hard links. Normal file permissions apply
-(0644 with umask 022). A race or interruption between publications may leave
-a subset of complete files. If rendering an overlay fails after inference,
-the command reports a failure and keeps the published JSON and COCO results.
-SIGTERM and SIGHUP with default handlers allow normal cleanup. SIGKILL can
-leave temporary files. Use explicitly converted 8-bit inputs. High-bit
-depth integer and floating point samples are rejected before RGB conversion
-where Pillow exposes their original depth. Prefer a path when in doubt.
-A previously decoded Pillow RGB image may already have lost this information.
+Replace `photo.jpg` with an 8-bit image. Omit `--classes` for all classes,
+or list names exactly as reported by `classes`. Quote multi-word names.
 
 ```bash
-volokitin-vision predict street_4k.jpg --classes person --json people.json --overlay people.jpg
-volokitin-vision predict street_8k.jpg --classes person bicycle car --batch-size 4 \
-  --tile-size 1024 --overlap 192 --score 0.25 --iou 0.5 \
-  --json scene.json --overlay scene.jpg --coco results.json --image-id 8
-volokitin-vision predict street_4k.jpg --mode whole --input-size 960 --json whole.json
-volokitin-vision predict street_4k.jpg --classes person --mode context --overlay people-context.jpg
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
+  --classes person bicycle car "traffic light" --score 0.25 \
+  --json boxes.json --overlay marked.jpg --coco results.json --image-id 8
 ```
 
 ```python
-from volokitin_vision import VVHiResSmall
+from volokitin_vision import load_model
 
-model = VVHiResSmall(pretrained=True, device="auto")
-people = model.predict("street_4k.jpg", classes=["person"])
-scene = model.predict("street_8k.jpg", classes=["person", "bicycle", "car"])
-everything = model.predict("street_4k.jpg")
-people.save_json("api-people.json")
-scene.save_overlay("api-scene.jpg")
-scene.save_coco("api-results.json", image_id=8)
+model = load_model("field", checkpoint="field.pt", device="auto")
+result = model.predict("photo.jpg", classes=["person"], score=0.25)
+result.save_json("people.json")
+result.save_overlay("people.jpg")
+result.save_coco("people.coco.json", image_id=8)
 ```
 
-- `classes=None` keeps all supported classes. The COCO map contains 80 names.
-  An empty list, a single string or an unknown name raises `ValueError`.
-  Quote multi-word CLI names such as `"traffic light"`. Use `volokitin-vision classes` offline.
-- Coordinates are absolute xyxy pixel edges after EXIF orientation. Right and
-  bottom are exclusive. JSON includes backend, version, device, width, height,
-  package version, weight hash, rejection counters, stage timings in milliseconds, window origins, class name, dataset category ID
-  and score. COCO results use xywh with `width = x2 - x1`, `height = y2 - y1`.
-- The default grid crops the original before resizing. A 1024-pixel tile with
-  192 pixels of minimum overlap gives 15 windows at 4K and 45 at 8K in either
-  orientation. Edge windows align to the final pixel. Short axes stay short.
-  The detector resizes each crop to 512² and returns crop pixels. Only the
-  crop offset is added. `--input-size` must be a positive multiple of 32.
-- Batch size defaults to four. Memory pressure retries smaller batches and
-  records the change. A one-image failure propagates. The decoded RGB frame
-  must fit in host memory. Scores must exceed `--score`.
-- The default `tiled` mode matches same-class observations that agree inside the
-  shared part of overlapping windows (visible IoU ≥ 0.65). A partial view
-  can yield to a larger one even at higher confidence. Aligned opposite
-  cuts can form a single box across tiles (`tile_id=-1`, contributing tile
-  IDs under `stats.joins`). Greedy same-class NMS suppresses IoU above `--iou`.
-  Unobserved gaps, occlusion and dense overlapping people can still produce
-  incorrect joins or duplicates. Compare `--mode whole --input-size 960` on
-  close-ups.
-- The experimental `--mode context` targets large people crossing tile boundaries. A separate
-  full-frame pass at the same network input size can confirm fragments or
-  distinguish neighbors. It contributes no extra output boxes. A single
-  full-frame window needs no second pass. Overlapping or nested people
-  can still merge if the overview misses them. The overview costs an extra
-  batch. An out-of-memory error on that batch alone triggers a warning
-  and falls back to tiled inference. Check `stats.mode`, `stats.fallback`
-  and [measurements and limitations](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot07.md).
-- For the original grid policy use `mode="tiled", merger=volokitin_vision.tiling.nms`
-  in Python. This also lets you reproduce earlier checkpoint evaluations.
+VV Field uses `native` mode. It manages its own windows, batching and
+duplicate suppression. Leave crop size, overlap, input size, batch size and
+NMS options at their inference defaults. The decoded image must fit in host
+memory. The adapter retains up to 500 detections across all categories
+before the requested class filter. Scores must exceed `--score`.
+
+### Reading and saving results
+
+- Coordinates refer to the upright image after applying EXIF orientation.
+  JSON uses pixel edges `[left, top, right, bottom]` with exclusive right and
+  bottom bounds. COCO uses `[left, top, width, height]` and requires an
+  integer image ID. In Python, supply a sequence of names or `classes=None`.
+- JSON reports the adapter in `backend`, its interface version in `version`,
+  the library version in `package_version` and the file digest in
+  `weights_sha256`. Record the model release alongside the digest.
+  `stats.timings_ms.total` excludes image decoding and file export.
+- CLI results go to stdout as JSON and logs go to stderr. With `--json FILE`,
+  stdout reports the saved path. Use fresh output filenames on a filesystem
+  that supports hard links. Each file is published atomically. If overlay
+  rendering fails after inference, previously written JSON and COCO files
+  remain available.
+- Convert high-bit-depth and floating-point inputs explicitly to 8-bit
+  images. Some decoders discard the original depth before validation.
 
 ## Train on your own classes
 
-Prepare two **full-image** COCO splits before running the command.
+Prepare two splits of **full images** with COCO Detection annotations.
 
 ```text
 my_dataset/
@@ -134,8 +100,8 @@ my_dataset/
     block-b.jpg
 ```
 
-A minimal training JSON looks like this. Use a different photograph and its
-annotations for validation. Keep the same categories in both files.
+Here is a minimal `train/_annotations.coco.json`. Use a different photograph,
+scene group and annotations in the validation split. Keep the same categories.
 
 ```json
 {
@@ -145,145 +111,113 @@ annotations for validation. Keep the same categories in both files.
 }
 ```
 
-Use split-relative image paths, upright dimensions and at least one pixel per side in xywh
-boxes inside each frame. Category IDs are nonnegative integers. Label **all**
-targets. Images with no annotations are valid negatives. The training split
-needs a positive example. Crowd and ignore flags are rejected. The loader
-rejects matching RGB pixels and shared `group_id`, `sequence_id` or `video_id`
-across splits. Keep related captures together yourself, including re-encodes
-the pixel check cannot identify. Use COCO Detection from AnnotateIt if it
-matches this schema. A native AnnotateIt export was unavailable for validation.
+Use nonnegative integer IDs, split-relative filenames and upright image
+dimensions. Label all targets with boxes inside the frame and at least one
+pixel per side. Images without boxes are valid negatives. The training split
+needs a positive example. Crowd and ignore flags must be zero or absent.
 
-For VV Field, use the [Field training commands](../README.md#train-on-your-own-classes)
-with this dataset. The examples below train RF-DETR.
+Keep related captures together. The loader rejects duplicate decoded pixels
+and scene identifiers shared across splits. Use `--require-groups` on
+`train` and `evaluate` to require one common key on every image. Supported
+keys are `group_id`, `sequence_id`, `video_id` and `scene_id`. Re-encoding
+or cropping can defeat a pixel-only duplicate check.
 
 ```bash
-volokitin-vision train --dataset my_dataset --epochs 1 --batch-size 2 --output-dir my_run
-volokitin-vision classes --checkpoint my_run/model.pt
-volokitin-vision predict unseen_8k.jpg --checkpoint my_run/model.pt --json predictions.json --overlay custom.jpg
-volokitin-vision evaluate --checkpoint my_run/model.pt --dataset my_dataset --match-iou 0.5 --json metrics.json
+volokitin-vision train --adapter field --checkpoint field.pt \
+  --dataset my_dataset --epochs 1 --batch-size 2 --output-dir trained
+volokitin-vision classes --adapter field --checkpoint trained/model.pt
+volokitin-vision predict unseen.jpg --adapter field \
+  --checkpoint trained/model.pt --json predictions.json
 ```
 
-The Python equivalent below uses a new output directory. The two example
-files in [examples](https://github.com/yvolokitin/volokitin-vision/tree/main/examples) can also be run directly.
+For each epoch, VV Field takes one focused crop per labeled object plus
+one extra crop per training image. `--input-size` sets the training crop
+resolution, default 384, in multiples of 32 from 128 to 1024. The trainer
+chooses the source regions. Omit external tiling and visibility options.
+The new classifier uses the dataset categories. Review `initial_rows` and
+`association` in the report to see how source classes initialized new ones.
+
+In Python, choose a fresh output directory for each run.
 
 ```python
-from volokitin_vision import VVHiResSmall
+from volokitin_vision import load_model
 
-model = VVHiResSmall(pretrained=True, device="auto")
-run = model.train(dataset="my_dataset", epochs=1, output_dir="api-run")
-restored = VVHiResSmall.from_checkpoint(run.checkpoint, device="auto")
-result = restored.predict("unseen_8k.jpg")
-result.save_json("api-predictions.json")
+source = load_model("field", checkpoint="field.pt")
+run = source.train(dataset="my_dataset", epochs=1, output_dir="api-run")
+restored = load_model("field", checkpoint=run.checkpoint)
+restored.predict("unseen.jpg").save_json("api-predictions.json")
 ```
 
-RF-DETR training makes lossless PNG tiles on train only. Validation uses
-full images. A visible fragment must retain ≥25% of the original box area
-and measure ≥1 px per side both at source and after resizing to the network
-input. Tune `--min-visibility` and the source-pixel `--min-side` for your
-data. Excluded regions are filled with neutral gray except where a retained
-box overlaps. Inspect the excluded IDs, visibility and masks in
-`tiles/manifest.json`. If an eligible object is lost across the entire grid,
-the trainer adds a crop containing it in full and skips otherwise negative
-windows that mask it. See [coverage and exceptions](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/training-tiles.md).
-Sorted dataset IDs map to contiguous head
-indices, e.g. 7 → 0 and 42 → 1. One extra logit is reserved. The COCO head
-uses sparse indices, including person 1 and car 3.
+The starting model stays unchanged. Keep `model.pt`, `config.json` and
+`report.json` together for reproducibility. Only `model.pt` is needed for
+inference with the installed package. A new Field training run can start
+from this checkpoint with a fresh optimizer. One epoch checks the workflow.
+Measure quality on independent scenes before deployment.
 
-The single-device trainer copies the base model, freezes the backbone, resets
-the primary and proposal classifiers and updates the decoder and heads with
-RF-DETR's own matching and loss functions. It defaults to 512² inputs, AdamW,
-gradient clipping, seed 42 and a default learning rate of 0.0001. It saves the
-last epoch. `run.model` holds the trained copy. The starting object stays
-unchanged. Use a **new output directory** per run.
-
-`model.pt` is self-contained with the full state dict, class map, base hash,
-settings and versions. The current checkout writes RF checkpoints in
-`vv-hires/2` with mandatory input and tiling settings. It still loads
-`vv-hires/1` checkpoints. Older readers only supporting v1 cannot open v2.
-Keep `config.json` and `report.json` for provenance.
-Loading uses a fresh architecture with starter weights disabled, followed by
-strict parameter restoration. Initialization warnings about random weights
-can appear before the state is loaded. A missing or incompatible checkpoint
-fails. Prediction and evaluation inherit tile size, overlap and detector input
-size from the saved RF settings. Explicit changes emit a warning. A seed fixes
-sampling and initialization but cannot guarantee bit-identical MPS training.
-Failed runs are staged privately so the requested output path can be retried.
-Training resume and optimizer restoration are outside this format.
-
-Evaluation matches score-sorted predictions to unused objects of the same
-class at IoU ≥ 0.5 by default on merged, full validation frames. It outputs
-TP, FP, FN, precision and recall per class. Undefined ratios are `null`.
-Add `--ap` to measure 101-point AP at IoU 0.50–0.95, AP50, small area
-(<1024 source px²) and height strata for the evaluated classes. AP uses the
-top 500 merged detections per frame across classes by default. Per-input
-candidate limits still apply. AP uses all scores above zero. TP, FP and FN
-use `--score` (default 0.25), including when `--ap` is set. The JSON reports
-these thresholds in `average_precision.score_exclusive` and `score_exclusive`.
-In `tiled` and `context`, only candidates above 0.25 can change seam geometry.
-The detector supplies candidates above `min(score, 0.25)`. Lower scores
-participate in ordinary NMS, then the requested output threshold applies.
-For fixed candidate scores this keeps the AP sweep consistent with a direct
-prediction at the deployment threshold. This evaluator accepts standard
-non-crowd boxes. Use the official evaluator for each public benchmark.
-A one-epoch run tests the workflow. Measure accuracy on independent scenes.
-
-## Native detector development
-
-**VV Spatial** is a source-checkout research model. It reads a full image,
-processes bounded blocks of original pixels and learns classes and box
-geometry in separate heads. It supports training from scratch or from a
-local, trusted Spatial checkpoint. The package does not include Spatial weights.
-Use pretrained RF-DETR Small for the default person workflow.
+## Evaluate
 
 ```bash
-python -m pip install -e '.[detail]'
-volokitin-vision train --adapter spatial --dataset my_dataset --output-dir spatial_run --epochs 1 --lr 0.002
-volokitin-vision predict example.png --adapter spatial --checkpoint spatial_run/model.pt --json detections.json
-volokitin-vision train --adapter spatial --checkpoint spatial_run/model.pt --dataset another_dataset --output-dir transfer_run
+volokitin-vision evaluate --adapter field --checkpoint trained/model.pt \
+  --dataset my_dataset --match-iou 0.5 --score 0.25 --ap --json metrics.json
 ```
 
-In Python, load `load_model("spatial", checkpoint="spatial_run/model.pt")`.
-The checkpoint carries the class map. Transfer keeps matching class names
-and reinitializes new outputs. The optimizer starts a new run. The example
-checks the workflow. See [training and evaluation](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/pilot17.md)
-for the separate research protocol and limitations.
+The evaluator validates both splits and scores the full `valid` images.
+Category IDs and names must match the model. Write results outside the
+dataset splits.
 
-The built-in `detail` adapter is experimental and has no pretrained weights.
-Its pilot failed the full-frame quality check. Start on **small** images
-with well-separated object centers. Full-frame gradients are memory-intensive
-and the head can represent one center per class per 8 × 8 cell.
+- At the operating threshold, detections above the requested score match
+  unused boxes of the same class in descending score order. The minimum
+  overlap defaults to IoU 0.50. The report lists true positives, false
+  positives, misses, precision and recall per class.
+- `--ap` additionally ranks detections above zero and averages 101-point
+  interpolated precision over IoU 0.50–0.95. It reports AP, AP50,
+  small-object AP (area below 1,024 pixel²) and AP by height. The default
+  budget is 500 predictions per frame across classes. Model limits still
+  apply. The JSON uses fractions from 0 to 1 and `null` for undefined values.
+  For published COCO results use the [benchmark protocol](../benchmarks/README.md).
+
+## RF-DETR Small
+
+This optional adapter uses `rfdetr==1.13.2`. On first use it downloads the
+official Small COCO weights. For offline use set `HF_HUB_OFFLINE=1` and
+pass `--weights rf-detr-small.pth` or point `RF_HOME` at the cache directory
+containing that file. Use `--checkpoint` for a fine-tuned model.
 
 ```bash
-python -m pip install 'volokitin-vision[detail]==0.4.0a1'
-volokitin-vision train --adapter detail --dataset small_dataset --tile-size 128 --output-dir native_run
-volokitin-vision predict example.png --adapter detail --mode native --checkpoint native_run/model.pt
+python -m pip install -e '.[rfdetr]'
+volokitin-vision predict photo.jpg --adapter rfdetr --classes person --json tiled.json
+volokitin-vision predict photo.jpg --adapter rfdetr --mode whole --input-size 960 --json whole.json
+volokitin-vision predict photo.jpg --adapter rfdetr --mode context --json context.json
 ```
 
-[Adapter registration and checkpoint ownership](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/adapters.md) cover
-installed plugins and Python factories. [The locked diagnostic](https://github.com/yvolokitin/volokitin-vision/blob/main/benchmarks/decision.md)
-defines the evidence needed before the next routing study.
+| Mode | Behavior and limits |
+|---|---|
+| `tiled` (default) | 1024-pixel windows overlap by at least 192 pixels. Shared evidence can join box fragments. Occlusion and nearby objects can cause duplicates or incorrect joins. |
+| `whole` | One view of the entire image. Useful for close-ups. Small objects may disappear after resizing. |
+| `context` | An experimental overview helps resolve tile boundaries. It adds no new boxes and can merge neighbors. If the overview runs out of memory the result falls back to `tiled`. Check `stats.mode` and `stats.fallback`. |
+
+The default network input is 512 × 512. Use multiples of 32 for
+`--input-size`. The default batch of four crops shrinks on allocation
+failure. For the original grid merger in Python, pass `mode="tiled"` and
+`merger=nms` after importing `nms` from `volokitin_vision.tiling`.
+
+```bash
+python -m pip install -e '.[train]'
+volokitin-vision train --adapter rfdetr --dataset my_dataset --epochs 1 --output-dir rf-run
+volokitin-vision predict unseen.jpg --adapter rfdetr --checkpoint rf-run/model.pt --json rf.json
+```
+
+The trainer freezes the backbone, resets the classifiers and updates the
+decoder and heads. Inspect the [training crop manifest](training-tiles.md)
+for masked regions and recovered boxes. The CLI starts training from
+pretrained weights. Prediction and evaluation inherit the saved tiling and
+input settings. The current reader accepts `vv-hires/1` and `vv-hires/2`
+files. The [Python examples](../examples) use VV Field.
 
 ## Development
 
-Run these commands from a [source checkout](https://github.com/yvolokitin/volokitin-vision) in a fresh environment.
-
-```bash
-python -m pip install -e .
-python -m unittest discover -s tests -v
-python -m pip wheel --no-deps . -w dist
-```
-
-The fast tests run offline. To include real training and a fresh-process
-round trip with a small local dataset, install the training extra and set
-
-```bash
-VV_INTEGRATION=1 VV_WEIGHTS="$RF_HOME/rf-detr-small.pth" VV_DATASET=my_dataset \
-  python -m unittest discover -s tests -p test_hires_integration.py -v
-```
-
-The library lives in [src/volokitin_vision](https://github.com/yvolokitin/volokitin-vision/tree/main/src/volokitin_vision). The
-checkout also contains [vv](https://github.com/yvolokitin/volokitin-vision/tree/main/vv) for historical Songdo commands, original
-algorithms and model export. This code and VV-CarMap are source-only. D-FINE is [planned](https://github.com/yvolokitin/volokitin-vision/blob/main/src/volokitin_vision/detectors/dfine/README.md).
-The [paper directory](https://github.com/yvolokitin/volokitin-vision/blob/main/papers/paper01/README.md) only describes reproducibility.
-See [dataset provenance](https://github.com/yvolokitin/volokitin-vision/blob/main/DATASETS.md) and [the legacy guide](https://github.com/yvolokitin/volokitin-vision/blob/main/docs/legacy.md).
+From a source checkout with the desired extras installed, run
+`python -m unittest discover -s tests -v`. Tests that need external data
+or additional dependencies can be skipped. See the [adapter guide](adapters.md)
+for custom detectors and experimental models, [dataset notes](../DATASETS.md)
+for provenance and [Paper 01](../papers/paper01/README.md) for reproduction.

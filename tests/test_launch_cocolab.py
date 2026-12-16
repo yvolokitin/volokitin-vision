@@ -13,10 +13,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from tools import launch31
+from tools import field_runtime
 from tools import launch_cocolab as lab
 from tools import pack_cocolab as kit
-from tools.night09 import read, save, sha
+from tools.field_runtime import read, save, sha
 
 IDENTITY = "a" * 64
 CARDS = {"0": ("GPU-first", "driver"), "1": ("GPU-second", "driver")}
@@ -365,8 +365,8 @@ class StationTests(unittest.TestCase):
             patch.object(
                 lab.shutil, "disk_usage", return_value=SimpleNamespace(free=100 * 2**30)
             ),
-            patch.object(launch31, "time", clock),
-            patch.object(launch31, "still_idle", side_effect=lambda i, uid: i != "0"),
+            patch.object(field_runtime, "time", clock),
+            patch.object(field_runtime, "still_idle", side_effect=lambda i, uid: i != "0"),
             patch.object(lab, "invoke", side_effect=invoke),
             redirect_stdout(StringIO()),
         ):

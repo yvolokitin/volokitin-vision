@@ -9,7 +9,7 @@ import unittest
 if importlib.util.find_spec("torch") is not None:
     import torch
 
-    from benchmarks.detail_net import DetailNet
+    from volokitin_vision.detectors.detail_net import DetailNet
 else:
     torch = None
 
@@ -178,7 +178,7 @@ class DetailNetTests(unittest.TestCase):
 
     def test_native_model_and_preserved_dtype(self):
         from PIL import Image
-        from benchmarks.detail_native import DetailDetector
+        from volokitin_vision.detectors.detail import DetailDetector
 
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "detail.pt"
