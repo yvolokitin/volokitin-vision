@@ -22,12 +22,14 @@ detectors/__init__ detectors/detail detectors/detail_net detectors/device
 detectors/spatial detectors/spatial_net
 detectors/field/__init__ detectors/field/net detectors/field/multi
 detectors/field/sample detectors/field/decode detectors/field/consensus detectors/field/train detectors/field/grouped
+detectors/field/v04/__init__ detectors/field/v04/backbone detectors/field/v04/model
+detectors/field/v04/coco detectors/field/v04/learn detectors/field/v04/train
 detectors/rfdetr/__init__ detectors/rfdetr/classes detectors/rfdetr/fit
 evaluation/__init__ evaluation/ap export/__init__ export/files inference/__init__
 models/__init__ models/hires/__init__ tiling/__init__ tiling/seams training/__init__
 """.split()
-SOURCE_FILES = {".gitignore", "LICENSE", "README.md", "CHANGELOG.md", "pyproject.toml"}
-DIST_INFO = {"METADATA", "WHEEL", "entry_points.txt", "licenses/LICENSE", "RECORD"}
+SOURCE_FILES = {".gitignore", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "pyproject.toml"}
+DIST_INFO = {"METADATA", "WHEEL", "entry_points.txt", "licenses/LICENSE", "licenses/NOTICE", "RECORD"}
 PRIVATE = re.compile(
     rb"/(?:Users|Volumes|home|private/tmp)/|[A-Za-z]:\\Users\\|-----BEGIN [A-Z ]*PRIVATE KEY-----"
     rb"|(?:pypi-|gh[pousr]_|github_pat_)[a-zA-Z0-9_-]{20,}|AKIA[A-Z0-9]{16}"
@@ -109,6 +111,7 @@ def check_dist(directory):
             source = ROOT / "src" / item.filename if item.filename in modules else None
             compare(item.filename, archive.read(item), source)
         compare("wheel license", archive.read(info + "licenses/LICENSE"), ROOT / "LICENSE")
+        compare("wheel notice", archive.read(info + "licenses/NOTICE"), ROOT / "NOTICE")
         metadata = archive.read(info + "METADATA")
         if archive.read(info + "entry_points.txt").splitlines() != [
             b"[console_scripts]", b"volokitin-vision = volokitin_vision.cli:main"
@@ -130,10 +133,12 @@ def check_dist(directory):
     message = BytesParser().parsebytes(metadata)
     for field, expected in {
         "Name": "volokitin-vision", "Version": version, "License-Expression": "Apache-2.0",
-        "License-File": "LICENSE", "Description-Content-Type": "text/markdown",
+        "Description-Content-Type": "text/markdown",
     }.items():
         if message.get_all(field) != [expected]:
             raise ValueError(f"Wrong metadata for {field}")
+    if sorted(message.get_all("License-File", [])) != ["LICENSE", "NOTICE"]:
+        raise ValueError("Missing or unexpected license files")
     check_requirements(message, project)
     if Counter(message.get_all("Provides-Extra", [])) != Counter(project["optional-dependencies"].keys()):
         raise ValueError("Missing or unexpected extras")

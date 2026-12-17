@@ -199,7 +199,10 @@ def _architecture(row):
 
 
 def load_record(path):
-    row = torch.load(Path(path), map_location="cpu", weights_only=True)
+    return validate_record(torch.load(Path(path), map_location="cpu", weights_only=True))
+
+
+def validate_record(row):
     if (
         not isinstance(row, dict)
         or not isinstance(row.get("names"), (list, tuple))
@@ -216,8 +219,12 @@ def load_record(path):
 def build(row):
     constructor = _architecture(row)
     model = constructor(row["names"])
+    return load_state(model, row.get("state"))
+
+
+def load_state(model, weights):
+    """Validate all checkpoint tensors on the CPU before loading them."""
     expected = model.state_dict()
-    weights = row.get("state")
     if not isinstance(weights, dict) or expected.keys() != weights.keys():
         raise ValueError("Wrong VV Field state keys")
     for k, t in weights.items():

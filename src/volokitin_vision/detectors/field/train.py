@@ -91,13 +91,15 @@ def associate(source, dataset, names, by_id, seed):
         measure()
     log = {}
     responses = {i: np.mean(obs, axis=0) for i, obs in rows.items() if obs}
+    # Never initialize a renamed class from a row already matched by name.
+    reserved = set(matched.values())
     for i, means in responses.items():
         others = [val for j, val in responses.items() if i != j]
         # A frequent response shared by unrelated targets supplies little
         # evidence of a match. Center it on the other classes' responses.
         margin = means - np.mean(others, axis=0) if others else means
         winner = int(np.argmax(margin))
-        if means[winner] > 0.04 and margin[winner] > 0:
+        if winner not in reserved and means[winner] > 0.04 and margin[winner] > 0:
             matched[i] = winner
         log[names[i]] = {
             "objects": len(rows[i]) // 2,

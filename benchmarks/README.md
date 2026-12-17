@@ -3,9 +3,11 @@
 | Goal | Start here |
 |---|---|
 | Reproduce the Songdo 4K car detection study | [Paper 01](../papers/paper01/README.md) |
-| Measure the current VV Field weights on COCO val2017 | [v0.2.0 results and verification](fieldnext.md#verification) |
-| Repeat the continuation training runs | [Inputs and commands](fieldnext.md#build-and-run) |
-| Compare VV Field releases on high-resolution images | [Native evaluation](fieldnext.md#high-resolution-images) |
+| Verify VV Field v0.4.0 on COCO val2017 | [Scores and class breakdown](../README.md#coco-results) · [Run the evaluator](../README.md#reproduce-the-coco-evaluation) |
+| Check v0.4.0 on 4K and 8K images | [Tiled person detection and limitations](../README.md#people-in-4k-and-8k-images) |
+| Measure VV Field v0.2.0 on COCO val2017 | [v0.2.0 results and verification](fieldnext.md#verification) |
+| Repeat the v0.2.0 continuation training runs | [Inputs and commands](fieldnext.md#build-and-run) |
+| Compare v0.1.0 and v0.2.0 on high-resolution images | [Native evaluation](fieldnext.md#high-resolution-images) |
 | Check the original four COCO-80 variants | [v0.1.0 results](cocolab.md) |
 | Evaluate VisDrone detection | [Dataset and scoring conventions](vismetric17.md) |
 | Profile whole-frame and tiled inference on your data | [Benchmark collector](#benchmark-collector) |

@@ -7,7 +7,7 @@ name = "volokitin-vision"
 version = "0.4.0a1"
 authors = [{name = "Yura Volokitin"}]
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 description = "High-resolution object detection, evaluation and fine-tuning with VV Field and RF-DETR Small"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -33,6 +33,7 @@ Changelog = "https://github.com/yvolokitin/volokitin-vision/blob/main/CHANGELOG.
 [project.optional-dependencies]
 detail = ["torch>=2.6"]
 field = ["torch>=2.6", "torchvision>=0.21"]
+coco = ["pycocotools==2.0.11"]
 rfdetr = ["rfdetr==1.13.2", "torch>=2.6", "torchvision>=0.21"]
 train = ["rfdetr[train]==1.13.2", "torch>=2.6", "torchvision>=0.21"]
 # OpenCV for historical commands run from the source checkout.
@@ -53,4 +54,4 @@ sources = ["src"]
 
 [tool.hatch.build.targets.sdist]
 core-metadata-version = "2.4"
-include = ["/src/volokitin_vision/**/*.py", "/CHANGELOG.md", "/LICENSE", "/README.md", "/pyproject.toml"]
+include = ["/src/volokitin_vision/**/*.py", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/README.md", "/pyproject.toml"]

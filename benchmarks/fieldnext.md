@@ -1,5 +1,8 @@
 # VV Field v0.2.0 · COCO-80
 
+These historical results and commands apply to v0.2.0. See the
+[main guide](../README.md) for the current model and evaluator.
+
 ## Results
 
 [VV Field v0.2.0](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/784f196475916919d8131a6404f648b3e171dfcf)

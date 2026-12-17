@@ -56,13 +56,20 @@ def _parser():
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="action", required=True)
     subs.add_parser("doctor", help="Show environment and available accelerators")
+    coco = subs.add_parser("evaluate-coco", allow_abbrev=False,
+                           help="Reproduce VV Field v0.4.0 box AP on COCO val2017")
+    coco.add_argument("--checkpoint", "--weights", required=True, type=Path)
+    coco.add_argument("--root", required=True, type=Path, help="COCO root with annotations/ and val2017/")
+    coco.add_argument("--output", required=True, type=Path, help="A new evaluation directory")
+    coco.add_argument("--batch-size", type=int, default=8, choices=range(1, 9))
+    coco.add_argument("--device", default="auto", choices=["auto", "mps", "cpu", "cuda"])
     for action, description in (
         ("classes", "List dataset IDs, names and detection head indices"),
         ("train", "Train an adapter on COCO train/valid"),
         ("predict", "Detect in one image"),
         ("evaluate", "Score merged boxes on full validation frames"),
     ):
-        sub = subs.add_parser(action, help=description)
+        sub = subs.add_parser(action, help=description, allow_abbrev=False)
         sub.add_argument("--device", choices=["auto", "mps", "cpu", "cuda"], default="auto")
         sub.add_argument("--adapter", default="rfdetr", help="rfdetr, detail, spatial, field or an installed detector plugin")
         group = sub.add_mutually_exclusive_group()
@@ -84,14 +91,14 @@ def _parser():
             sub.add_argument("--min-visibility", type=float, default=0.25)
             sub.add_argument("--epochs", type=int, default=1)
             sub.add_argument("--output-dir", type=Path, required=True, help="A new directory")
-            sub.add_argument("--lr", type=float, default=0.0001)
+            sub.add_argument("--lr", type=float, help="Learning rate (VV Field v0.4.0 defaults to 0.0003, others to 0.0001)")
             sub.add_argument("--seed", type=int, default=42)
             continue
         sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
-                         help="RF-DETR defaults to tiled. Context adds a full-frame seam check. Frame detectors use native.")
+                         help="VV Field v0.4.0 defaults to whole, earlier releases to native. RF-DETR defaults to tiled.")
         sub.add_argument("--score", type=float, default=0.25,
                          help="Exclusive operating threshold (default 0.25). AP always uses scores above zero.")
-        sub.add_argument("--iou", type=float, default=0.5, help="Window NMS IoU (native adapters merge internally)")
+        sub.add_argument("--iou", type=float, help="Merge IoU (default 0.5, VV Field v0.4.0 whole uses fixed 0.55)")
         sub.add_argument("--json", type=lambda s: None if s == "-" else Path(s),
                          help="Output file, or - for stdout (default)")
         if action == "predict":
@@ -112,6 +119,11 @@ def _run(args):
     action = opts.pop("action")
     if action == "doctor":
         return _doctor()
+    if action == "evaluate-coco":
+        from .detectors.field.v04.coco import evaluate
+
+        model = load_model("field", device=args.device, checkpoint=args.checkpoint)
+        return evaluate(model.adapter, args.root, args.output, args.batch_size)
     device, weights = opts.pop("device"), opts.pop("weights")
     checkpoint, adapter = opts.pop("checkpoint", None), opts.pop("adapter")
     if action == "classes" and adapter == "rfdetr" and weights is None:
@@ -185,6 +197,8 @@ def main():
     except KeyboardInterrupt:
         parser.exit(130, f"{parser.prog}: Interrupted\n")
     except ImportError as exc:
+        if args.action == "evaluate-coco":
+            parser.exit(1, f"{parser.prog}: {exc}. Install with python -m pip install -e '.[field,coco]'\n")
         adapter = getattr(args, "adapter", None)
         if adapter not in ("rfdetr", "detail", "spatial", "field"):
             parser.exit(1, f"{parser.prog}: {exc}\n")

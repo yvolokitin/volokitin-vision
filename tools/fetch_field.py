@@ -1,9 +1,10 @@
-"""Verify a VV Field COCO release and save its single-view checkpoint."""
+"""Download or verify a local VV Field COCO release and save its checkpoint."""
 
 import argparse
 import csv
 import hashlib
 import json
+import os
 import urllib.request
 from http.client import HTTPException
 from io import BytesIO
@@ -11,14 +12,24 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
-CURRENT = "0.2.0"
+CURRENT = "0.4.0"
+CURRENT_WEIGHTS = "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8"
+CURRENT_ZIP = "e23298903d953472ba6975fd88ee8a42a83b0b3ef8c50da0bc3f094aa8ab6520"
 CURRENT_URLS = (
+    "https://github.com/yvolokitin/volokitin-vision/releases/download/"
+    "vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt",
+    "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
+    "f362238c60880c22f2bf9c29e63ff21e7066fb7a/VV-Field-v0.4.0.pt",
+)
+PREVIOUS = "0.2.0"
+PREVIOUS_WEIGHTS = "254dacc612366212edeb3b1075f8b07c73a6c0d163b0a047aba49234d2d029b8"
+PREVIOUS_ZIP = "5255e72d3a97ea85b83f028bc865e42305fda4874fef366f332a341e7d4fbecc"
+PREVIOUS_URLS = (
     "https://github.com/yvolokitin/volokitin-vision/releases/download/"
     "vv-field-coco80-v0.2.0/VV-Field-v0.2.0.zip",
     "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/"
     "784f196475916919d8131a6404f648b3e171dfcf/VV-Field-v0.2.0.zip",
 )
-CURRENT_SHA256 = "5255e72d3a97ea85b83f028bc865e42305fda4874fef366f332a341e7d4fbecc"
 LEGACY = "0.1.0"
 VARIANTS = ("base", "rank", "wide", "wide-rank")
 MIRRORS = (
@@ -26,7 +37,7 @@ MIRRORS = (
     "https://huggingface.co/yuravolokitin/vv-field-coco80/resolve/a8cefe32d8b5fa48639637f2147ac3de3044859c",
 )
 BENCHMARK = Path(__file__).resolve().parents[1] / "benchmarks/cocolab.csv"
-LIMIT = 15 * 2**20
+LIMIT = 42 * 2**20
 
 
 def _https(url):
@@ -44,12 +55,12 @@ class _HTTPSRedirect(urllib.request.HTTPRedirectHandler):
 def _verified(stream, expected):
     data = stream.read(LIMIT + 1)
     if len(data) > LIMIT:
-        raise ValueError("Archive exceeds 15 MiB")
+        raise ValueError(f"Archive exceeds {LIMIT / 2**20:g} MiB")
     digest = hashlib.sha256(data).hexdigest()
     if digest not in expected:
         raise ValueError("Archive SHA-256 mismatch")
     version, variant = expected[digest]
-    return data, version, variant
+    return data, version, variant, digest
 
 
 def _legacy_digest(variant):
@@ -59,29 +70,41 @@ def _legacy_digest(variant):
 
 
 def _archive(variant, archive, version):
-    if version not in (None, CURRENT, LEGACY):
+    if version not in (None, CURRENT, PREVIOUS, LEGACY):
         raise ValueError(f"Unknown VV Field version: {version}")
     if variant is not None and variant not in VARIANTS:
         raise ValueError(f"Unknown VV Field variant: {variant}")
-    if version == CURRENT and variant is not None:
+    if version in (CURRENT, PREVIOUS) and variant is not None:
         raise ValueError(f"--variant is only available for VV Field {LEGACY}")
     if variant is not None or version == LEGACY:
         variant = variant or "wide-rank"
         expected = {_legacy_digest(variant): (LEGACY, variant)}
         urls = [f"{base.rstrip('/')}/VV-COCO-{variant}.zip" for base in MIRRORS]
+    elif version == PREVIOUS:
+        expected = {PREVIOUS_ZIP: (PREVIOUS, None)}
+        urls = PREVIOUS_URLS
+        if archive is not None:
+            expected[PREVIOUS_WEIGHTS] = (PREVIOUS, None)
     else:
-        expected = {CURRENT_SHA256: (CURRENT, None)}
+        expected = {CURRENT_WEIGHTS: (CURRENT, None)}
         urls = CURRENT_URLS
+        if archive is not None:
+            expected[CURRENT_ZIP] = (CURRENT, None)
         # Older offline examples supplied the previous default ZIP without flags.
         if archive is not None and version is None:
-            expected[_legacy_digest("wide-rank")] = (LEGACY, "wide-rank")
+            expected[PREVIOUS_ZIP] = (PREVIOUS, None)
+            expected[PREVIOUS_WEIGHTS] = (PREVIOUS, None)
+            if BENCHMARK.is_file():
+                expected[_legacy_digest("wide-rank")] = (LEGACY, "wide-rank")
 
     if archive is not None:
         if not archive.is_file():
-            raise ValueError(f"Expected a local ZIP file: {archive}")
+            raise ValueError(f"Expected a local release ZIP or .pt file: {archive}")
         with archive.open("rb") as stream:
             return _verified(stream, expected)
 
+    if os.getenv("HF_HUB_OFFLINE", "").strip().lower() in {"1", "yes", "on", "true"}:
+        raise ValueError("HF_HUB_OFFLINE is enabled. Supply a local release with --archive.")
     opener = urllib.request.build_opener(_HTTPSRedirect())
     failures = []
     for index, url in enumerate(urls, 1):
@@ -93,7 +116,7 @@ def _archive(variant, archive, version):
         except (OSError, HTTPException, ValueError) as exc:
             failures.append(f"Mirror {index}: {exc}")
     detail = " / ".join(failures)
-    raise OSError(f"No verified download. Try --archive LOCAL_ZIP. {detail}")
+    raise OSError(f"No verified download. Try --archive LOCAL_FILE. {detail}")
 
 
 def _save(payload, target):
@@ -117,16 +140,29 @@ def fetch(output, variant=None, archive=None, *, version=None):
         raise ValueError("Expected a new .pt output path")
     with stage_outputs(checkpoint=output) as staged:
         # Never add the archive to sys.path or invoke its bundled Python code.
-        data, version, variant = _archive(variant, archive, version)
-        with ZipFile(BytesIO(data)) as bundle:
-            manifest = json.loads(bundle.read("manifest.json"))
-            payload = bundle.read("weights.bin")
-        if hashlib.sha256(payload).hexdigest() != manifest["payload_sha256"]:
-            raise ValueError("Payload SHA-256 mismatch")
+        data, version, variant, source_sha = _archive(variant, archive, version)
         target = staged["checkpoint"]
-        _save(payload, target)
+        # A PyTorch checkpoint can itself be a ZIP. Match the pinned digest
+        # before looking for release-specific members.
+        checkpoint_sha = None
+        if source_sha in (CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
+            checkpoint_sha = source_sha
+            target.write_bytes(data)
+        elif version == CURRENT:
+            checkpoint_sha = CURRENT_WEIGHTS
+            with ZipFile(BytesIO(data)) as bundle:
+                target.write_bytes(bundle.read(f"VV-Field-v{CURRENT}.pt"))
+        else:
+            with ZipFile(BytesIO(data)) as bundle:
+                manifest = json.loads(bundle.read("manifest.json"))
+                payload = bundle.read("weights.bin")
+            if hashlib.sha256(payload).hexdigest() != manifest["payload_sha256"]:
+                raise ValueError("Payload SHA-256 mismatch")
+            _save(payload, target)
         with target.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if checkpoint_sha is not None and digest != checkpoint_sha:
+            raise ValueError("Checkpoint SHA-256 mismatch")
     return {
         "checkpoint": str(output),
         "version": version,
@@ -140,7 +176,7 @@ def main(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--version",
-        choices=(CURRENT, LEGACY),
+        choices=(CURRENT, PREVIOUS, LEGACY),
         help=f"VV Field model version (default {CURRENT})",
     )
     parser.add_argument(
@@ -148,7 +184,9 @@ def main(argv=None):
         choices=VARIANTS,
         help=f"Select a {LEGACY} variant (implies --version {LEGACY})",
     )
-    parser.add_argument("--archive", type=Path, help="Local ZIP, skip all downloads")
+    parser.add_argument(
+        "--archive", type=Path, help="Published release ZIP or .pt, skip all downloads"
+    )
     args = parser.parse_args(argv)
     try:
         print(json.dumps(fetch(**vars(args))))

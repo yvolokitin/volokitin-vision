@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import pickle
 from pathlib import Path
 
@@ -9,7 +11,7 @@ import torch
 
 from .. import Category, Prediction
 from .decode import checked, infer
-from .net import build, digest, load_record
+from .net import build, validate_record
 
 DEFAULT = {"views": [(1.0, 0)], "quality": 1.0, "iou": 0.45, "vote": 0.0, "power": 0.0}
 VIS_NAMES = (
@@ -45,6 +47,19 @@ def metadata(record):
     return (Category(1, "person", 0),) if person else categories
 
 
+def _read_checkpoint(path):
+    """Hash the same snapshot used for decoding, including during an atomic replacement."""
+    path = Path(path)
+    if not path.is_file():
+        raise ValueError(f"Expected a local VV Field checkpoint: {path}")
+    with path.open("rb") as stream:
+        blob = stream.read(160 * 2**20 + 1)
+    if not 1 <= len(blob) <= 160 * 2**20:
+        raise ValueError("Expected a VV Field checkpoint of at most 160 MiB")
+    record = torch.load(io.BytesIO(blob), map_location="cpu", weights_only=True)
+    return record, hashlib.sha256(blob).hexdigest()
+
+
 class Detector:
     backend = "VV Field"
     version = "1"
@@ -52,11 +67,11 @@ class Detector:
     fixed_inference = (4, 0.5)
     max_detections = 500
 
-    def __init__(self, path, device):
+    def __init__(self, path, device, *, snapshot=None):
         self.device = device
-        self.weights_sha256 = digest(path)
         try:
-            record = load_record(path)
+            record, self.weights_sha256 = _read_checkpoint(path) if snapshot is None else snapshot
+            validate_record(record)
             self.categories = metadata(record)
             self.recipe = checked(record.get("recipe", DEFAULT))
             self.person = record.get("person", False)
@@ -112,14 +127,22 @@ class Detector:
 
 
 def create(*, device="auto", weights=None, checkpoint=None):
-    if weights is not None or checkpoint is None:
-        raise ValueError("VV Field requires a trusted local --checkpoint")
-    if device == "auto":
-        device = (
-            "cuda"
-            if torch.cuda.is_available()
-            else ("mps" if torch.backends.mps.is_available() else "cpu")
-        )
-    if device not in ("cpu", "mps", "cuda"):
-        raise ValueError("Expected cpu, cuda, mps or auto")
-    return Detector(Path(checkpoint).expanduser(), device)
+    from ..device import resolve_device
+
+    if (weights is None) == (checkpoint is None):
+        raise ValueError("VV Field requires one trusted local --checkpoint or --weights file")
+    device = resolve_device(device)
+    path = Path(weights if checkpoint is None else checkpoint).expanduser()
+    try:
+        record, sha256 = _read_checkpoint(path)
+        if not isinstance(record, dict):
+            raise ValueError("Invalid VV Field checkpoint")
+        if record.get("format") == "vv-field-0.4.0":
+            from .v04 import FieldDetector
+
+            with torch.random.fork_rng(devices=[]):
+                return FieldDetector(record, sha256, device)
+    except (pickle.UnpicklingError, RuntimeError, TypeError, EOFError, KeyError,
+            ValueError, IndexError) as exc:
+        raise ValueError(f"Cannot restore VV Field from {path}: {exc}") from exc
+    return Detector(path, device, snapshot=(record, sha256))

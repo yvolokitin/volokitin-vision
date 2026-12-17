@@ -52,6 +52,23 @@ selector are separate from the VV Field weights.
 
 ## VV Field COCO-80 model provenance
 
+### VV Field v0.4.0
+
+The detector uses [HGNetv2-B1](https://huggingface.co/timm/hgnetv2_b1.ssld_stage2_ft_in1k/tree/ec7014d7f1d0dd1ea2bf3012bc51dc95c5919fd2)
+initialized from ImageNet classification weights. Detection training used 115,753
+[COCO train2017](https://cocodataset.org/#download) images for 100 epochs.
+The [released checkpoint](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/f362238c60880c22f2bf9c29e63ff21e7066fb7a)
+contains the final exponential moving average. Its SHA-256 is
+`04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8`.
+
+Evaluation uses the 5,000 original COCO val2017 images. The separate
+4K and 8K development sample combines UAVid, SeaDronesSee and four
+Overlai images. See the label limitations below. Apache-2.0 applies to
+the v0.4.0 code and weights. See the [release notice](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/f362238c60880c22f2bf9c29e63ff21e7066fb7a/VV-Field-v0.4.0-NOTICE.txt)
+and the [COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
+
+### VV Field v0.1.0 and v0.2.0
+
 The [four v0.1.0 COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized
 from [TorchVision ResNet-50 ImageNet-1K V2](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.resnet50.html).
 After VisDrone2019-DET, the parent trained for 44,000 updates on [COCO train2017](https://cocodataset.org/#download).
@@ -61,8 +78,7 @@ train2017 images. The release uses the highest-scoring of four continuations
 on val2017. This selection makes the score exploratory.
 Evaluation used the 5,000 val2017 images and original COCO instance annotations.
 
-Apache-2.0 covers the project code. This research preview makes no blanket
-commercial licensing claim for the weights. Review the
+These earlier models retain their original [weight terms](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/784f196475916919d8131a6404f648b3e171dfcf/README.md). Review the
 [TorchVision weight notice](https://docs.pytorch.org/vision/stable/models.html),
 [VisDrone release](https://github.com/VisDrone/VisDrone-Dataset) and
 [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) for your intended use.
@@ -74,7 +90,7 @@ commercial licensing claim for the weights. Review the
 | [UAVid](https://uavid.nl/) and [SAR-Tiny boxes](https://github.com/MingshuoXu/SAR-Tiny/tree/3adad0a42999bde360b9b668c6b9f5642361b2a5) | Two validation locations, 32 frames. Of 406 small boxes, 179 lack supporting human-mask pixels. Review disagreements before interpreting errors. |
 | [SeaDronesSee OD v2](https://github.com/Ben93kie/SeaDronesSee) and [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | Swimmers serve as a proxy for people on 45 frames. Other people can remain unlabeled. Check the original terms before redistributing. |
 | [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution/tree/9acdfe44b5612d4ec137d6b73c2ba58d1d6ebcfb/8K) | Four native 7680 × 4320 images. Local person labels are preliminary. Two Griffith Observatory frames share people and account for 190 of 192 labels. |
-| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 VV Field updates used these data. Retain the original categories and ignore regions for evaluation. |
+| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 updates of the v0.1.0 parent used these data. Retain the original categories and ignore regions for evaluation. |
 | [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | The FloorballGame regression uses RGB frames and v1.1 normalized boxes projected to source pixels. The upstream data are distributed under CC BY 4.0. |
 
 ## Okutama-Action sample audit

@@ -183,6 +183,38 @@ class FieldTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_model("field", device="cpu")
 
+    def test_bfloat16_does_not_round_away_partial_row_or_column(self):
+        t = self.torch
+        scores = t.full((2, 1, 160, 160), -12.0, dtype=t.bfloat16)
+        geo = t.zeros(2, 5, 160, 160, dtype=t.bfloat16)
+        scores[0, 0, 10, 64] = scores[1, 0, 64, 10] = 8
+        scores[0, 0, 10, 65] = scores[1, 0, 65, 10] = 12  # padding
+        rows = self.decode.decode(
+            (scores, geo), [(257, 640), (640, 257)], 640, 0, 4, 24, 1
+        )
+        self.assertTrue((rows[:, 0, 5] > 0.99).all())
+        centers = (rows[:, 0, :2] + rows[:, 0, 2:4]) / 2
+        t.testing.assert_close(centers, t.tensor([[258.0, 42.0], [42.0, 258.0]]))
+
+    def test_renamed_class_cannot_reuse_an_exact_class_match(self):
+        from volokitin_vision.datasets.coco import Frame, pixel_digest
+        from volokitin_vision.detectors.field.train import associate
+
+        t = self.torch
+        with TemporaryDirectory() as d:
+            path = Path(d) / "train.png"
+            rgb = Image.new("RGB", (128, 128))
+            rgb.save(path)
+            example = Frame(path, 1, 128, 128, ((7, (8, 8, 48, 48)),), (1,), (), pixel_digest(rgb))
+            source = t.nn.Conv2d(3, 1, 1)
+            source.names = ["person"]
+            source.forward = lambda x: (
+                t.full((len(x), 1, 4, 4), 6.0), t.full((len(x), 5, 4, 4), 6.0)
+            )
+            matched, _ = associate(source, SimpleNamespace(train=[example]),
+                                   ["person", "cart"], {1: 1, 7: 2}, 42)
+            self.assertEqual(matched, {0: 0})
+
     def test_fit_transfers_and_preserves_input(self):
         with TemporaryDirectory() as d:
             folder = Path(d)

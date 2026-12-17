@@ -66,6 +66,11 @@ def run(args):
     if len(coco.imgs) != 5000 or coco.cats[1]["name"] != "person":
         raise ValueError("Expected COCO val2017 with all 5000 images")
     model = load_model("field", checkpoint=args.checkpoint, device=args.device)
+    if not callable(getattr(model.adapter, "predict_frame", None)):
+        raise ValueError(
+            "For VV Field v0.4.0 use volokitin-vision evaluate-coco "
+            "--checkpoint field.pt --root /path/to/coco --output evaluation"
+        )
     labels_by_head = [(c.category_id, c.name) for c in model.categories]
     expected = sorted((k, r["name"]) for k, r in coco.cats.items())
     if labels_by_head == [(1, "person")]:

@@ -22,27 +22,50 @@ The results below are for VV Field.
 
 ## Quick start
 
-Use Python 3.11–3.13 in a fresh environment with compatible PyTorch and
-torchvision builds. Replace `photo.jpg` with your own image. Run the ZIP
-directly, without extracting it.
+From the repository root, use a fresh Python 3.11–3.13 environment. Replace
+`photo.jpg` with your own image. The [downloader](tools/fetch_field.py) checks
+the SHA-256 of the checkpoint. Once installed, the detector runs offline.
+The model version is **v0.4.0**. The CLI reports the Python package version
+separately, currently `0.4.0a1`.
+
+```bash
+python -m pip install -e '.[field]'
+python -m tools.fetch_field --output field.pt
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
+  --json result.json --overlay result.jpg
+```
+
+Open `result.jpg` to see the detections. Use a fresh filename for each output.
+You can select `--device cpu`, `--device cuda` or `--device mps`.
+
+### Python API
+
+```python
+from volokitin_vision import load_model
+
+model = load_model("field", checkpoint="field.pt")
+people = model.predict("photo.jpg", classes=["person"])
+people.save_overlay("people.jpg")
+people.save_coco("people.coco.json", image_id=1)
+```
+
+### Standalone ZIP
+
+The [complete ZIP](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip)
+includes the same model and COCO weights. With compatible dependencies
+installed you can run it directly, without a checkout.
 
 ```bash
 python -m pip install 'torch>=2.6' 'torchvision>=0.21' 'Pillow>=10.1,<14' 'numpy>=1.26,<3'
-curl -fL -o VV-Field-v0.4.0.zip https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip
 echo 'e23298903d953472ba6975fd88ee8a42a83b0b3ef8c50da0bc3f094aa8ab6520  VV-Field-v0.4.0.zip' | shasum -a 256 -c - &&
   python -I VV-Field-v0.4.0.zip verify &&
   python -I VV-Field-v0.4.0.zip predict photo.jpg --output result
 ```
 
-Open `result/overlay.jpg` to see the detections. The same directory contains
-`predictions.json` and `summary.json`. Choose a new output directory for each run.
-Use `--device cpu`, `--device cuda` or `--device mps` to select a device.
-
-The release ZIP contains the v0.4.0 model definition, inference code, fine-tuning
-tools and COCO evaluator. The repository CLI at this release supports VV Field
-through v0.2.0. Use the ZIP for v0.4.0, including when you download the weights
-separately. With the source-only ZIP, use `--weights VV-Field-v0.4.0.pt`
-for COCO or `--checkpoint trained/model.pt` for your own weights.
+The ZIP writes `overlay.jpg`, `predictions.json` and `summary.json` in a new
+directory. To reuse its weights with the repository CLI, run
+`python -m tools.fetch_field --archive VV-Field-v0.4.0.zip --output field.pt`
+in place of the download step.
 
 ## COCO results
 
@@ -71,7 +94,7 @@ preprocessing all changed between releases.
 
 VV Field combines four feature maps at strides of 4, 8, 16 and 32 pixels.
 A separate path extracts local RGB contrast and feeds the finest map.
-The maps exchange information in both directions. Each detection head
+The [feature maps](src/volokitin_vision/detectors/field/v04/model.py) exchange information in both directions. Each detection head
 predicts class scores and a distance distribution for each box edge.
 
 Of 5,903,772 parameters, 2,197,004 belong to the HGNetv2-B1 feature extractor.
@@ -83,12 +106,12 @@ moving average of the weights at the end of training.
 ## People in 4K and 8K images
 
 Start with the default whole-image pass. It fits the photo into a 640-pixel
-square, which can hide small objects. The experimental `--tiled` mode adds
+square, which can hide small objects. The experimental `--mode tiled` option adds
 overlapping crops at original resolution.
 
 ```bash
-python -I VV-Field-v0.4.0.zip predict photo.jpg --classes person --output people
-python -I VV-Field-v0.4.0.zip predict photo.jpg --classes person --tiled --score 0.65 --output tiles
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
+  --classes person --mode tiled --score 0.65 --overlay tiles.jpg --json tiles.json
 ```
 
 **Tiled person AP fell from 19.84 to 16.88** on 77 development images at 4K
@@ -106,17 +129,20 @@ One scene group accounts for 190 of 192 preliminary 8K labels.
 
 Put upright photos and a COCO detection file named `_annotations.coco.json`
 in each of `my_dataset/train/` and `my_dataset/valid/`. Use the same class IDs
-and names in both splits. Keep related scenes in one split. The README inside
-the ZIP includes an annotation example.
+and names in both splits. Keep related scenes in one split.
+See the [annotation example](docs/backend.md#train-on-your-own-classes).
 
 ```bash
-python -I VV-Field-v0.4.0.zip train --dataset my_dataset --epochs 1 --device cpu --output trained
-python -I VV-Field-v0.4.0.zip predict photo.jpg --checkpoint trained/model.pt --output custom
+volokitin-vision train --adapter field --checkpoint field.pt \
+  --dataset my_dataset --epochs 1 --output-dir trained
+volokitin-vision predict photo.jpg --adapter field \
+  --checkpoint trained/model.pt --json custom.json --overlay custom.jpg
 ```
 
 This updates the four detection heads on CPU or CUDA while keeping the feature
 extractor and normalization statistics fixed. One epoch checks the workflow.
-Evaluate the saved checkpoint on separate images before deployment.
+You can load `trained/model.pt` in either the CLI or the standalone ZIP.
+[Evaluate it](docs/backend.md#evaluate) on separate images before deployment.
 
 ## Reproduce the COCO evaluation
 
@@ -124,18 +150,21 @@ Place the original images in `/path/to/coco/val2017/` and the annotations in
 `/path/to/coco/annotations/instances_val2017.json`.
 
 ```bash
-python -m pip install pycocotools==2.0.11
-python -I VV-Field-v0.4.0.zip evaluate --root /path/to/coco --batch-size 8 --output evaluation
+python -m pip install -e '.[field,coco]'
+volokitin-vision evaluate-coco --checkpoint field.pt \
+  --root /path/to/coco --batch-size 8 --output evaluation
 ```
 
-The evaluator keeps up to 100 detections per image. The reference score was
+The [evaluator](src/volokitin_vision/detectors/field/v04/coco.py) writes
+`evaluation/report.json` and `evaluation/predictions.jsonl`, keeping up to
+100 detections per image. The reference score was
 40.7747 AP on an RTX 3090. A separate run with the packaged weights scored
 40.7731 AP on an Apple M4 Max. Device and batch size can affect the last digits.
 
 ## License and citation
 
 The **v0.4.0 code and weights** are available under [Apache-2.0](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0-LICENSE.txt).
-See the [attribution notice](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0-NOTICE.txt) and
+See the [attribution notice](NOTICE) and
 [COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
 Earlier weights retain their [original terms](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/784f196475916919d8131a6404f648b3e171dfcf/README.md).
 

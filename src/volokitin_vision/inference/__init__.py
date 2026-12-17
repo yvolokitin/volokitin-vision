@@ -34,7 +34,7 @@ def _classes(categories, names):
 
 
 def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mode=None,
-            tile_size=None, overlap=None, batch_size=4, score=0.25, iou=0.5,
+            tile_size=None, overlap=None, batch_size=4, score=0.25, iou=None,
             input_size=None, planner=None, merger=None):
     """Tile only batch adapters. A native detector owns its own scheduling.
 
@@ -44,21 +44,38 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     warn, and report the effective mode so benchmarks can reject it.
     """
     selected = _classes(adapter.categories, classes)
+    native = hasattr(adapter, "predict_frame")
+    if mode is None:
+        mode = "native" if native else getattr(adapter, "default_mode", "tiled")
+    modes = getattr(adapter, "supported_modes", None)
+    if modes is not None and mode not in modes:
+        raise ValueError(f"{adapter.backend} {adapter.version} supports modes {modes}")
+    fixed_iou = getattr(adapter, "whole_iou", None) if mode == "whole" and merger is None else None
+    if iou is None:
+        iou = 0.5 if fixed_iou is None else fixed_iou
+    if fixed_iou is not None and iou != fixed_iou:
+        raise ValueError(f"{adapter.backend} uses fixed IoU {fixed_iou} in whole mode")
     if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):
         raise ValueError("Use a positive integer batch_size and score/IoU in [0, 1]")
-    native = hasattr(adapter, "predict_frame")
+    maximum = getattr(adapter, "max_batch_size", None)
+    if maximum is not None and batch_size > maximum:
+        raise ValueError(f"This detector supports batch_size up to {maximum}")
     if native and getattr(adapter, "fixed_inference", None) is not None:
         settings = adapter.fixed_inference
         if (batch_size, iou) != settings:
             raise ValueError(f"Native detector requires batch_size={settings[0]} and iou={settings[1]}")
-    if mode is None:
-        mode = "native" if native else "tiled"
     if native and (mode != "native" or any(v is not None for v in (planner, input_size, tile_size, overlap))):
         raise ValueError("Native models own routing and input resolution")
     if not native and mode not in ("whole", "tiled", "context"):
         raise ValueError("Batch detectors support whole, tiled and context modes")
     if mode == "context" and merger is not None:
         raise ValueError("context uses its own seam merger")
+    # A batch adapter can supply a paired plan and merge rule for its native views.
+    views = getattr(adapter, "view_policy", None)
+    if callable(views) and planner is None and mode != "context":
+        planner, default_merger = views(mode, tile_size, overlap)
+        if merger is None:
+            merger = default_merger
     seams = merger is None and mode in ("tiled", "context")
     floor = min(score, SEAM_SCORE) if seams else score
     if mode == "whole" and any(v is not None for v in (planner, tile_size, overlap)):
@@ -198,7 +215,11 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
             stats["overview_candidates"] = len(overview)
         if overview_failed:
             stats.update(mode="tiled", requested_mode="context", fallback="overview_out_of_memory")
-    if native and callable(getattr(adapter, "frame_stats", None)):
+    if callable(getattr(planner, "view_stats", None)):
+        stats.update(planner.view_stats())
+    if mode == "whole" and callable(views):
+        stats.update(overview_tile_id=0)
+    if callable(getattr(adapter, "frame_stats", None)):
         stats = {**adapter.frame_stats(), **stats}
     return Result(adapter.backend, adapter.version, adapter.device, *rgb.size, detections,
                   stats, candidates, origin)

@@ -30,6 +30,7 @@ class Frame:
     annotation_ids: tuple[int, ...]
     groups: tuple[tuple[str, str], ...]
     pixel_sha256: str
+    crowd: tuple[bool, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -116,7 +117,7 @@ def _groups(image: dict) -> tuple[tuple[str, str], ...]:
     return tuple(groups)
 
 
-def _load_split(directory: Path) -> tuple[tuple[Category, ...], tuple[Frame, ...]]:
+def _load_split(directory: Path, *, allow_crowd: bool = False) -> tuple[tuple[Category, ...], tuple[Frame, ...]]:
     data = json.loads((directory / ANNOTATIONS).read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
         raise ValueError("Expected a COCO JSON object")
@@ -128,7 +129,9 @@ def _load_split(directory: Path) -> tuple[tuple[Category, ...], tuple[Frame, ...
         image_id = _integer(ann, "image_id")
         if image_id not in images or _integer(ann, "category_id") not in valid_ids:
             raise ValueError(f"Unknown image_id or category_id in annotation {aid}")
-        if ann.get("iscrowd", 0) != 0 or ann.get("ignore", 0) != 0:
+        crowd = ann.get("iscrowd", 0)
+        if (type(crowd) not in (int, bool) or crowd not in (0, 1)
+                or (crowd and not allow_crowd) or ann.get("ignore", 0) != 0):
             raise ValueError(f"Unsupported iscrowd or ignore flag in annotation {aid}")
         objects[image_id].append(ann)
 
@@ -158,17 +161,19 @@ def _load_split(directory: Path) -> tuple[tuple[Category, ...], tuple[Frame, ...
         frames.append(Frame(
             path=path, image_id=image_id, width=width, height=height,
             boxes=boxes,
+            crowd=tuple(bool(a.get("iscrowd", 0)) for a in anns) if allow_crowd else (),
             annotation_ids=tuple(a["id"] for a in anns),
             groups=_groups(image), pixel_sha256=digest,
         ))
     return categories, tuple(frames)
 
 
-def load_dataset(root: str | Path, *, require_groups: bool = False) -> Dataset:
+def load_dataset(root: str | Path, *, require_groups: bool = False, allow_crowd: bool = False) -> Dataset:
     """Read preassigned train/valid splits, rejecting shared pixels or declared groups.
 
     Image and annotation IDs are local to a split. The same integer category ID
     must denote the same name across both splits. Head indices follow sorted IDs.
+    Only enable allow_crowd for trainers that mask Frame.crowd targets.
     Set require_groups for video or multi-view data. A common key on every
     image lets us compare declared group IDs. Pixel hashes alone cannot detect
     related scenes after a crop or lossy re-encoding.
@@ -177,7 +182,7 @@ def load_dataset(root: str | Path, *, require_groups: bool = False) -> Dataset:
     splits = {}
     for name in ("train", "valid"):
         try:
-            splits[name] = _load_split(root / name)
+            splits[name] = _load_split(root / name, allow_crowd=allow_crowd)
         except (ValueError, OSError) as exc:
             raise ValueError(f"{root / name}: {exc}") from exc
     categories, train = splits["train"]

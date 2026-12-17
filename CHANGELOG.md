@@ -2,6 +2,12 @@
 
 ## Model releases
 
+- [VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)
+  reached 40.77 box AP on COCO val2017 with 5,903,772 parameters.
+  Compared with v0.2.0, box AP rose by 5.36 points. Tiled person AP on
+  81 high-resolution development images fell from 19.84 to 16.88.
+  The v0.4.0 code and weights use Apache-2.0. [Evaluation and limits](README.md#coco-results).
+
 - [VV Field v0.2.0](benchmarks/fieldnext.md#results) reached 35.42 COCO
   box AP with 9,838,084 parameters. Download the checkpoint, runnable ZIP,
   class scores and checksums from [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.2.0)
@@ -17,6 +23,12 @@
 The Python package version is independent of the model version. Install
 the current development build from [source](docs/backend.md#install).
 
+- Integrated the v0.4.0 checkpoint with the CLI and Python API. The downloader
+  defaults to v0.4.0. Use `--version 0.2.0` or `--version 0.1.0` for prior releases.
+  Added head fine-tuning, portable custom weights and `evaluate-coco` for the
+  fixed val2017 protocol. [Usage](docs/backend.md).
+- Preserved odd image dimensions during BF16 decoding of legacy Field models.
+  Class transfer now reserves rows matched by name before considering renamed classes.
 - Added a [reproduction guide](papers/paper01/README.md) for the Songdo
   car detection experiments, including offline verification of the abstract
   and a replay of saved predictions. The checkout includes the numerical

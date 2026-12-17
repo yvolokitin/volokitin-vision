@@ -15,21 +15,28 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[field]'
 volokitin-vision doctor
-python -m tools.fetch_field --version 0.2.0 --output field.pt
+python -m tools.fetch_field --output field.pt
 volokitin-vision classes --adapter field --checkpoint field.pt
 ```
 
-The downloader tries [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.2.0)
-and falls back to a pinned Hugging Face revision. It checks the ZIP's
-SHA-256 before extracting the checkpoint. For an offline installation with dependencies already installed,
-pass `--archive VV-Field-v0.2.0.zip` to the downloader or use the
-[PyTorch checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.2.0/VV-Field-v0.2.0.pt)
-directly as `field.pt`. Only load files from a trusted source.
+The [downloader](../tools/fetch_field.py) defaults to VV Field v0.4.0. It
+tries [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0),
+then a pinned Hugging Face revision, and verifies the checkpoint SHA-256.
+For an offline install, use a local release file in place of the download step.
+
+```bash
+python -m tools.fetch_field --archive VV-Field-v0.4.0.zip --output field.pt
+```
+
+You can also pass the downloaded `VV-Field-v0.4.0.pt` to `--archive`.
+Use a fresh output path. To select a previous public release, specify
+`--version 0.2.0` or `--version 0.1.0`. Load only trusted checkpoints.
 
 | Install from the checkout | Purpose |
 |---|---|
 | `python -m pip install -e .` | Dataset validation, geometry, metrics and adapter registration |
 | `python -m pip install -e '.[field]'` | VV Field inference and fine-tuning |
+| `python -m pip install -e '.[field,coco]'` | VV Field and the official COCO val2017 evaluator |
 | `python -m pip install -e '.[rfdetr]'` | RF-DETR inference and evaluation |
 | `python -m pip install -e '.[train]'` | RF-DETR inference and training |
 | `python -m pip install -e '.[detail]'` | Experimental Spatial and DetailNet adapters |
@@ -62,11 +69,33 @@ result.save_overlay("people.jpg")
 result.save_coco("people.coco.json", image_id=8)
 ```
 
-VV Field uses `native` mode. It manages its own windows, batching and
-duplicate suppression. Leave crop size, overlap, input size, batch size and
-NMS options at their inference defaults. The decoded image must fit in host
-memory. The adapter retains up to 500 detections across all categories
-before the requested class filter. Scores must exceed `--score`.
+VV Field v0.4.0 defaults to `--mode whole`. It scales the longer side to
+640 pixels, pads the bottom or right and maps detections to the original
+photo. Each view retains up to 100 detections after class-wise NMS at
+IoU 0.55. Filtering by class happens after this limit.
+
+For tiny objects, try `--mode tiled` on representative validation images.
+It combines the overview with overlapping crops. The supported combinations
+are 640 pixels with 256 pixels of overlap (default) or 448 with 192.
+Use `--tile-size 448` to switch. The default batch size is four, with a
+range of one to eight. Tile detections within four pixels of an interior
+edge or with a side longer than the overlap minus eight pixels are
+discarded. The final cross-view NMS defaults to IoU 0.50.
+
+```bash
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
+  --mode tiled --classes person --score 0.65 --overlay tiled.jpg --json tiled.json
+```
+
+In Python use `model.predict("photo.jpg", mode="tiled", classes=["person"], score=0.65)`.
+Our [high-resolution checks](../README.md#people-in-4k-and-8k-images) found
+many false positives at the default score. Calibrate on your own scenes.
+
+VV Field v0.1.0, v0.2.0 and custom dense checkpoints use `native` mode.
+They manage their own windows, batching and duplicate suppression. Leave
+crop size, overlap, input size, batch size and NMS at their inference defaults.
+These models retain up to 500 detections before class filtering. In every
+mode the decoded photo must fit in host memory. Scores must exceed `--score`.
 
 ### Reading and saving results
 
@@ -107,14 +136,21 @@ scene group and annotations in the validation split. Keep the same categories.
 {
   "categories": [{"id": 7, "name": "worker"}, {"id": 42, "name": "cart"}],
   "images": [{"id": 8, "file_name": "block-a.jpg", "width": 3840, "height": 2160, "group_id": "site-a"}],
-  "annotations": [{"id": 1, "image_id": 8, "category_id": 42, "bbox": [53, 78, 41, 90]}]
+  "annotations": [
+    {"id": 1, "image_id": 8, "category_id": 42, "bbox": [53, 78, 41, 90]},
+    {"id": 2, "image_id": 8, "category_id": 7, "bbox": [410, 110, 75, 186]}
+  ]
 }
 ```
 
 Use nonnegative integer IDs, split-relative filenames and upright image
 dimensions. Label all targets with boxes inside the frame and at least one
 pixel per side. Images without boxes are valid negatives. The training split
-needs a positive example. Crowd and ignore flags must be zero or absent.
+needs at least one usable box per class. For compatibility with both training
+and evaluation, omit `ignore` and `iscrowd` or set them to zero. The v0.4.0
+trainer also accepts `iscrowd: 1` and masks those regions in its loss.
+Its validation split needs at least one usable non-crowd object after resizing.
+The general `evaluate` command rejects crowd flags in either split.
 
 Keep related captures together. The loader rejects duplicate decoded pixels
 and scene identifiers shared across splits. Use `--require-groups` on
@@ -130,12 +166,28 @@ volokitin-vision predict unseen.jpg --adapter field \
   --checkpoint trained/model.pt --json predictions.json
 ```
 
-For each epoch, VV Field takes one focused crop per labeled object plus
-one extra crop per training image. `--input-size` sets the training crop
-resolution, default 384, in multiples of 32 from 128 to 1024. The trainer
-chooses the source regions. Omit external tiling and visibility options.
-The new classifier uses the dataset categories. Review `initial_rows` and
-`association` in the report to see how source classes initialized new ones.
+VV Field v0.4.0 accepts 1–512 classes and at most 256 annotations per frame.
+It resizes the full frame to the same padded 640-pixel square used for
+inference. It masks targets with a side below two pixels after resizing.
+For tiny targets, prepare larger crops and adjust the annotations first.
+Omit tiling and visibility options for this trainer.
+
+The trainer updates all four detection heads with AdamW (default learning
+rate 0.0003) and freezes the feature extractor and batch statistics.
+An exact class name match reuses the parent classifier row. Other classes
+start with new rows. Check `copied_classes` in the report. Training uses
+CUDA or CPU. If the detector runs on MPS, the training step uses CPU
+and the returned detector runs on MPS again.
+
+The standalone ZIP and the repository share the same checkpoint format.
+For close numerical comparisons, match the PyTorch build, device, seed
+and batch size. The ZIP uses two CPU threads. Set `OMP_NUM_THREADS=2`
+and `MKL_NUM_THREADS=2` before starting the CLI to reproduce that setting.
+
+Earlier v0.1.0 and v0.2.0 checkpoints keep the legacy training strategy.
+They use a focused crop per object plus one extra crop per training image
+each epoch. The default training side is 384. For these models see
+`initial_rows` and `association` in the training report.
 
 In Python, choose a fresh output directory for each run.
 
@@ -175,6 +227,23 @@ dataset splits.
   budget is 500 predictions per frame across classes. Model limits still
   apply. The JSON uses fractions from 0 to 1 and `null` for undefined values.
   For published COCO results use the [benchmark protocol](../benchmarks/README.md).
+
+### Reproduce VV Field v0.4.0 on COCO val2017
+
+```bash
+python -m pip install -e '.[field,coco]'
+volokitin-vision evaluate-coco --checkpoint field.pt \
+  --root /path/to/coco --batch-size 8 --output evaluation
+```
+
+Use the original COCO-80 weights, `val2017/` and
+`annotations/instances_val2017.json` under the same COCO root. The evaluator
+checks the annotation file digest, reads the original JPEG orientation
+and scores up to 100 detections per image with pycocotools. This protocol
+uses the 0–100 AP scale. The fresh output directory contains
+`predictions.jsonl` and `report.json`, including all 12 aggregate metrics,
+per-category AP, weight and prediction digests and evaluation settings.
+Compare with the [published results](../README.md#coco-results).
 
 ## RF-DETR Small
 

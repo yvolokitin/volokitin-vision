@@ -40,7 +40,8 @@ def decode(outputs, sizes, core, halo, step, prior, limit):
     # Retain soft local maxima as well as neighboring cells to allow
     # box voting. The final NMS is class-aware in source coordinates.
     cols = torch.arange(side, device=device, dtype=torch.float32) * step
-    sizes = geo.new_tensor(sizes)
+    # Keep odd image dimensions exact under BF16.
+    sizes = geo.new_tensor(sizes, dtype=torch.float32)
     valid = (cols[None, None, :, None] < sizes[:, 1, None, None, None]) & (
         cols[None, None, None, :] < sizes[:, 0, None, None, None]
     )

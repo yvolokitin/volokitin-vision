@@ -13,7 +13,7 @@ print([(c.category_id, c.name) for c in model.categories])
 
 | Adapter | Model input | How to start |
 |---|---|---|
-| `field` | Full image | Use `checkpoint="field.pt"` for prediction or class transfer. See the [backend guide](backend.md). |
+| `field` | Whole or tiled in v0.4.0, native in earlier releases | Use `checkpoint="field.pt"` for prediction or class transfer. See the [backend guide](backend.md). |
 | `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
 | `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
 | `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |
@@ -65,7 +65,7 @@ duplicate suppression and detection limits internally. The runner selects
 An optional `frame_stats()` method returns extra measurements. Core fields
 take precedence. To reject unsupported inference settings, expose
 `fixed_inference = (batch_size, iou)` with the accepted CLI defaults.
-See [VV Field](../src/volokitin_vision/detectors/field/__init__.py).
+See the [original VV Field frame adapter](../src/volokitin_vision/detectors/field/__init__.py).
 
 ### Batch detectors
 
@@ -74,6 +74,12 @@ sequence of predictions per crop, in input order. Undo resizing inside the
 adapter. The runner adds the crop offset and merges observations. It
 supports `whole`, `tiled` and `context` modes. The supplied threshold can be
 lower than the user's output threshold so the merger can use seam evidence.
+
+A batch adapter can specify `default_mode`, `supported_modes`, `max_batch_size`
+and a fixed `whole_iou`. Its optional `view_policy(mode, tile_size, overlap)`
+returns a planner and merger for a single call. Passing a custom merger
+keeps the adapter's plan. Passing a custom planner replaces the paired
+policy. See the [VV Field v0.4.0 adapter](../src/volokitin_vision/detectors/field/v04/__init__.py).
 
 To restore training geometry, expose an optional `settings` mapping with
 integer `tile_size`, `overlap` and `input_size` entries. Explicit overrides
@@ -88,7 +94,9 @@ See [RF-DETR](../src/volokitin_vision/detectors/rfdetr/__init__.py).
 `Model(adapter).train(...)` validates the [full-image splits](backend.md#train-on-your-own-classes)
 and calls `adapter.fit(dataset, output_dir, settings)` in a temporary
 directory. The adapter owns the architecture, preprocessing, optimization
-and checkpoint format.
+and checkpoint format. Set `default_lr` for an adapter-specific learning
+rate. Set `supports_crowd = True` only if the trainer handles the per-box
+flags in `Frame.crowd`. Other adapters reject crowd annotations.
 
 1. Train a separate detector, leaving the starting model usable.
 2. Write a standalone `model.pt` inside `output_dir`. Preserve the exact
@@ -103,7 +111,7 @@ and checkpoint format.
 The [training runner](../src/volokitin_vision/training/__init__.py) checks
 the category map, hashes the checkpoint, writes `config.json` and
 `report.json`, then publishes the completed directory. See the
-[Field class transfer code](../src/volokitin_vision/detectors/field/train.py)
+[VV Field v0.4.0 class transfer code](../src/volokitin_vision/detectors/field/v04/train.py)
 for an implementation.
 
 ## Experimental models
