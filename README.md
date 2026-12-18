@@ -4,6 +4,8 @@
 
 **40.77 box AP on COCO val2017 · 5.90 million parameters · 80 classes**
 
+**[Try VV Field in your browser](https://yuravolokitin-vv-field.static.hf.space/)** · No sign-in required. Your photos stay on your device.
+
 VV Field detects people, vehicles and other objects in photographs. Run it
 offline, export boxes in original image coordinates or fine-tune the detector
 on your own classes. This research preview accepts 4K and 8K images.
