@@ -11,6 +11,8 @@ offline, export boxes in original image coordinates or fine-tune the detector
 on your own classes. This research preview accepts 4K and 8K images.
 [Read the limits of tiled detection](#people-in-4k-and-8k-images) before using it on aerial photos.
 
+**[Research roadmap and experimental evidence](docs/research.md)** · The 51 AP target for v1.0, drone imagery and the path to v2.0.
+
 [Download the app and weights · 23.0 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip) ·
 [Weights only](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt) ·
 [Python source](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0-source.zip) ·
