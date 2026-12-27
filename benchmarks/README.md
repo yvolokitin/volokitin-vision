@@ -4,6 +4,9 @@
 |---|---|
 | Reproduce the Songdo 4K car detection study | [Paper 01](../papers/paper01/README.md) |
 | Verify VV Field v0.4.0 on COCO val2017 | [Scores and class breakdown](../README.md#coco-results) · [Run the evaluator](../README.md#reproduce-the-coco-evaluation) |
+| Compare public weights with internal prototypes | [Full-set results](../docs/research.md#where-we-stand) · [Preview checks](../docs/research/preview.md) |
+| Understand the cost of a larger input | [Five resolutions with the same weights](../docs/research/controls.md#a07) · [Original pixels and crop selection](../docs/research/views.md) |
+| Follow the detector trained from scratch | [Origin experiments](../docs/research/origin.md) · [Data boundaries](../docs/research/protocol.md#data-and-selection) |
 | Check v0.4.0 on 4K and 8K images | [Tiled person detection and limitations](../README.md#people-in-4k-and-8k-images) |
 | Measure VV Field v0.2.0 on COCO val2017 | [v0.2.0 results and verification](fieldnext.md#verification) |
 | Repeat the v0.2.0 continuation training runs | [Inputs and commands](fieldnext.md#build-and-run) |

@@ -11,7 +11,8 @@ offline, export boxes in original image coordinates or fine-tune the detector
 on your own classes. This research preview accepts 4K and 8K images.
 [Read the limits of tiled detection](#people-in-4k-and-8k-images) before using it on aerial photos.
 
-**[Research roadmap and experimental evidence](docs/research.md)** · The 51 AP target for v1.0, drone imagery and the path to v2.0.
+**[Research roadmap and experimental evidence](docs/research.md)** ·
+[Experiment index](docs/research/index.md) · [Evaluation protocol](docs/research/protocol.md)
 
 [Download the app and weights · 23.0 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip) ·
 [Weights only](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt) ·
@@ -24,13 +25,28 @@ on your own classes. This research preview accepts 4K and 8K images.
 with the bundled VV-CarMap weights and saved RF-DETR Small detections.
 The results below are for VV Field.
 
+## Which model should I use?
+
+| Model | Availability | What it does |
+|---|---|---|
+| **VV Field v0.4.0** | Public weights, default Field download | Whole images, experimental tiles and fine-tuning on your own classes |
+| [E60, v0.5 preview](docs/backend.md#local-e60-preview) | Local checkpoint required | COCO-80 inference and evaluation, one 640 × 640 view |
+| [VV Origin](docs/research/origin.md) | Research only | Tests a detector trained from scratch. No selectable adapter or downloadable checkpoint here. |
+
+**Research update · 27 December 2026.** E60 reached **44.82 box AP**
+on COCO val2017. On the same benchmark it found fewer 20–30 px objects
+at a score of 0.25 than v0.4.0. It also missed the throughput requirement
+on CUDA. [What held back v0.5](docs/research/preview.md) explains the
+trade-offs. The v1.0 goal is 51 AP in a single 640 × 640 pass.
+
 ## Quick start
 
 From the repository root, use a fresh Python 3.11–3.13 environment. Replace
 `photo.jpg` with your own image. The [downloader](tools/fetch_field.py) checks
 the SHA-256 of the checkpoint. Once installed, the detector runs offline.
 The model version is **v0.4.0**. The CLI reports the Python package version
-separately, currently `0.4.0a1`.
+separately. This checkout builds `0.5.0a1`. After updating an editable
+checkout, repeat the install command to refresh the package metadata.
 
 ```bash
 python -m pip install -e '.[field]'
@@ -41,6 +57,8 @@ volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
 
 Open `result.jpg` to see the detections. Use a fresh filename for each output.
 You can select `--device cpu`, `--device cuda` or `--device mps`.
+Keep `--adapter field` in the command. The CLI defaults to RF-DETR
+Small for compatibility.
 
 ### Python API
 
@@ -112,6 +130,14 @@ moving average of the weights at the end of training.
 Start with the default whole-image pass. It fits the photo into a 640-pixel
 square, which can hide small objects. The experimental `--mode tiled` option adds
 overlapping crops at original resolution.
+
+A 24-pixel person in a 3,840-pixel-wide frame shrinks to 4 pixels at
+640. In a 7,680-pixel-wide frame the same person shrinks to 2 pixels.
+In a [separate research sweep on COCO](docs/research/controls.md#a07),
+increasing the input from 640 to 1,024 raised small-object AP from
+20.80 to 27.15 while overall AP fell from 40.77 to 39.07. The public
+Field adapter uses a fixed 640 canvas. Its tile size controls the source
+crop. See [what changes when a crop keeps the original pixels](docs/research/views.md).
 
 ```bash
 volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \

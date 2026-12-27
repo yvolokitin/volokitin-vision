@@ -1,57 +1,50 @@
-# VV Field research roadmap
+<a id="vv-field-research-roadmap"></a>
 
-Can a small detector recognize everyday objects and still find a person
-24 pixels tall in an aerial image? Fit a 7,680 × 4,320 frame into a
-640 × 640 square while preserving proportions. The scale is 640 / 7,680,
-so **24 pixels become two**. A crop preserves evidence that the full
-frame loses. It also removes context and can generate several detections
-of the same person.
+# VV Field and VV Origin research
 
-That tension has already changed the design. From v0.2.0 to v0.4.0,
-[COCO box AP rose by 5.36 points](../README.md#coco-results) while
-[tiled person AP fell from 19.84 to 16.88](research/releases.md#c15)
-on a small 4K and 8K sample. Both versions used tiles in the second test.
-It takes a separate [whole-frame control](research/other-tests.md#x06)
-to measure the effect of tiling.
+[Use the public model](../README.md#quick-start) · [Experiment index](research/index.md) · [History by question](hypotheses.md) · [Methods and reproduction](research/protocol.md)
 
-[Read the history](hypotheses.md) · [Find a specific experiment](research/index.md) ·
-[How we measure progress](research/protocol.md) · [Reproduce the release](../README.md#reproduce-the-coco-evaluation)
+**27 December 2026 · 00:44 UTC.** VV Field is the detector available
+in this repository. VV Origin is a parallel effort to train a compact
+detector from scratch. Our two main tests ask how accurately one model
+can detect 80 categories in a single pass and how well it can find a
+person just 24 pixels tall in aerial imagery.
 
 ## Where we stand
 
-**19 December 2026, 22:16 UTC.** All scores in this table use the full
-5,000-image COCO val2017 set, 80 classes and at most 100 detections per
-image. Box AP averages ten overlap thresholds from 0.50 to 0.95 and
-uses a 0–100 scale. The two prototypes have internal reports only.
-Their weights and predictions are unavailable here.
+All rows use the full **5,000-image COCO val2017** benchmark. Box AP
+averages ten IoU thresholds from 0.50 to 0.95 across 80 categories on
+a 0–100 scale. The models return at most 100 detections per image.
+Training and smaller development studies have their own tables.
 
-| Detector | Box AP | Parameters | What runs on each image |
+| Detector | Box AP | Parameters | Computation and availability |
 |---|---:|---:|---|
-| [v0.4.0, public release](../README.md#how-the-detector-works) | 40.77 | 5,903,772 | One 640 × 640 pass |
-| [M68, research control](research/foundations.md#f11) | 43.90 | 5,960,575 | One 640 × 640 pass, with a different resize and box refinement |
-| [S313, extra computation](research/transfer.md#t18) | 44.18 | 6,096,624 | One image, repeated early layers and fine heads |
+| [VV Field v0.4.0](../README.md#how-the-detector-works) | 40.77 | 5,903,772 | Public weights, one 640 × 640 pass |
+| [M68](research/foundations.md#f11) | 43.90 | 5,960,575 | Internal, one pass with partial stretch, voting and two refinement heads |
+| [S313](research/transfer.md#t18) | 44.18 | 6,096,624 | Internal, repeats early layers and fine heads |
+| [E60](research/preview.md#e01) | **44.82** | 9,959,669 | Local preview, one 640 × 640 pass, weights unavailable publicly |
 
-M68 gained [3.126 AP on the same evaluation platform](research/foundations.md#what-each-step-added-to-v040)
-over the release. It still needs **7.10 AP** to reach 51. S313 kept
-M68's scores and changed box coordinates. Its extra 0.283 AP cost
-[3.40 times the total dense arithmetic](research/transfer.md#t19).
-That ratio measures multiply–accumulate operations. Wall time needs
-its own test. We keep S313 outside the single-pass comparison.
+E60 gained **4.05 AP** over the release and **0.92 AP** over M68 on
+CUDA. It remains **6.18 AP** short of the 1.0 target. S313 uses
+[3.40 times M68's dense arithmetic](research/transfer.md#t19), so it
+sits outside the single-pass comparison. The [public evaluation
+command](../README.md#reproduce-the-coco-evaluation) reproduces the
+v0.4.0 protocol. Internal results summarize measurements whose original
+inputs, weights or prediction files are unavailable in this checkout.
 
-## What we are building
+<a id="what-is-holding-it-back"></a>
 
-- **VV Field 1.0** aims for **51.0+ COCO box AP** under the conditions
-  above, with one model, one 640 × 640 pass and a target of at most
-  10 million parameters. We report other resolutions, extra passes,
-  ensembles, tiled inference and larger output limits separately.
-- **Drone detection** runs in parallel between 1.0 and 2.0. The aim is
-  to lead on aerial objects measuring **20–30 pixels in the source image**.
-  Compare full frames, grids and adaptive windows at the same cost per
-  frame on [unseen flights and scenes](research/protocol.md#drone-detection).
-- **VV Field 2.0** aims to lead general object detection. **65–70 AP**
-  is a long-term target. Leadership would require a
-  [dated comparison with the strongest available detectors](research/protocol.md#comparing-detectors)
-  and an independent test.
+## Which results changed the plan?
+
+| Question | Strongest evidence | Decision |
+|---|---|---|
+| Can E60 replace the release? | [All 12 summary metrics improved](research/preview.md#e02), but a fixed 0.25 threshold lost 108 formerly detected 20–30 px targets and added 49. | Keep v0.4.0 as the default. The [preview](backend.md#local-e60-preview) is for local whole-frame inference. |
+| Can extra training fix false alarms? | [Field48](research/preview.md#e06) cut false detections on technical backgrounds. In [Field49](research/preview.md#e07) all 45 evaluated configurations exceeded both transferred FP budgets on dev. | End these variants. [CUDA throughput](research/preview.md#e08) also fell beyond the 25% allowance. |
+| Can we keep the v0.4.0 graph? | [M50-A](research/preview.md#e11) gained 0.138 AP on 107 training-set photos and lost 0.138 on 768 dev images. Both transferred thresholds exceeded their budgets. | Stop this training recipe. The experiment leaves the cost of other compact models open. |
+| Does increasing input size help? | At 1,024, [v0.4.0 gained 6.35 small AP and lost 11.69 large AP](research/controls.md#a07) versus 640. | Measure both sizes and the cost per original frame. |
+| Which detector changes work? | [Processing 300 candidates before selecting 100](research/selection.md#d12) helped AP on familiar images but added errors. [Query interaction](research/selection.md#d16) helped dev AP in seven pairs and reduced mean small-object recall. | Follow individual detections through selection and measure recall at matched error rates. |
+| What can we learn without pretrained weights? | [Origin 626](research/origin.md#o02) gained 0.451 AP in two long pairs. One pair supplied 98.76% of that gain. | Keep the simpler control. [Origin 693](research/origin.md#o18) tests two widths and two training sizes. Final scores are pending. |
+| Which aerial views deserve computation? | [K09](research/views.md#v06) found 840 short people from an enlarged overview crop and 1,301 from the same source region, with a higher FP rate. [Recalibrating a new merger](research/views.md#v08) helped four-window recall. | [K10](research/views.md#v09) tests latency and recall together. Native 8K generalization remains open. |
 
 ## How a detection is made
 
@@ -62,30 +55,51 @@ scene information among four scales and sends features in both directions
 through the pyramid. Each location predicts class scores and a distribution
 of distances to each of four box edges.
 
-At 640 there are 34,000 locations. A good box can lose even when it
-knows the right class. Its score must compete with other locations
-and classes for [800 places](../src/volokitin_vision/detectors/field/v04/learn.py).
+At 640 there are 34,000 locations. Each location and class competes for
+[800 places](../src/volokitin_vision/detectors/field/v04/learn.py).
 Overlapping boxes compete again before the final 100. M68 lets discarded
 neighbors [vote on the survivors](research/foundations.md#f05) and reads
-features along their sides. A surprising improvement came from
-[averaging two checkpoints](research/foundations.md#f11) after a longer
-training run made the detector worse.
+features along their sides. M68 uses an average of two checkpoints.
+For the larger B2 model [one earlier checkpoint](research/foundations.md#f17)
+won the selection test by a narrow margin. These choices can affect both
+box placement and the scores users rely on.
 
-## What is holding it back?
+## Why test 4K and 8K separately?
 
-- **Finding a box and placing it precisely are different problems.**
-  In a [small-object study](research/transfer.md#t30), selection cost
-  more matches at loose overlap. At strict overlap many required boxes
-  never existed. [Raising the output cap](research/ranking.md#r03)
-  recovered little AP on development images.
-- **Extra training can explain an apparent architecture gain.**
-  [Three new branches](research/controls.md#matched-development-results)
-  all improved on a frozen detector. Two lost to ordinary fine-tuning.
-  The third failed to show a reliable advantage.
-- **A better label may still fail to improve the model.**
-  [Clipping the visible shape](research/targets.md#m03) removed most
-  large target errors in a crop study. [The training comparison](research/targets.md#m05)
-  was still open at the cutoff.
+A proportional resize of a 7,680 × 4,320 image to width 640 turns
+**24 pixels into two**. At 1,024 the same person is still only 3.2
+pixels tall. Cropping from the original preserves more detail but
+can remove context or count someone twice. From v0.2.0 to v0.4.0,
+[COCO AP rose by 5.36](../README.md#coco-results) while [tiled person
+AP fell from 19.84 to 16.88](research/releases.md#c15) on 81 development
+images. Both models used tiles in that comparison.
 
-The [hypothesis register](hypotheses.md) connects these decisions to
-their controls, negative results and tests that could change them.
+For video the proposed [next test](research/views.md#v10) compares
+larger whole frames, regular grids and selected native regions at a
+matched latency budget. Separate natural 4K and 8K scenes, group by
+flight before cropping and measure end-to-end time, memory, AP and
+recall at a fixed false-positive budget. A square 1,024 input has
+2.56 times the pixels of a 640 square. A 1,024 × 576 video input has
+1.44 times as many. Neither ratio predicts FPS by itself.
+
+<a id="what-we-are-building"></a>
+
+## Goals and evidence required
+
+- **Field 0.5** would be an explicit whole-frame option alongside v0.4.0.
+  [Acceptance](research/preview.md#decision-for-v05) covers accuracy,
+  calibration, background errors, resource use and compatibility.
+- **1.0** aims for **51+ COCO box AP** with a single model, one
+  640 × 640 pass and a target of at most 10 million parameters.
+  Other resolutions, repeated passes, ensembles and higher output
+  limits belong in separate comparisons.
+- **Aerial detection** targets objects measuring 20–30 px in the
+  original 4K or 8K frame. Report height, both sides and COCO small
+  separately under the [drone protocol](research/protocol.md#drone-detection).
+- **2.0** aims to lead general object detection. The long-term
+  ambition is 65–70 AP. Leadership would require a current
+  [matched comparison](research/protocol.md#comparing-detectors)
+  and an independent test.
+
+See the [experiment register](hypotheses.md) for negative results,
+uncertainty and the checks that could change each decision.

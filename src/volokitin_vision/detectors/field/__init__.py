@@ -142,6 +142,11 @@ def create(*, device="auto", weights=None, checkpoint=None):
 
             with torch.random.fork_rng(devices=[]):
                 return FieldDetector(record, sha256, device)
+        if record.get("format") == "VV-Field-E60/research-1":
+            from .v05 import FieldDetector as E60Detector
+
+            with torch.random.fork_rng(devices=[]):
+                return E60Detector(record, sha256, device)
     except (pickle.UnpicklingError, RuntimeError, TypeError, EOFError, KeyError,
             ValueError, IndexError) as exc:
         raise ValueError(f"Cannot restore VV Field from {path}: {exc}") from exc

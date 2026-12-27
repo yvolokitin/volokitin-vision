@@ -18,3 +18,11 @@ https://cocodataset.org/dataset/termsofuse.htm
 The detector weights are a research preview. The license does not
 grant additional rights to training data or to third-party materials.
 No training images, optimizer, image partitions or user paths are included.
+
+The E60 preview in src/volokitin_vision/detectors/field/v05/backbone.py
+adapts HGNetv2-B2 for feature extraction, reusing the v0.4.0 stem and
+convolution units. Original PP-HGNetV2 copyright (c) 2023 PaddlePaddle
+Authors. PyTorch implementation by Ross Wightman and timm contributors.
+https://github.com/huggingface/pytorch-image-models/blob/v1.0.32/timm/models/hgnet.py
+https://huggingface.co/timm/hgnetv2_b2.ssld_stage2_ft_in1k/tree/7a3092bc87118c7974bb9000b1eb6d9c560f8f75
+The E60 research weights are not part of this package.

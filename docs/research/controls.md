@@ -2,7 +2,7 @@
 
 [Research](../research.md) · [Register](../hypotheses.md) · [Target preparation](targets.md) · [All questions](index.md#controls)
 
-**Unreleased M68 studies, 19 December 2026.** A common misreading of
+**Internal M68 comparisons, 19–21 December 2026.** A common misreading of
 these runs would have promoted all three modifications. Every one
 improved mean development AP over the frozen starting point. Ordinary
 fine-tuning beat two of them. The third looked much less convincing
@@ -109,35 +109,79 @@ has a measured advantage, with a no-transfer arm.
 
 ### A05 Can fine detail and quality-aware heads reinforce each other?
 
-**Pending.** Field 370 tests M68 continuation, a residual pyramid
-transferring high-frequency detail, a head reading changes in edge
-distributions, and both together. The head includes an auxiliary
-regression loss. Field 371 ran two 16-step engineering probes on the
-joint branch. On eight held-out training frames enabling both paths
-raised loss by 0.00592 and 0.00772. This is warm-up behavior.
+**Inconclusive.** Field 370 tested ordinary M68 continuation C, a
+pyramid for high-frequency detail P, a head with an auxiliary loss H
+and their combination J. The two 16-step engineering checks in Field
+371 established that the code ran. The completed comparison supersedes
+the partial report from 19 December.
 
-The full screen schedules 140,000 updates per arm and seed at 640,
-batch eight, four seeds. Compare AP, small AP and AP75 against each
-matched continuation, then estimate joint minus pyramid minus head
-plus control. Only partial progress was reported at the cut. Require
-all pairs, confirmation and the prespecified 37001 finalist for a
-full validation claim.
+Four seeds used 140,000 updates per arm at 640 and batch eight. On the
+768-image dev set P, H and J changed AP by −0.0833, −0.0174 and −0.0755
+relative to C. The interaction J − P − H + C was +0.0252 AP, with
+−0.1173 small AP. Only H and C continued for another 205,000 updates.
+H scored 46.397 against 46.432 for C and 46.941 for frozen M68. It won
+two pairs against C, losing 0.273 small AP on average. Stop before
+confirmation. Isolate the head from its training loss in any follow-up.
 
 <a id="a06"></a>
 
 ### A06 Can a larger training view help at a fixed 640 input?
 
-**Pending.** Field 372 compares continuation, varying training size,
-a 960 teacher, and both. The screen schedules 135,500 updates per arm,
-batch four, three seeds. Keep M68 inference at H640. A separate
-resolution sweep holds v0.4.0 weights fixed at 640, 768, 960, 1,024
-and 1,280. Only the first resolution qualifies for the main target.
-Require the paired effects and the prespecified 37201 finalist after
-dev and confirmation. No completed report for either comparison was
-available at the cut.
+**Inconclusive.** Field 372 varied training size R (640, 768, 960,
+1,024 and 1,280), transferred geometry from a 960 teacher K or combined
+both J. The control C continued M68 training at 640. Each matched set
+used batch four, the same sample order and a final phase at 640. All
+predictions used a single 640 view. Three seeds ran 135,500 updates
+per branch. J and C continued for 159,500 more.
 
-Both screens specify the 115,753-image fit pool and the 768/1,732 split.
-Fields 392, 423 and 424 concern an image-format failure and recovery.
-They contain no evidence against either idea. The two screens differ
-in batch size and schedule. Test surviving changes together with
-fresh controls before predicting a combined effect.
+| Comparison | Evaluation | Mean Δ AP | Mean Δ small AP | Pairs with higher AP |
+|---|---|---:|---:|---:|
+| R − C | Dev | +0.271 | +0.279 | 3/3 |
+| K − C | Dev | −0.124 | −0.060 | 1/3 |
+| J − C | Dev | +0.321 | +0.042 | 3/3 |
+| J − C, extended | Dev | +0.528 | +0.043 | 3/3 |
+| J − C, extended | Confirm | −0.002 | +0.105 | 1/3 |
+
+On the 1,732 confirm images J scored 45.606 against 45.608 for C.
+The rule required +0.15 AP and two wins. No trained variant proceeded
+to val2017. A repetition would need a separate confirmation of R alone.
+Both 370 and 372 used the 115,753-image fit pool. The return checks
+recomputed selection using the reported metrics. Fields 392, 423 and
+424 addressed an image reader fault.
+
+<a id="a07"></a>
+
+### A07 Does a larger inference input help all object sizes?
+
+**Contradicted.** A separate Field 372 experiment froze **v0.4.0** and
+varied the square input in a research runner. All five settings were
+specified before evaluating the 5,000 COCO val2017 images. No training
+or choice of a new shipping default followed from this sweep.
+
+| Side | AP | Small AP | Large AP | AP, both 20–30 | AP, shorter 20–30 | Hits / 806 | FP/image | FPS |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 640 | 40.775 | 20.804 | 57.151 | 23.815 | 28.165 | 513 | 9.60 | 66.9 |
+| 768 | 41.090 | 22.787 | 54.651 | 27.223 | 30.120 | 540 | 9.70 | 55.5 |
+| 960 | 39.522 | 25.509 | 47.812 | 30.740 | 32.728 | 556 | 10.49 | 39.3 |
+| 1,024 | 39.067 | 27.151 | 45.466 | 31.816 | 33.757 | 564 | 10.78 | 36.2 |
+| 1,280 | 34.736 | 28.101 | 35.216 | 29.848 | 33.803 | 559 | 12.87 | 25.3 |
+
+The two custom ranges refer to source pixels, inclusive. There were
+806 objects with both sides in range and 4,557 with the shorter side
+in range. Size-specific AP rematches with other sizes ignored. Hits
+come from all-size matching at IoU ≥ 0.50 and score **> 0.25**. The FP
+column covers all sizes. [Field 580](preview.md#e02) used another backend
+and an inclusive score cut, so its baseline count differs by one.
+
+**From 640 to 1,024**, AP gained 8.00 points on boxes with both sides
+20–30 px and 6.35 on COCO small. Large AP lost 11.69 and total AP lost
+1.71. The same GPU handled 640, 960 and 1,024. From 640 to 1,024 its
+profile recorded 14.45 → 27.27 ms median latency and 113.66 → 243.28
+MiB peak memory. A second GPU with a history of clock limits handled
+768 and 1,280. These timings describe this particular runner.
+
+The public [Field adapter](../backend.md#detect-without-training) fixes
+the input at 640. A native 4K or 8K frame can supply new information
+when resized less aggressively. The [proposed comparison](views.md#v10)
+would measure that effect separately from enlarging a low-resolution
+source and from training a model at multiple sizes.

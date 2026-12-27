@@ -43,6 +43,9 @@ Use a fresh output path. To select a previous public release, specify
 | `python -m pip install -e '.[legacy]'` | OpenCV for [historical Songdo scripts](legacy.md) |
 
 Use `python -m volokitin_vision` as an alternative to `volokitin-vision`.
+Run `volokitin-vision --version` to check the installed package version.
+This checkout builds `0.5.0a1`. The Field adapter reads the model type
+from the checkpoint. Installing the package leaves your weights unchanged.
 On Linux with NVIDIA hardware, install compatible [PyTorch and torchvision
 builds](https://pytorch.org/get-started/locally/) before the extras.
 `--device auto` tries CUDA, MPS and CPU in that order. To choose a device,
@@ -77,10 +80,11 @@ IoU 0.55. Filtering by class happens after this limit.
 For tiny objects, try `--mode tiled` on representative validation images.
 It combines the overview with overlapping crops. The supported combinations
 are 640 pixels with 256 pixels of overlap (default) or 448 with 192.
-Use `--tile-size 448` to switch. The default batch size is four, with a
-range of one to eight. Tile detections within four pixels of an interior
-edge or with a side longer than the overlap minus eight pixels are
-discarded. The final cross-view NMS defaults to IoU 0.50.
+Use `--tile-size 448` to switch. When the longer image side is at most
+640 pixels, both settings use only the overview. The default batch size
+is four, with a range of one to eight. The merger discards tile detections
+less than four pixels from an interior edge or with a side longer than
+the overlap minus eight pixels. Cross-view NMS defaults to IoU 0.50.
 
 ```bash
 volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
@@ -90,6 +94,11 @@ volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
 In Python use `model.predict("photo.jpg", mode="tiled", classes=["person"], score=0.65)`.
 Our [high-resolution checks](../README.md#people-in-4k-and-8k-images) found
 many false positives at the default score. Calibrate on your own scenes.
+
+The tile size specifies a region of the source photograph. Both sizes
+feed the same 640 × 640 network. The [640–1280 resolution study](research/controls.md#a07)
+used an experimental evaluation path. The v0.4.0 and E60 adapters both
+reject `--input-size 1024`.
 
 VV Field v0.1.0, v0.2.0 and custom dense checkpoints use `native` mode.
 They manage their own windows, batching and duplicate suppression. Leave
@@ -169,7 +178,8 @@ volokitin-vision predict unseen.jpg --adapter field \
 VV Field v0.4.0 accepts 1–512 classes and at most 256 annotations per frame.
 It resizes the full frame to the same padded 640-pixel square used for
 inference. It masks targets with a side below two pixels after resizing.
-For tiny targets, prepare larger crops and adjust the annotations first.
+For tiny targets, split by scene before cropping. Use tighter source
+crops so each target fills more of the input, then remap the annotations.
 Omit tiling and visibility options for this trainer.
 
 The trainer updates all four detection heads with AdamW (default learning
@@ -227,6 +237,51 @@ dataset splits.
   budget is 500 predictions per frame across classes. Model limits still
   apply. The JSON uses fractions from 0 to 1 and `null` for undefined values.
   For published COCO results use the [benchmark protocol](../benchmarks/README.md).
+
+### Local E60 preview
+
+Use a trusted local `VV-E60-research.pt` checkpoint with SHA-256
+`0cd7d5ffaf959d3ec581487ca9e5a412fa1afcfb632720abec9bbaafa1d86b93`.
+The development package checks the exact file and its COCO-80 label order.
+The checkpoint is unavailable through the public downloader and the
+Python package. The downloader defaults to the published v0.4.0 weights.
+Use the [public example](#detect-without-training) unless you already
+have the exact E60 file. The [preview results](research/preview.md)
+explain the open calibration, background and speed issues.
+
+```python
+from volokitin_vision import load_model
+
+model = load_model("field", checkpoint="VV-E60-research.pt", device="auto")
+result = model.predict("photo.jpg", score=0.25)
+print(result.detections)
+```
+
+```bash
+volokitin-vision classes --adapter field --checkpoint VV-E60-research.pt
+volokitin-vision predict photo.jpg --adapter field --checkpoint VV-E60-research.pt --score 0.25
+volokitin-vision evaluate-coco --checkpoint VV-E60-research.pt --root /path/to/coco --output e60-eval
+```
+
+E60 is an inference preview for 80 COCO classes. The 9,959,669-parameter
+model uses HGNetv2-B2, single-view 640 × 640 inputs and up to 100 detections
+per image across all classes. It rescales the long side to 640 and stretches
+the short side by up to 1.5 before padding. It selects 800 proposals, performs
+class-wise suppression at IoU 0.55 and refines the surviving coordinates and
+scores. Proposal voting and the two small refinement heads run on the CPU.
+
+Use `whole` mode with batches of one to eight. Tiling, training and other network input sizes are unavailable
+for this checkpoint. The preview returns an empty result for exactly uniform
+RGB images, tested before resizing. Near-uniform frames may still produce
+false detections. Check your camera backgrounds and small targets separately.
+Use the COCO evaluation command above with the `field,coco` extras, a fresh
+output directory and the original val2017 files.
+
+**Known numerical edge case.** On synthetic inputs, extremely narrow
+boxes can collapse during class-wise suppression. E60 can raise a box
+ownership error for the batch. The released adapter can retain duplicates.
+The [CPU regression study](research/preview.md#e09) describes the
+reproduction and the limits of testing on real photographs.
 
 ### Reproduce VV Field v0.4.0 on COCO val2017
 

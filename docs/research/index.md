@@ -2,6 +2,8 @@
 
 [Research overview](../research.md) · [Read by topic](../hypotheses.md) · [Status definitions](../hypotheses.md#how-to-read-a-verdict) · [Methods](protocol.md)
 
+**277 questions through 27 December 2026.** [E60 and v0.5](#preview) · [Candidate studies](#selection) · [Origin](#origin) · [Larger inputs](controls.md#a07) · [Aerial imagery](#views)
+
 Each link opens the evidence for one prediction. The last column lists
 the main source studies. Bare numbers refer to Field studies. They
 include preparation, diagnosis and verification as well as experiments.
@@ -80,7 +82,7 @@ the entry. It does not rate every experiment in the series.
 | F04 | [Will sixteen more epochs beat the last checkpoint?](foundations.md#f04) | Contradicted | 8, 27, 47, 70 |
 | F05 | [Can suppressed neighbors improve the winners?](foundations.md#f05) | Supported | 9 |
 | F06 | [Can a narrow strip along each side improve both box and score?](foundations.md#f06) | Supported | 10, matched fits |
-| F07 | [Will moving the quality signal before selection help more?](foundations.md#f07) | Pending | 9–11 |
+| F07 | [Will moving the quality signal before selection help more?](foundations.md#f07) | Inconclusive | 9–11 |
 | F08 | [Is the apparent benefit of ending augmentation really a change in weights?](foundations.md#f08) | Contradicted | 13, 14, 29 |
 | F09 | [Can the model use space that would otherwise be padding?](foundations.md#f09) | Inconclusive | 40, 41, 52, 59, 63, 65, 67 |
 | F10 | [Should the heads learn under the geometry they will see?](foundations.md#f10) | Supported | 15, 17, 68, 71 |
@@ -90,7 +92,7 @@ the entry. It does not rate every experiment in the series.
 | F14 | [Is extra capacity useful immediately?](foundations.md#f14) | Inconclusive | 19, 21 |
 | F15 | [Can a smaller trained detector accelerate B2 adaptation?](foundations.md#f15) | Supported | 20, 22, 26, 30, 49, 55 |
 | F16 | [Do object-preserving crop positions improve B2?](foundations.md#f16) | Inconclusive | 58, 60, 88 |
-| F17 | [Will the midpoint recipe transfer to a fully trained B2?](foundations.md#f17) | Planned | 20, 94 |
+| F17 | [Will the midpoint recipe transfer to a fully trained B2?](foundations.md#f17) | Inconclusive | 20, 94, 502 |
 | F18 | [Would a compact transformer adapt faster?](foundations.md#f18) | Inconclusive | 43–46 |
 | F19 | [Can external features distinguish similarly scored boxes?](foundations.md#f19) | Supported | 28, 33, 39 |
 | F20 | [Can the compact model retain the teacher's advantage?](foundations.md#f20) | Inconclusive | 32, 35, 37, 42 |
@@ -259,8 +261,9 @@ the entry. It does not rate every experiment in the series.
 | A02 | [Should each distance bin look at the corresponding image location?](controls.md#a02) | Inconclusive | 412, 419, 442, 443 |
 | A03 | [Should P4 request scene context by content?](controls.md#a03) | Inconclusive | 431, 432, 440 |
 | A04 | [Does a higher-resolution teacher always supply a useful direction?](controls.md#a04) | Inconclusive | 373, 441 |
-| A05 | [Can fine detail and quality-aware heads reinforce each other?](controls.md#a05) | Pending | 370, 371, 392, 424 |
-| A06 | [Can a larger training view help at a fixed 640 input?](controls.md#a06) | Pending | 372, 392, 423 |
+| A05 | [Can fine detail and quality-aware heads reinforce each other?](controls.md#a05) | Inconclusive | 370, 371, 392, 424 |
+| A06 | [Can a larger training view help at a fixed 640 input?](controls.md#a06) | Inconclusive | 372, 392, 423 |
+| A07 | [Does a larger inference input help all object sizes?](controls.md#a07) | Contradicted | 372, frozen v0.4.0 |
 
 <a id="ranking"></a>
 
@@ -299,7 +302,7 @@ the entry. It does not rate every experiment in the series.
 | M02 | [Do mosaics yield more positives for the same source budget?](targets.md#m02) | Contradicted | 465 |
 | M03 | [Does clipping the silhouette fix the visible target?](targets.md#m03) | Supported | 466 |
 | M04 | [Is a single valid-area mask sufficient?](targets.md#m04) | Contradicted | 467 |
-| M05 | [Will better targets improve an actual detector?](targets.md#m05) | Pending | 468 |
+| M05 | [Will better targets improve an actual detector?](targets.md#m05) | Inconclusive | 468, 469, 471 |
 
 <a id="other-tests"></a>
 
@@ -319,3 +322,96 @@ the entry. It does not rate every experiment in the series.
 | X08 | [Can a cheap overview safely skip windows?](other-tests.md#x08) | Inconclusive | Window grid |
 | X09 | [Removing boxes cut by internal seams should help small targets](other-tests.md#x09) | Supported | Canvas seams |
 | X10 | [Handcrafted trust in each edge should improve small-object recall](other-tests.md#x10) | Contradicted | Side weights |
+
+<a id="preview"></a>
+
+## E60 and the v0.5 release decision
+
+[Read the chapter](preview.md) · [Top](#all-questions)
+
+| ID | Question or prediction | Status | Study |
+|---|---|---|---|
+| E01 | [Does the selected B2 checkpoint improve full-set AP?](preview.md#e01) | Supported | 502, 506 |
+| E02 | [Does higher AP preserve the objects found at the old score threshold?](preview.md#e02) | Contradicted | 580 |
+| E03 | [Is checking uniform pixels enough to suppress background errors?](preview.md#e03) | Contradicted | 470, 491–494, 504–505, 508, 511–513, 579, 582 |
+| E04 | [Can a second pass or a simple contrast rule remove the remaining errors?](preview.md#e04) | Contradicted | 539–548, 575–578, 583–584, 603–612 |
+| E05 | [Can direct penalties for empty scenes preserve weak targets?](preview.md#e05) | Contradicted | 507, 552–557 |
+| E06 | [Do paired empty and weak images improve general detection?](preview.md#e06) | Inconclusive | Field48 |
+| E07 | [Can protecting positive scores preserve recall after calibration?](preview.md#e07) | Contradicted | Field49 |
+| E08 | [Does E60 retain at least 75% of release throughput?](preview.md#e08) | Contradicted | 581, 591–602, Field49 |
+| E09 | [Does class-wise suppression preserve every thin box?](preview.md#e09) | Contradicted | CPU boundary tests |
+| E10 | [Does E60 guidance improve M68 with the v0.4.0 decoder?](preview.md#e10) | Inconclusive | M50 |
+| E11 | [Does the improvement from a v0.4.0 start survive on dev?](preview.md#e11) | Contradicted | M50-A |
+
+<a id="selection"></a>
+
+## Selection, transfer and query decoders
+
+[Read the chapter](selection.md) · [Top](#all-questions)
+
+| ID | Question or prediction | Status | Study |
+|---|---|---|---|
+| D01 | [Can a better local feature loss predict better final detections?](selection.md#d01) | Contradicted | 472–476 |
+| D02 | [Can the most confident neighbor replace the winning box?](selection.md#d02) | Contradicted | 477–483 |
+| D03 | [Can a detector use context sensitivity to identify false alarms?](selection.md#d03) | Inconclusive | 484–488 |
+| D04 | [Does preserving local contrast beat matched continuation?](selection.md#d04) | Inconclusive | 489–490, 501, 503 |
+| D05 | [Does a cross-category direction solve object versus background ranking?](selection.md#d05) | Inconclusive | 495–500 |
+| D06 | [Do new classifier targets beat ordinary continuation consistently?](selection.md#d06) | Inconclusive | 509–510, 537–538 |
+| D07 | [Can E60 absorb the extra information in M68 scores?](selection.md#d07) | Contradicted | 514–520 |
+| D08 | [Would a higher score solve most strict localization failures?](selection.md#d08) | Contradicted | 515, 521–531 |
+| D09 | [Does separate calibration rescue a new scoring head?](selection.md#d09) | Inconclusive | 532–536, 549–551 |
+| D10 | [Can suppression losses be repaired by moving boxes alone?](selection.md#d10) | Contradicted | 558–568 |
+| D11 | [Do edge features recover the precision available with true labels?](selection.md#d11) | Contradicted | 569–572, 587–590 |
+| D12 | [Does choosing the final 100 after Match improve the operating point?](selection.md#d12) | Inconclusive | Rank21, 585–586, 613–617 |
+| D13 | [Would retaining the higher of the raw and refined scores restore recall?](selection.md#d13) | Contradicted | 620 |
+| D14 | [Does reading the predicted region beat a fixed window before selection?](selection.md#d14) | Contradicted | 618–619 |
+| D15 | [Does an external teacher add local ranking information?](selection.md#d15) | Inconclusive | D280-E0 |
+| D16 | [Does communication among 300 queries improve the decoder?](selection.md#d16) | Supported | Q300 |
+| D17 | [Can a larger in-house teacher improve a compact student trained from scratch?](selection.md#d17) | Planned | DR22 proposal |
+
+<a id="origin"></a>
+
+## VV Origin from scratch
+
+[Read the chapter](origin.md) · [Top](#all-questions)
+
+| ID | Question or prediction | Status | Study |
+|---|---|---|---|
+| O01 | [Can one prediction head serve four scales?](origin.md#o01) | Supported | 624–625 |
+| O02 | [Does direct access to fine detail improve detection?](origin.md#o02) | Inconclusive | 626, 683–685 |
+| O03 | [Can a learned window selector beat a density heuristic?](origin.md#o03) | Inconclusive | 627–629 |
+| O04 | [Can exact candidate selection cut batch latency?](origin.md#o04) | Supported | 630–633 |
+| O05 | [Does jitter by one pixel prevent misses after a shift?](origin.md#o05) | Inconclusive | 634–636, 641 |
+| O06 | [Should more locations compete for the same 800 slots?](origin.md#o06) | Contradicted | 637–640 |
+| O07 | [Can extra class supervision protect accurate boxes?](origin.md#o07) | Contradicted | 643–648, 656–658, 668 |
+| O08 | [Can suppressed neighbors repair the winning box?](origin.md#o08) | Inconclusive | 642, 649–651, 661 |
+| O09 | [Can more training positions cover both competing boxes?](origin.md#o09) | Contradicted | 652–655 |
+| O10 | [Does separating classification and localization protect people?](origin.md#o10) | Contradicted | 659–660, 662–667 |
+| O11 | [Should both losses update the shared features?](origin.md#o11) | Supported | 669–673 |
+| O12 | [Does a weaker regression gradient generalize?](origin.md#o12) | Inconclusive | 674–677, 679 |
+| O13 | [Can training recover the benefit of perfect within-object ordering?](origin.md#o13) | Inconclusive | 678, 680–682 |
+| O14 | [Does sharing convolutions across cycles beat a narrow control?](origin.md#o14) | Inconclusive | 687–690 |
+| O15 | [Can we reproduce training and resume on a new split?](origin.md#o15) | Supported | dev22 r3, 686, F0.1 |
+| O16 | [Can finer labels recover objects without a denser prediction grid?](origin.md#o16) | Supported | 691–692 |
+| O17 | [Can reduced precision alone spoil an ideal small box?](origin.md#o17) | Supported | 694–695 |
+| O18 | [How much do width and training resolution each contribute?](origin.md#o18) | Pending | 693 |
+
+<a id="views"></a>
+
+## Resolution and aerial windows
+
+[Read the chapter](views.md) · [Top](#all-questions)
+
+| ID | Question or prediction | Status | Study |
+|---|---|---|---|
+| V01 | [A larger raster should recover small targets with frozen E60](views.md#v01) | Contradicted | 573, Transfer21 |
+| V02 | [A more accurate 960 prediction should guide box correction better than the label](views.md#v02) | Contradicted | Transfer21 |
+| V03 | [Higher crop resolution should buy more hits under a false-positive limit](views.md#v03) | Contradicted | Pilot 30 |
+| V11 | [Is retaining a visible pixel difference enough to create a proposal?](views.md#v11) | Contradicted | 513–514 |
+| V04 | [Requiring both sides in the size range should capture most short people](views.md#v04) | Contradicted | K01–K02, size audit |
+| V05 | [Smaller source windows should improve recall within the same time budget](views.md#v05) | Contradicted | K03–K08 |
+| V06 | [Reading the source should beat enlarging the same overview region](views.md#v06) | Supported | K09 |
+| V07 | [Detection density should pick better windows than a regular grid](views.md#v07) | Inconclusive | K09 |
+| V08 | [Assigning each location to one view and recalibrating should improve recall](views.md#v08) | Supported | K09 replay |
+| V09 | [Can batching retain the merger gain within 400 ms at p95?](views.md#v09) | Pending | K10 |
+| V10 | [Will a wider whole-frame input beat selective crops at the same cost?](views.md#v10) | Planned | Proposed |

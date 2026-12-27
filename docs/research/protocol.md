@@ -28,7 +28,13 @@ Subtracting those scores tells us nothing about an intervention.
    Use the historical decoder for historical measurements. The
    [changelog](../../CHANGELOG.md#source-checkout) records changes in
    tiled merging and links the earlier source snapshot.
-3. **Pilots and prototypes.** The [pilots](pilots.md) link archived
+3. **Local E60 preview.** With the exact checkpoint, follow the
+   [preview instructions](../backend.md#local-e60-preview) and compare
+   the results with [E01 and E02](preview.md#e01) on the same backend.
+   The package checks the checkpoint digest. The public downloader
+   supplies v0.4.0 by default. It cannot fetch E60. Record the weight
+   identifier alongside the Python package version.
+4. **Pilots and prototypes.** The [pilots](pilots.md) link archived
    methods and measurements. Original imagery and fitted models are
    only partly available. The [local v0.3.0 candidate](releases.md#c13),
    [M68](foundations.md#f11), [S313](transfer.md#t18) and later
@@ -111,16 +117,40 @@ IDs and file and decoded-pixel hashes. The 6,144-image head fit and
 1,024-image normalization sample shared 57 training images. That overlap
 is within fit. [Field 316](transfer.md#t18) checked the confirmation
 boundary again. The [matched continuations](controls.md#matched-development-results)
-used draws from the fit pool. For [unfinished studies](controls.md#a05)
-a specified exclusion remains a requirement to verify on return.
-Hashes do not detect all related scenes.
+used draws from the fit pool. Hashes do not detect all related scenes.
 
-**Protocol note after the cutoff, 19 December.** A separate plan reserves
-5,000 images from the training pool for future models, with duplicate
-screening. A model trained on the original pool may already have seen
-them. New runs must exclude those images and their identified duplicates
-throughout fitting, calibration and selection to claim that holdout.
-No result in this history depends on that prospective split.
+### Which 5,000 images?
+
+Three collections have that size. The original **val2017** benchmark
+is separate from the following two partitions of **train2017**.
+The exclusions apply to future fits. They cannot erase what an older
+backbone, teacher or normalization pass may already have seen.
+
+| Step | Images removed from fitting at this step | Fit pool left |
+|---|---:|---:|
+| train2017 | — | 118,287 |
+| Demo, ordinary dev and confirm | 34 + 768 + 1,732 | 115,753 |
+| DR19-H reserve and identified neighbors | 5,000 + 146 | 110,607 |
+| dev22 revision 3 and additional exclusions | 5,000 + 1,270 | 104,337 |
+
+**DR19-H** is a closed reserve. The later 110,607-image pool still
+contains dev22. Models descending from the original Field weights cannot
+claim an independent DR19-H evaluation. This also applies when a new
+head alone was fitted on a smaller list.
+
+**dev22** is a development panel for new training runs. Revision 3
+supersedes the provisional boundaries. The training list is called
+**train22**. Exclusions cover identified relatives of evaluation images.
+Zero shared IDs cannot prove the absence of all related scenes. Earlier
+diagnostics and older weights may have used these photographs. Check
+the ancestry of teachers, normalization, cached features, crops and
+resume checkpoints as well as the current image loader.
+
+The [replay check](origin.md#o15) used the accepted lists without
+scoring dev22. [Origin 693](origin.md#o18) trains on train22 and uses
+the original 768 dev images for screening. Neither provides a dev22
+accuracy result. Keep flight or scene groups together in the
+[separate aerial evaluation](#drone-detection).
 
 ## COCO scoring and uncertainty
 

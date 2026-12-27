@@ -13,7 +13,7 @@ print([(c.category_id, c.name) for c in model.categories])
 
 | Adapter | Model input | How to start |
 |---|---|---|
-| `field` | Whole or tiled in v0.4.0, native in earlier releases | Use `checkpoint="field.pt"` for prediction or class transfer. See the [backend guide](backend.md). |
+| `field` | v0.4.0 whole or tiled, earlier releases native, E60 whole only | Use `checkpoint="field.pt"` for [v0.4.0 prediction or class transfer](backend.md). The [E60 preview](backend.md#local-e60-preview) requires separate local weights and supports inference only. |
 | `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
 | `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
 | `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |

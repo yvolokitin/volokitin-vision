@@ -23,6 +23,17 @@
 The Python package version is independent of the model version. Install
 the current development build from [source](docs/backend.md#install).
 
+### 0.5.0a1 · development
+
+- Added local inference and COCO evaluation for the E60 preview, with
+  checkpoint verification and empty output for uniform RGB frames.
+  [Preview instructions and limitations](docs/backend.md#local-e60-preview).
+- Updated the [research record](docs/research.md) through 27 December 2026
+  with the E60 comparison, release checks, resolution sweep, aerial windows
+  and Origin experiments. The default Field download remains v0.4.0.
+
+### Earlier checkout changes
+
 - Integrated the v0.4.0 checkpoint with the CLI and Python API. The downloader
   defaults to v0.4.0. Use `--version 0.2.0` or `--version 0.1.0` for prior releases.
   Added head fine-tuning, portable custom weights and `evaluate-coco` for the

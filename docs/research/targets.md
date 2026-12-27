@@ -10,8 +10,9 @@ There is a second problem. A nearby grid point can fall in the next
 photograph and learn to predict a bicycle from those unrelated pixels.
 
 These are **unpublished training diagnostics** on COCO train2017.
-The counts below summarize the 19 December reports. No inference-time
-mask is proposed. None of the annotation checks measures detector AP.
+The initial annotation checks date from 19 December. They measure
+changes in training targets. [M05](#m05) reports the subsequent
+detector results. The method requires no masks at inference.
 
 <a id="m01"></a>
 
@@ -99,7 +100,7 @@ the extra missed assignments.
 
 ### M05 Will better targets improve an actual detector?
 
-**Pending.** Field 468 started with M68 and two paired seeds. Each fit
+**Inconclusive.** Field 468 started with M68 and two paired seeds. Each fit
 has a 2,048-step interim check and a possible 8,192-step endpoint, batch
 four. In the first 6,552 updates one slot is a mosaic. That gives 52,424
 source draws per completed fit versus 32,768 for plain continuation C.
@@ -108,9 +109,22 @@ polygons. P minus A measures the target change including assignment and
 ignore handling. A minus C also changes scale, density, color and context.
 
 The input audit checked both target variants for 13,104 planned mosaics.
-There was no paired decision at the cut. The dev-only plan requires
-positive AP changes on both seeds and positive lower image bounds.
-Minimum mean gains are +0.10 over A, +0.20 over C and +0.30 over frozen
-M68. Small AP, AP75 and strict small-object counts at 768 false positives
-must also clear the specified checks. Only a separate confirmation and
-full validation could justify a model claim.
+On 19 December the paired result was pending. At 8,192 steps the two
+fits reached mean AP 47.4863 for P, 47.2956 for A and 47.1996 for C
+on the 768-image dev set. The matched change in targets improved AP in
+both pairs. The full decision required 18 checks and passed 16.
+
+| P minus control | AP change | Paired 95% image interval | Small TP at IoU 0.75, mean change |
+|---|---:|---:|---:|
+| A, same mosaic pixels | +0.1907 | [+0.0213, +0.3784] | −3.5 |
+| C, plain continuation | +0.2867 | [−0.1126, +0.6272] | +0.5 |
+
+The count used 768 false positives across dev. Relative to A, P lost
+strict small matches. Relative to C the lower AP bound was negative.
+Fields 469 and 471 traced the small-object count changes of −2 and
+−5 to four fewer hits on shared targets in each seed plus changes of
++2 and −1 from the different target sets. Across five FP budgets the
+mean recall difference on shared targets was −0.038 percentage points
+[−0.156, +0.070]. There was no consistent loss across operating points.
+Stop before confirmation. A repeat should preserve small-object matches
+while separating crop geometry from the number of source images seen.

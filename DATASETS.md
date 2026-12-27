@@ -67,6 +67,26 @@ Overlai images. See the label limitations below. Apache-2.0 applies to
 the v0.4.0 code and weights. See the [release notice](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/f362238c60880c22f2bf9c29e63ff21e7066fb7a/VV-Field-v0.4.0-NOTICE.txt)
 and the [COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
 
+### E60 and Origin research data
+
+The local E60 preview started from HGNetv2-B2 with ImageNet initialization.
+The checkpoint comparison used one 100-epoch COCO run and selected the
+epoch-60 weights after normalization and refinement. The source repository
+identifies the backbone in `NOTICE`. The v0.4.0 weight license covers only
+that release. This distribution includes neither E60 weights nor image
+partitions.
+
+VV Origin studies random initialization. The 5,000-image COCO validation
+benchmark, a closed training-set reserve and a development panel drawn
+later from train2017 serve different purposes. Prior models may have seen
+the training photographs used for the later panel.
+
+The K09 windows study uses person labels on VisDrone DET training images
+with ignore handling. Swimmer labels on SeaDronesSee provide a separate
+transfer check. The synthetic 8K mosaics measure timing only. The research
+index in the source repository covers checkpoint selection (F17), the
+new split (O15) and window selection (V06–V08).
+
 ### VV Field v0.1.0 and v0.2.0
 
 The [four v0.1.0 COCO Lab variants](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.1.0) share a trunk initialized

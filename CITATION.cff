@@ -5,7 +5,7 @@ title: "Volokitin Vision"
 authors:
   - family-names: "Volokitin"
     given-names: "Yura"
-version: "0.4.0a1"
+version: "0.5.0a1"
 repository-code: "https://github.com/yvolokitin/volokitin-vision"
 license: Apache-2.0
 keywords:

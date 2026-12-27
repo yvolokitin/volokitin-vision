@@ -24,6 +24,7 @@ detectors/field/__init__ detectors/field/net detectors/field/multi
 detectors/field/sample detectors/field/decode detectors/field/consensus detectors/field/train detectors/field/grouped
 detectors/field/v04/__init__ detectors/field/v04/backbone detectors/field/v04/model
 detectors/field/v04/coco detectors/field/v04/learn detectors/field/v04/train
+detectors/field/v05/__init__ detectors/field/v05/backbone detectors/field/v05/model detectors/field/v05/decode
 detectors/rfdetr/__init__ detectors/rfdetr/classes detectors/rfdetr/fit
 evaluation/__init__ evaluation/ap export/__init__ export/files inference/__init__
 models/__init__ models/hires/__init__ tiling/__init__ tiling/seams training/__init__

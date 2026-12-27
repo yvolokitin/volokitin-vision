@@ -163,7 +163,7 @@ the features, regression stage and supervision separately to isolate Strip.
 
 ### F07 Will moving the quality signal before selection help more?
 
-**Pending.** The whole-network experiments called Fields 09–11 were separate from the
+**Inconclusive.** The whole-network experiments called Fields 09–11 were separate from the
 frozen heads above. In local pilots, each variant received 256 updates of four images
 from v0.4.0. On dev, broader 7 × 7 assignment and side refinement together lost 0.252 AP
 against ordinary continuation in Field 09. In Field 10 early quality gained 0.116,
@@ -172,10 +172,22 @@ detector gained only 0.039. In Field 11 the quality arm gained 0.107 and 0.033 o
 paired controls. Adding neighboring distance alignment lost to quality alone both times.
 
 Those short runs have the F13 limitation. The longer tests used 16 epochs per arm, four
-initial variants and paired repeats for a control and selected variant. At the cutoff
-there was no complete independently rescored return for the series. Keep the local
-observations provisional. Check both seeds against ordinary continuation and the
-unchanged parent on dev and confirm before interpreting any full-set score.
+initial variants and paired repeats for a control and selected variant.
+The first account on 19 December had only partial results. The completed
+return on 20 December compared the selected D1 with **its own A1** in
+each study on all 5,000 val2017 images.
+
+| Study | D1 AP | D1 minus A1 | Paired 95% image interval |
+|---|---:|---:|---:|
+| 09 | 41.2479 | +0.2900 | [+0.1581, +0.4946] |
+| 10 | 41.5752 | +0.6743 | [+0.5207, +0.8016] |
+| 11 | 41.5852 | +0.6124 | [+0.4890, +0.7373] |
+
+All three configurations beat their own controls. The direct comparison of
+D1 in 11 and 10 gave **+0.0100 AP** [−0.1005, +0.1370] in 1,000 paired
+image resamples. This leaves the extra benefit of the later design open.
+Isolate the position of the quality signal with matching losses, heads
+and training streams before crediting that change.
 
 <a id="f08"></a>
 
@@ -252,7 +264,7 @@ nothing about the hypothesis.
 
 Field 85 ran fresh inference locally and independently rescored all 499,419 boxes. M68
 gained +1.742 [1.430, 2.032] over Field 68 and **+3.126 [2.717, 3.449] over v0.4.0**.
-Its 43.89867 AP agreed closely with a reported 43.89863 from another backend. The
+The separate Mac calibration in Field 85 gave 43.89867 AP. Field 70 on CUDA gave 43.89863. The
 original remote outputs were unavailable for that audit. Field 100 checked a portable
 build on 24 dev images. The gains include recalibration and, against the release,
 changes to input and decoding. Keep M68 as the research control. Repeat the endpoint and
@@ -353,16 +365,31 @@ evaluation.
 
 ### F17 Will the midpoint recipe transfer to a fully trained B2?
 
-**Planned.** Separate from the distillation pilot, Field 20 specifies
-ImageNet-initialized B2 under the Field 05 recipe with 115,753 images per epoch, 30
-epochs at 512 and 70 at 640, for 361,800 updates. Its endpoint evaluation is on confirm.
-Field 94 would compare epochs 60 and 100 and equal averages of 60 and 100 or 60, 85 and
-100, with H, 290 fresh BN buffers and the Field 68 heads. Each model would have
-9,959,669 parameters.
+**Inconclusive.** Field 20 trained ImageNet-initialized HGNetv2-B2 on
+115,753 images per epoch, 30 epochs at 512 and 70 at 640, for 361,800
+updates. Its original 9,902,866-parameter endpoint scored **43.1608 AP**
+on 1,732 confirm images against **45.1682** for M68. It has no val2017
+score. The original dev log fell to 10.933 AP at epoch 60 and recovered
+to 43.459 at epoch 100. The cause of the drop remains unknown.
 
-Setup and selection tests exist. No complete quality result was available. Compare
-against M68 on both dev and confirm, then score at most one qualifying candidate on val.
-Even a win on this single trajectory needs a separate training repeat.
+The comparison planned in Field 94 was completed in Field 502. It used
+the H resize, recalculated normalization statistics and the Strip and
+Match heads, for 9,959,669 parameters. All variants came from one
+training trajectory. Selection maximized the smaller improvement over
+M68 on dev and confirm among the variants that passed both stages.
+
+| EMA source epochs | Dev AP | Confirm AP | Smaller gain over M68 |
+|---|---:|---:|---:|
+| 60 only, E60 | 48.19395 | 47.03228 | +1.23859 |
+| 60 and 100 | 48.17455 | 46.83954 | +1.21919 |
+| 60, 85 and 100 | 47.56680 | 46.71494 | +0.61144 |
+| 100 only | 45.52366 | Did not advance | — |
+
+The midpoint improved on M68 but finished only 0.01940 AP behind E60
+on the selection criterion. A second training trajectory could change
+the order. Only [E60 reached val2017](preview.md#e01). Its recalibrated
+evaluation differs from the original epoch log and from the unrelated
+Field 08 checkpoint named E060.
 
 <a id="f18"></a>
 

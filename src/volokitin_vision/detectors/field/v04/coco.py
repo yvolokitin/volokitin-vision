@@ -19,8 +19,10 @@ METRICS = "AP AP50 AP75 AP_S AP_M AP_L AR1 AR10 AR100 AR_S AR_M AR_L".split()
 
 def evaluate(adapter, root, output, batch_size=8):
     """Write the full prediction stream and report together in a fresh directory."""
-    if not isinstance(adapter, FieldDetector):
-        raise ValueError("evaluate-coco requires a VV Field v0.4.0 checkpoint")
+    from ..v05 import FieldDetector as E60Detector
+
+    if not isinstance(adapter, (FieldDetector, E60Detector)):
+        raise ValueError("evaluate-coco requires a VV Field v0.4.0 or E60 checkpoint")
     if type(batch_size) is not int or not 1 <= batch_size <= adapter.max_batch_size:
         raise ValueError("Expected a batch size of 1 to 8")
     target = Path(output).expanduser().absolute()

@@ -57,7 +57,7 @@ def _parser():
     subs = parser.add_subparsers(dest="action", required=True)
     subs.add_parser("doctor", help="Show environment and available accelerators")
     coco = subs.add_parser("evaluate-coco", allow_abbrev=False,
-                           help="Reproduce VV Field v0.4.0 box AP on COCO val2017")
+                           help="Evaluate VV Field v0.4.0 or E60 box AP on COCO val2017")
     coco.add_argument("--checkpoint", "--weights", required=True, type=Path)
     coco.add_argument("--root", required=True, type=Path, help="COCO root with annotations/ and val2017/")
     coco.add_argument("--output", required=True, type=Path, help="A new evaluation directory")
@@ -95,10 +95,10 @@ def _parser():
             sub.add_argument("--seed", type=int, default=42)
             continue
         sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
-                         help="VV Field v0.4.0 defaults to whole, earlier releases to native. RF-DETR defaults to tiled.")
+                         help="VV Field v0.4.0 and E60 default to whole, earlier releases to native. RF-DETR defaults to tiled.")
         sub.add_argument("--score", type=float, default=0.25,
                          help="Exclusive operating threshold (default 0.25). AP always uses scores above zero.")
-        sub.add_argument("--iou", type=float, help="Merge IoU (default 0.5, VV Field v0.4.0 whole uses fixed 0.55)")
+        sub.add_argument("--iou", type=float, help="Merge IoU (default 0.5, VV Field v0.4.0 and E60 use fixed 0.55 in whole mode)")
         sub.add_argument("--json", type=lambda s: None if s == "-" else Path(s),
                          help="Output file, or - for stdout (default)")
         if action == "predict":
