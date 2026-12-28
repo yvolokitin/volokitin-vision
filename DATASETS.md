@@ -81,11 +81,24 @@ benchmark, a closed training-set reserve and a development panel drawn
 later from train2017 serve different purposes. Prior models may have seen
 the training photographs used for the later panel.
 
+The revision 3 split (O15) starts
+from 110,607 IDs. Removing 5,000 dev22 images and 1,270 further exclusions
+leaves 104,337 train22 images. Origin 693 (O18)
+trained on those images, then used the original 768-image dev panel.
+No dev22 AP was measured. Group relatives by scene before splitting and
+audit the sources of any teacher, cached features and normalization data.
+
 The K09 windows study uses person labels on VisDrone DET training images
 with ignore handling. Swimmer labels on SeaDronesSee provide a separate
 transfer check. The synthetic 8K mosaics measure timing only. The research
 index in the source repository covers checkpoint selection (F17), the
-new split (O15) and window selection (V06–V08).
+new split (O15) and window selection (V06–V08). [K10 (V09)](docs/research/views.md#v09)
+reused 384 clean calibration images and 4,116 VisDrone B images, plus
+297 SeaDronesSee frames. Its six pilots overlap the full evaluations.
+The [aggregate results](docs/research/k10-results.csv) contain no
+image identifiers. The image groups do not establish independent flights.
+The local CPU checks in the source checkout use synthetic box coordinates
+and optionally one image. They require no dataset download.
 
 ### VV Field v0.1.0 and v0.2.0
 

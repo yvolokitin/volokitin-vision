@@ -2,7 +2,7 @@
 
 [Research](../research.md) · [Register](../hypotheses.md) · [Earlier ranking experiments](ranking.md) · [All questions](index.md#selection)
 
-**20–27 December 2026.** A detector can have a good box and still miss
+**20–28 December 2026.** A detector can have a good box and still miss
 the object. The location may lose its place among the top 800, lose
 to a neighbor in non-maximum suppression (NMS), fall outside the final
 100 or score below the user's threshold. This chapter follows those
@@ -312,8 +312,8 @@ teacher and student outside the evaluation scenes.
 ### D16 Does communication among 300 queries improve the decoder?
 
 **Supported.** The Q300 study froze M68, masked padding before choosing
-300 centers and trained a decoder with or without attention between
-queries. Both variants emitted a global top 100 without NMS. Of
+300 centers and trained a decoder with attention between queries (Q)
+or without it (C). Both emitted a global top 100 without NMS. Of
 7,650,651 parameters, 1,746,879 were trainable. Both arms trained on
 the 110,607-image pool. On 768 dev images the seven matched ten-epoch
 fits gave **44.678 → 45.655 AP**, a gain of 0.977. AP75 gained 0.973.
@@ -322,11 +322,26 @@ but small AR lost 0.367. On 72 technical backgrounds at 0.25 the mean
 false detection count rose from 633 to 705.
 
 At epochs one, three and ten the AP gap narrowed from +2.666 to +1.648
-to +0.977. At epoch ten of a separate 30-epoch schedule the first
-three complete pairs showed +0.941 AP and −0.383 small AR. Keep that
-interim comparison separate. The seven completed pairs support
-interaction within this decoder. They do not establish superiority
-over E60, the outcome of the longer schedule or a release candidate.
+to +0.977. A separate 30-epoch schedule used seven new matched pairs.
+The early comparison at epoch ten covered only the first three pairs
+(+0.941 AP and −0.383 small AR). The final comparison includes all
+seven pairs at epoch 30, with 829,560 updates per model.
+
+| At epoch 30, mean over seven seeds | C | Q | Q − C | Pairs with Q higher |
+|---|---:|---:|---:|---:|
+| Dev AP | 44.845 | 45.760 | +0.915 | 7 |
+| AP75 | 48.387 | 49.285 | +0.898 | 7 |
+| Small AP | 27.251 | 27.130 | −0.121 | 5 |
+| Small AR | 39.590 | 38.954 | −0.636 | 0 |
+| AR100 | 60.338 | 59.560 | −0.778 | 1 |
+| FP on 72 technical backgrounds at 0.50 | 29.71 | 66.57 | +36.86 | 7 |
+
+Interaction improved AP in every pair at both horizons. At 30 epochs
+it also reduced small-object recall and raised false alarms at 0.50
+in every pair. A separate 60-epoch trial produced three matched pairs
+at epoch ten (+1.060 AP) and no complete final pair. The reported AP
+comes from saved evaluation summaries. The comparison with the
+[complete parent detector](#d18) answers a different question.
 
 <a id="d17"></a>
 
@@ -344,3 +359,32 @@ updates. Report teacher training and inference costs separately.
 Adding unlabeled photographs changes the training data and needs a
 separate control. The proposal has no measured AP gain. [Origin
 693](origin.md#o18) varies width and training resolution without a teacher.
+
+<a id="d18"></a>
+
+### D18 Does the Q300 decoder beat the full M68 detector?
+
+**Contradicted.** The control in [D16](#d16) also replaced M68's
+decoder. To judge whether the replacement itself helped, we compared
+the final Q models with complete M68, including its original voting
+and refinement heads. Two M68 evaluations agreed on the same 768 dev
+images. The comparison checked the annotation and parent checkpoint
+hashes. It used every finished Q fit.
+
+| Detector | AP | AP75 | Small AR | AR100 |
+|---|---:|---:|---:|---:|
+| Full M68 | 46.941 | 49.899 | 43.227 | 62.617 |
+| Q, ten epochs, seven-fit mean | 45.655 | 49.299 | 39.297 | 60.061 |
+| Q, 30 epochs, seven-fit mean | 45.760 | 49.285 | 38.954 | 59.560 |
+
+All 14 Q fits trailed full M68 on all four metrics. The mean gap
+after 30 epochs was −1.181 AP and −4.273 small AR. The runs used
+different devices and TF32 settings. Comparing the stored scores
+cannot determine the effect of those differences or establish a
+latency advantage.
+
+Defer further training of this decoder. A useful next test would
+compare all seven frozen 30-epoch Q fits with both plain M68 plus
+NMS and full M68 on one device, with identical FP32 settings and
+input order. Record AP, small AR and batch-one p50 and p95 from
+decoded RGB to final boxes.

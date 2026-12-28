@@ -1,0 +1,217 @@
+# Command reference
+
+Use `volokitin-vision COMMAND --help` or `python -m volokitin_vision COMMAND --help`.
+Both entry points use the same [argument parser](../src/volokitin_vision/cli.py).
+Run `volokitin-vision --help` for the command list and
+`volokitin-vision --version` for the **installed package** version.
+The checkout builds `0.5.0a1`. The public VV Field weights are **v0.4.0**.
+The checkpoint determines which Field model runs.
+
+| Command | Use it to | Minimum installation |
+|---|---|---|
+| [doctor](#doctor) | Inspect dependencies and available devices | Base |
+| [classes](#classes) | Look up names, dataset IDs and head indices | Base for the built-in COCO list |
+| [predict](#predict) | Detect objects in one image | Detector extra and weights |
+| [train](#train) | Fit a trainable adapter on local annotations | Training extra for the adapter |
+| [evaluate](#evaluate) | Measure a local validation split, including optional AP on a 0–1 scale | Detector extra and weights |
+| [evaluate-coco](#evaluate-coco) | Reproduce Field AP and AR on COCO val2017 on a 0–100 scale | `field,coco` and COCO-80 Field weights |
+
+For research questions, local CPU runs and weights, see
+[tools in the checkout](#tools-in-the-checkout). Run examples from the
+repository root. Replace the sample paths with your own inputs. Use a
+new file or directory for every output.
+
+## Installation
+
+Use Python 3.11–3.13 in a virtual environment. Pick the installation
+that covers the commands you need. The base install includes help for
+all six commands. See the [backend guide](backend.md#install) for setup.
+After a version change in [pyproject.toml](../pyproject.toml), repeat
+your install command in the same environment. An editable installation
+can load updated source while reporting older package metadata.
+
+| From a checkout | Installs |
+|---|---|
+| `python -m pip install -e .` | Base package |
+| `python -m pip install -e ".[field]"` | Field detection, local evaluation and head training |
+| `python -m pip install -e ".[field,coco]"` | Field plus pycocotools for the benchmark |
+| `python -m pip install -e ".[rfdetr]"` | RF-DETR Small inference and evaluation |
+| `python -m pip install -e ".[train]"` | RF-DETR Small training and inference |
+| `python -m pip install -e ".[detail]"` | Experimental DetailNet and Spatial adapters |
+
+On Windows, use the interpreter directly if the environment is inactive.
+
+```powershell
+.\.venv\Scripts\python.exe -m volokitin_vision --help
+.\.venv\Scripts\python.exe -m volokitin_vision doctor
+```
+
+## Doctor
+
+```sh
+volokitin-vision doctor
+```
+
+The JSON contains Python and system details and versions of Volokitin
+Vision, torch, torchvision, RF-DETR, Pillow and NumPy. Missing packages
+appear as `null`. If torch is installed, the command also queries
+`cuda` and `mps`. A reported device still needs a test of the intended
+operation. The command accepts no model or device arguments.
+
+## Model options
+
+These apply to `classes`, `predict`, `train` and `evaluate`. All commands
+except `doctor` accept `--device`. The [COCO benchmark](#evaluate-coco)
+has a dedicated Field interface.
+
+| Option | Meaning |
+|---|---|
+| `--adapter NAME` | Defaults to `rfdetr`. Choose `field`, `detail`, `spatial` or an [installed plugin](adapters.md#registration) explicitly. |
+| `--device auto` | The built-in PyTorch resolver tries `cuda`, `mps`, then `cpu`. Use `--device cpu` for a reproducible CPU baseline on Panther Lake. The CLI has no XPU, NPU or OpenVINO option. |
+| `--checkpoint FILE` | Trusted local detector checkpoint. Use this for `field.pt` and trained `model.pt` files. |
+| `--weights FILE` | Local adapter weights, for example RF-DETR Small COCO weights. Mutually exclusive with `--checkpoint`. |
+
+Field needs exactly one local file. The examples below use the public
+v0.4.0 checkpoint as `field.pt`. The [E60 preview](backend.md#local-e60-preview)
+accepts a pinned local file for whole-frame inference and evaluation.
+The public downloader has no E60, Origin or experimental drone weights.
+RF-DETR may download weights on first use. See
+[offline options](backend.md#rf-detr-small).
+
+## Classes
+
+```sh
+volokitin-vision classes
+volokitin-vision classes --adapter field --checkpoint field.pt
+```
+
+The first command prints the static RF-DETR table of 80 COCO classes
+without loading weights. The second reads the Field category mapping.
+Each JSON entry contains `category_id`, `name` and `head_index`. Use
+the exact names for `predict --classes`. IDs can have gaps and may
+differ from head indices.
+
+## Predict
+
+```sh
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --device cpu --classes person "traffic light" --json boxes.json --overlay marked.jpg
+volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --mode tiled --tile-size 448 --overlap 192 --coco detections.json --image-id 8
+```
+
+Supply one 8-bit image. The primary JSON uses upright source pixel
+edges `[left, top, right, bottom]` with exclusive right and bottom bounds.
+For tiny targets compare the tiled and whole modes at the same false
+positive budget. See [detection examples](backend.md#detect-without-training).
+
+| Prediction only | Meaning |
+|---|---|
+| `--classes NAME [NAME ...]` | Filter detections by one or more names. Quote names containing spaces. Omit for all classes. |
+| `--overlay FILE` | Save a copy of the image with detections drawn on it. |
+| `--coco FILE` and `--image-id ID` | Supply both together to export COCO results with an integer image ID and boxes in `[left, top, width, height]` format. |
+
+### Options shared by predict and evaluate
+
+| Option | Default and limits |
+|---|---|
+| `--mode MODE` | Field v0.4.0 defaults to `whole` and also supports `tiled`. E60 supports `whole` only. Earlier Field releases use `native`. RF-DETR supports `tiled` (default), `whole` and experimental `context`. |
+| `--tile-size PX`, `--overlap PX` | Source window and minimum overlap. Omit both in `whole` mode. Field v0.4.0 tiled pairs are 640/256 (default) and 448/192. The RF-DETR grid defaults to 1024/192 unless training settings override it. |
+| `--input-size PX` | Network side where configurable. Field v0.4.0 and E60 require 640. Changing the source crop leaves this size fixed. RF-DETR defaults to 512 and accepts multiples of 32. |
+| `--batch-size N` | Windows per batch, default 4. Field v0.4.0 and E60 accept 1–8. Leave native adapters at their defaults. |
+| `--score S` | Only scores strictly above this value count at the operating point. Default 0.25, range 0–1. |
+| `--iou X` | Overlap threshold for merging predictions. Default 0.50. Field v0.4.0 and E60 fix whole-frame NMS at 0.55. |
+| `--json FILE` | Save JSON and print the saved path as JSON. Omit or use `--json -` to print the result. Only this option accepts `-`. |
+
+The CLI sends progress to stderr. Structured files can survive an
+overlay failure. Use a filesystem that supports hard links for these
+exports. See [output details](backend.md#reading-and-saving-results).
+
+## Train
+
+```sh
+volokitin-vision train --adapter field --checkpoint field.pt --dataset my_dataset --output-dir trained --epochs 1 --batch-size 2 --seed 42
+```
+
+Both `train` and `evaluate` require `--dataset ROOT` with `train/` and
+`valid/`, each containing full images and `_annotations.coco.json`.
+Use `--require-groups` to require one common grouping key on every
+image. Keep related scenes in one split. See the
+[annotation example and group keys](backend.md#train-on-your-own-classes).
+
+| Training option | Meaning |
+|---|---|
+| `--output-dir DIR` | Required new directory for `model.pt`, `config.json` and `report.json`. |
+| `--epochs N`, `--batch-size N` | Positive integers, defaults 1 epoch and 2 examples per batch. |
+| `--lr RATE` | Positive learning rate. Field v0.4.0 uses 0.0003. The general fallback is 0.0001. |
+| `--seed N` | Integer from 0 through 2⁶³ − 1. Default 42. |
+| `--input-size PX` | Adapter-specific network input. Field v0.4.0 requires 640. |
+| `--tile-size PX`, `--overlap PX` | Training crop size and minimum overlap for crop-based training, defaults 1024 and 192. |
+| `--min-side PX`, `--min-visibility F` | Minimum clipped box side and visible area fraction for training crops, defaults 1 and 0.25. |
+
+With v0.4.0, omit crop and visibility options. Training uses whole
+images, freezes the feature extractor and batch statistics and updates
+the detection heads. MPS falls back to CPU for this training step.
+Loading a checkpoint starts a fresh optimizer. Spatial can also start
+from a checkpoint. RF-DETR and DetailNet reject `train --checkpoint`.
+E60 cannot train through this CLI.
+
+## Evaluate
+
+```sh
+volokitin-vision evaluate --adapter field --checkpoint trained/model.pt --dataset my_dataset --score 0.25 --match-iou 0.5 --ap --json metrics.json
+```
+
+This example uses the [training output](#train). Match the dataset's
+category IDs and names to the model. The evaluator checks both splits,
+rejects crowd annotations and scores the full `valid` images. Save JSON
+outside both splits. See [shared inference options](#options-shared-by-predict-and-evaluate).
+
+| Evaluation option | Meaning |
+|---|---|
+| `--match-iou X` | Minimum IoU with an unused ground-truth box of the same class at the operating point. Default 0.50. |
+| `--ap` | Also rank scores above zero across IoUs 0.50–0.95 and report AP by size. Values are fractions on a 0–1 scale. |
+| `--max-detections N` | AP limit after merging across classes, default 500 per frame. Lower detector limits still apply. |
+
+The per-class counts, precision and recall use `--score` and
+`--match-iou`. The AP calculation uses its own thresholds. Undefined
+metrics appear as `null`.
+
+## Evaluate-coco
+
+```sh
+volokitin-vision evaluate-coco --checkpoint field.pt --root coco --output evaluation --batch-size 8
+```
+
+This is the [COCO val2017 benchmark](backend.md#reproduce-vv-field-v040-on-coco-val2017).
+The command selects Field automatically. Omit `--adapter`.
+
+| Option | Meaning |
+|---|---|
+| `--checkpoint FILE` | Required COCO-80 Field file for v0.4.0 or E60. `--weights` is an alias here. |
+| `--root DIR` | Required. Include the original `val2017/` JPEGs and `annotations/instances_val2017.json`. The evaluator checks the annotation digest. |
+| `--output DIR` | Required new directory for `predictions.jsonl` and `report.json`. |
+| `--batch-size N` | Images per batch, default 8, range 1–8. |
+| `--device DEVICE` | Same [device options](#model-options) as above. |
+
+The evaluator uses the raw JPEG orientation, single-view predictions
+and up to 100 detections per image. It prints 12 AP and AR metrics
+in points on a 0–100 scale. The full report includes per-category AP
+and digests for the model, annotations and predictions.
+
+## Tools in the checkout
+
+These modules live in the source tree. Run them from the repository
+root. The installed wheel contains the six commands above.
+
+| Help | Purpose |
+|---|---|
+| `python -m tools.fetch_field --help` | Fetch and verify a release with `--output field.pt`. Use `--archive FILE` for an offline ZIP or published checkpoint. See [installation](backend.md#install). |
+| `python -m tools.research --help` | `check` validates the register, `find` searches evidence and `show` reads one question. See the [agent guide](agent-guide.md). |
+| `python -m tools.ptl --help` | `run`, `status` and `stop` manage local CPU checks. See [Panther Lake on Windows](ptl-windows.md). |
+
+For example, review existing results before designing a new experiment.
+
+```sh
+python -m tools.research check
+python -m tools.research find "small objects"
+python -m tools.research show O18
+```

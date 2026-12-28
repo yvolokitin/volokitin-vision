@@ -2,9 +2,9 @@
 
 # VV Field and Origin hypothesis register
 
-[Research roadmap](research.md) · [All 277 questions](research/index.md) · [Methods and reproduction](research/protocol.md)
+[Research roadmap](research.md) · [All 295 questions](research/index.md) · [Methods and reproduction](research/protocol.md)
 
-**Through 27 December 2026, 00:44 UTC.** Start with a question below
+**Through 28 December 2026, including the K10 review.** Start with a question below
 or look up an ID in the [complete index](research/index.md). Each entry
 describes what changed, the control, the evidence, the decision and what
 would justify revisiting it. Study numbers identify the original work.
@@ -34,11 +34,11 @@ One study can answer several questions. One answer can take many studies.
 
 | Status | Count | Meaning for the named comparison |
 |---|---:|---|
-| Supported | 56 | The predicted effect was observed under the stated conditions. This can be a narrow diagnostic result. |
-| Contradicted | 92 | The observation ran against the prediction or supplied a counterexample to a specific claim. A reversal in one fit need not generalize. |
-| Inconclusive | 119 | The controls, uncertainty, sample, implementation or mixed results leave the question open. |
-| Pending | 2 | Work began or partial evidence arrived. The required evaluation was incomplete at the cutoff. |
-| Planned | 8 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
+| Supported | 62 | The predicted effect was observed under the stated conditions. This can be a narrow diagnostic result. |
+| Contradicted | 103 | The observation ran against the prediction or supplied a counterexample to a specific claim. A reversal in one fit need not generalize. |
+| Inconclusive | 120 | The controls, uncertainty, sample, implementation or mixed results leave the question open. |
+| Pending | 1 | Work began or partial evidence arrived. The required evaluation was incomplete at the cutoff. |
+| Planned | 9 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
 
 **A decision to stop is separate.** A design can work and cost too much.
 A small positive change may miss a predeclared minimum. An interval
@@ -54,7 +54,9 @@ on 16–17 December. Most of the box-level diagnoses and dense-path tests
 ran on 17–18 December. The matched training controls, later ranking
 studies and target audits followed on 19 December. The 20–27 December
 results added the B2 checkpoint comparison, release trials, the first
-Origin fits and tests of aerial windows. Studies overlapped.
+Origin fits and tests of aerial windows. On 28 December we checked all
+eight Origin 693 reports, updated Q300 and separated the two Field51
+decisions. Studies overlapped.
 The sequence below follows the decisions they informed.
 
 1. **Start with windows.** Work on cars asked where to spend a second
@@ -115,9 +117,10 @@ The sequence below follows the decisions they informed.
   memory measurements and object IDs when comparing with the release.
 - **Architecture.** The [head and pyramid](research/controls.md#a05)
   failed on dev. [Larger training views and a teacher](research/controls.md#a06)
-  lost their advantage on confirm. Measure network width and training
-  size separately in [Origin 693](research/origin.md#o18) before testing
-  a [larger teacher](research/selection.md#d17).
+  lost their advantage on confirm. [Origin 693](research/origin.md#o18) favored
+  width at 640. Compare [training schedules](research/origin.md#o31)
+  with the same input pixel count. Keep the [larger teacher](research/selection.md#d17)
+  as a separate question.
 - **Ranking or geometry.** [Label-assisted edits](research/ranking.md#r02)
   show room for improvement in both. The [combined test](research/transfer.md#t35)
   would have to beat a geometry-only arm with the same training budget.
@@ -130,10 +133,13 @@ The sequence below follows the decisions they informed.
 
 The chronology starts with the [routing background](legacy.md#songdo).
 The 19 December edition covered 219 questions through Field 468.
-This edition adds 58 questions and revisits five earlier decisions.
+The 27 December edition added 58 questions and revisited five decisions.
+This edition adds 18 questions through study 723 and updates the evidence
+for [O18](research/origin.md#o18), [D16](research/selection.md#d16)
+and [V09](research/views.md#v09).
 The internal inventory through study 695 contains 686 standalone
 numbered records and 17 related composite or service records. These
-counts include preparation and diagnosis. Some studies share one
+counts describe the earlier inventory and include preparation and diagnosis. Some studies share one
 record or produce several checks of a single prediction. The first
 two fits occur inside [Pilot 32](research/pilots.md#p15), Fields 03–05
 in [early training and release work](research/releases.md#c12), and

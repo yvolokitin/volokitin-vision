@@ -2,7 +2,7 @@
 
 [Research overview](../research.md) · [Read by topic](../hypotheses.md) · [Status definitions](../hypotheses.md#how-to-read-a-verdict) · [Methods](protocol.md)
 
-**277 questions through 27 December 2026.** [E60 and v0.5](#preview) · [Candidate studies](#selection) · [Origin](#origin) · [Larger inputs](controls.md#a07) · [Aerial imagery](#views)
+**295 questions through 28 December 2026.** [E60 and v0.5](#preview) · [Candidate studies](#selection) · [Origin](#origin) · [Larger inputs](controls.md#a07) · [Aerial imagery](#views)
 
 Each link opens the evidence for one prediction. The last column lists
 the main source studies. Bare numbers refer to Field studies. They
@@ -342,6 +342,9 @@ the entry. It does not rate every experiment in the series.
 | E09 | [Does class-wise suppression preserve every thin box?](preview.md#e09) | Contradicted | CPU boundary tests |
 | E10 | [Does E60 guidance improve M68 with the v0.4.0 decoder?](preview.md#e10) | Inconclusive | M50 |
 | E11 | [Does the improvement from a v0.4.0 start survive on dev?](preview.md#e11) | Contradicted | M50-A |
+| E12 | [Does recomputing NMS for collapsed boxes preserve the top 100?](preview.md#e12) | Contradicted | CPU boundary tests, round 2 |
+| E13 | [Can faster preprocessing and box handling bring E60 within the speed limit?](preview.md#e13) | Contradicted | Field51, throughput |
+| E14 | [Can supervision from clean images protect a compact detector at low contrast?](preview.md#e14) | Pending | Field51, compact model |
 
 <a id="selection"></a>
 
@@ -366,8 +369,9 @@ the entry. It does not rate every experiment in the series.
 | D13 | [Would retaining the higher of the raw and refined scores restore recall?](selection.md#d13) | Contradicted | 620 |
 | D14 | [Does reading the predicted region beat a fixed window before selection?](selection.md#d14) | Contradicted | 618–619 |
 | D15 | [Does an external teacher add local ranking information?](selection.md#d15) | Inconclusive | D280-E0 |
-| D16 | [Does communication among 300 queries improve the decoder?](selection.md#d16) | Supported | Q300 |
+| D16 | [Does communication among 300 queries improve the decoder?](selection.md#d16) | Supported | Q300, 10 and 30 epochs |
 | D17 | [Can a larger in-house teacher improve a compact student trained from scratch?](selection.md#d17) | Planned | DR22 proposal |
+| D18 | [Does the Q300 decoder beat the full M68 detector?](selection.md#d18) | Contradicted | Q300, 370, 372 |
 
 <a id="origin"></a>
 
@@ -394,7 +398,21 @@ the entry. It does not rate every experiment in the series.
 | O15 | [Can we reproduce training and resume on a new split?](origin.md#o15) | Supported | dev22 r3, 686, F0.1 |
 | O16 | [Can finer labels recover objects without a denser prediction grid?](origin.md#o16) | Supported | 691–692 |
 | O17 | [Can reduced precision alone spoil an ideal small box?](origin.md#o17) | Supported | 694–695 |
-| O18 | [How much do width and training resolution each contribute?](origin.md#o18) | Pending | 693 |
+| O18 | [How much do width and training resolution each contribute?](origin.md#o18) | Supported | 693, 715, 720 |
+| O19 | [Can local box coordinates survive BF16 rounding?](origin.md#o19) | Supported | 696 |
+| O20 | [Can shifting crops reliably rescue a quarter of rarely seen targets?](origin.md#o20) | Contradicted | 697–700 |
+| O21 | [Does S at 1024 match the latency of L at 640?](origin.md#o21) | Contradicted | 701–702 |
+| O22 | [Can skipping padding during candidate selection save time?](origin.md#o22) | Supported | 703–704 |
+| O23 | [Does a 1024 input make tiny 8K objects consistently assignable?](origin.md#o23) | Contradicted | 705–707 |
+| O24 | [Could same-class NMS conflicts involve 1% of the narrow group?](origin.md#o24) | Contradicted | 708 |
+| O25 | [Does 1024 preserve a usable local cue at simulated 8K scale?](origin.md#o25) | Supported | 709–710 |
+| O26 | [Does 1024 improve overall detection at one FP50 per image?](origin.md#o26) | Contradicted | 711–712 |
+| O27 | [Can a size correction to scores recover the losses at 1024?](origin.md#o27) | Contradicted | 713–714 |
+| O28 | [Does training resolution also change which levels learn each box?](origin.md#o28) | Supported | 716 |
+| O29 | [Does weighting negatives by pixel count align the first update?](origin.md#o29) | Contradicted | 718–719 |
+| O30 | [Does matching level thresholds close the gap after 64 epochs?](origin.md#o30) | Inconclusive | 717, 722 |
+| O31 | [Can more 512 training followed by 640 beat 640 at equal pixel count?](origin.md#o31) | Planned | 721 |
+| O32 | [Can 1024 retain more source samples on unaugmented train22?](origin.md#o32) | Contradicted | 723 |
 
 <a id="views"></a>
 
@@ -413,5 +431,5 @@ the entry. It does not rate every experiment in the series.
 | V06 | [Reading the source should beat enlarging the same overview region](views.md#v06) | Supported | K09 |
 | V07 | [Detection density should pick better windows than a regular grid](views.md#v07) | Inconclusive | K09 |
 | V08 | [Assigning each location to one view and recalibrating should improve recall](views.md#v08) | Supported | K09 replay |
-| V09 | [Can batching retain the merger gain within 400 ms at p95?](views.md#v09) | Pending | K10 |
-| V10 | [Will a wider whole-frame input beat selective crops at the same cost?](views.md#v10) | Planned | Proposed |
+| V09 | [Can batching retain the merger gain within 400 ms at p95?](views.md#v09) | Supported | K10 |
+| V10 | [Will a wider whole-frame input beat selective crops at the same cost?](views.md#v10) | Planned | K11 |

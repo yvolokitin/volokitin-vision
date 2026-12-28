@@ -227,25 +227,64 @@ hits from 23 to 32 out of 385 in the height range. FP rose from 117 to
 
 ### V09 Can batching retain the merger gain within 400 ms at p95?
 
-**Pending.** K10 began testing batches of one, two and four windows on a
-T4. Both mergers share raw detections, with separate times for filtering
-and suppression. The primary comparison uses up to four density-selected
-windows on clean B. To justify testing new flights, the plan requires at
-least +2 percentage points of H recall, a positive lower bound on the
-paired 95% interval, no decrease in all TP, at most 0.50 FP per frame and
-p95 at most 400 ms. The completed K09 timings above apply only to its
-original merger. K10 has no verified final result in this edition.
+**Supported.** On 4,116 clean VisDrone B images, K10 reproduced the
+[K09 replay](#v08) with the original and recalibrated mergers. The
+first test changed only the merger and its threshold, sharing detections
+across the two branches. The second test changed the number of windows
+per batch. The window IDs and matched target IDs stayed the same across
+batches of one, two and four on both clean panels.
+
+| Density selection, up to four 640 windows | H | All TP | FP | p95 on T4 |
+|---|---:|---:|---:|---:|
+| Original merger, batch 4 | 1,940 | 12,816 | 1,386 | 199.82 ms |
+| Recalibrated merger, batch 1 | 2,492 | 14,492 | 1,354 | 219.11 ms |
+| Recalibrated merger, batch 2 | 2,492 | 14,492 | 1,354 | 203.3 ms |
+| Recalibrated merger, batch 4 | 2,492 | 14,492 | 1,354 | 199.33 ms |
+
+The main comparison passed all five screening criteria. H recall gained
+3.06 percentage points against a minimum of 2. The paired 95% interval
+was +2.62 to +3.57 points. Total TP increased by 1,676, FP per image
+was 0.329 against a cap of 0.50, and p95 was below 400 ms. Moving from
+batch 1 to 4 saved 19.78 ms at p95 (95% interval 19.45 to 21.21 ms).
+Intervals use 10,000 paired resamples of 124 filename groups, with the
+thresholds fixed on 384 clean A images. The groups approximate scenes.
+They do not identify independent flights.
+
+**Watch the background.** The original merger had 446 background errors
+and the recalibrated merger had 547. The paired increase was 0.025 per
+image (95% interval +0.011 to +0.037). Fewer duplicates and localization
+errors offset that rise. On 297 SeaDronesSee 4K images, swimmer H rose
+from 23 to 32, FP rose from 117 to 125 and batch 4 p95 was 280.82 ms.
+A separate comparison against four evenly placed windows on B gained
+264 H, or 1.47 points. Only the merger comparison cleared the two-point
+target in this pair of tests.
+
+[Aggregate results for all 334 completed reports](k10-results.csv)
+include 164 settings per full panel plus six overlapping pilots. The
+48-hour limit interrupted a further 607-image prefix, excluded here.
+The two panels share settings but measure different targets. The
+strongest clean B count observed during exploration was 3,259 H with
+up to eight 384-pixel crops. This configuration still feeds 640 inputs
+to the network. Its ranking needs a new sample.
+
+In the table file, `side` and `overlap` refer to source pixels, `k` is
+the maximum number of windows (0 for a full grid), and `batch` is
+the maximum processed together. The `base` and `both` columns use the
+original and recalibrated rules from V08. `new` and `lost` count matches
+by image and target, with `h20` restricting height to 20–30 pixels.
+H is part of total TP. Times include loading, any artificial corruption,
+detection and the selected postprocessor. They exclude annotation matching.
 
 <a id="v10"></a>
 
 ### V10 Will a wider whole-frame input beat selective crops at the same cost?
 
-**Planned.** Start by comparing the same weights on the same native 4K
-and 8K scenes at widths 640, 1,024, 1,536 and 2,048. Include a control
-that enlarges the 640 overview to each larger input. This separates
-the effect of reading additional pixels from changing the apparent
-size of objects. Treat training at multiple resolutions as a separate
-intervention.
+**Planned.** K11 will compare a 1,440 square with a 640 overview plus
+up to four 640 windows selected by density. The model weights stay
+fixed. Enlarging the 640 overview to the same 1,440 input controls for
+apparent object size. A regular grid controls for selection. The first
+engineering check reuses the K10 panels and reports each separately.
+Native 8K footage and unseen flights remain outside this check.
 
 A 1,024 square has 2.56 times as many pixels as a 640 square. A
 1,024 × 576 rectangle has 1.44 times as many and the same useful scale
@@ -253,6 +292,15 @@ for a 16:9 landscape image as the 1,024 square. These ratios describe
 input area. Actual throughput and peak memory require measurement.
 Rectangular inference also needs tests for padding, feature grids, box
 coordinates and output limits before use.
+
+The two main paths process 2,073,600 and at most 2,048,000 input
+pixels, a 1.25% difference when all four windows are used. Report the
+actual window counts, output caps and p95. For a replacement, require
+at least +2 points of H recall with a positive lower 95% bound, no
+decrease in total TP, no increase in background errors, at most
+0.50 FP per frame and p95 at most 400 ms. A claim of equal or lower
+cost also requires p95 no higher than the window control. Additional
+sizes and stress conditions are exploratory.
 
 Compare the best fixed whole-frame setting with regular tiling and
 adaptive windows at matched measured latency. Freeze settings on separate

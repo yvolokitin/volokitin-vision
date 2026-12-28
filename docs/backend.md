@@ -5,6 +5,8 @@ photographs or train on your own categories. The examples below specify
 `--adapter field` explicitly. Omitting `--adapter` selects
 [RF-DETR Small](#rf-detr-small) for compatibility with existing scripts.
 
+[All six commands and flags](commands.md) · [Windows CPU setup](ptl-windows.md) · [Experiment handoff](agent-guide.md)
+
 ## Install
 
 Use Python 3.11–3.13. In a checkout of this repository, run the following

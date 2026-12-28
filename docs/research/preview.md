@@ -2,18 +2,20 @@
 
 [Research](../research.md) · [All questions](index.md#preview) · [Local API](../backend.md#local-e60-preview) · [Scoring](protocol.md#coco-scoring-and-uncertainty)
 
-**27 December 2026.** The 0.4.0 download remains the default. E60 improves
+**28 December 2026.** The 0.4.0 download remains the default. E60 improves
 every standard COCO summary metric over that release. A camera user also
 needs a threshold that works on new scenes, a tolerable rate of false
-alarms and predictable throughput. The latest evaluation failed those
-release checks. There is no approved release date.
+alarms and predictable throughput. The [latest E60 optimization](#e13)
+missed all nine speed checks. A [compact alternative](#e14) is still
+under evaluation. There is no approved release date.
 
 The following results come from internal studies. The
 [preview implementation](../../src/volokitin_vision/detectors/field/v05/__init__.py)
 is in this checkout. Weights, training code for these experiments and
 raw outputs are unavailable here. Study names distinguish the experiments
-from the older numbered Field series. In particular, **Field48** and
-**Field49** below are later release trials. Letters denote local controls.
+from the older numbered Field series. In particular, **Field48**,
+**Field49** and **Field51** below are later release trials.
+Letters denote local controls.
 
 ## Benchmark versus operating point
 
@@ -262,8 +264,8 @@ single boxes. A separate prototype repeated suppression in original
 coordinates for affected classes, passing all 26 checks. On 256 training
 photos per model, no side collapsed and output hashes matched the
 originals. The fallback was never exercised on those photos. It remains
-outside the package. Test near-ties and the candidate fix on a separate
-real-image set before changing the decoder.
+outside the package. A [follow-up test](#e12) found a new error at the
+100-box limit.
 
 ## Decision for v0.5
 
@@ -276,9 +278,10 @@ parameters, 45 MB of weights and at most 25% lower FPS. Explain any
 increase in measured memory. Verify a single fixed candidate independently.
 
 E60 fits the parameter and file limits at 9,959,669 parameters and
-40,438,714 bytes versus 24,067,513 bytes for v0.4.0. Calibration,
-background behavior and CUDA speed remain unresolved. The old release
-forecast was withdrawn.
+40,438,714 bytes versus 24,067,513 bytes for v0.4.0. Calibration and
+background behavior remain unresolved. Both the [stock](#e08) and
+[modified](#e13) CUDA paths missed the throughput requirement. The
+old release forecast was withdrawn.
 
 <a id="e10"></a>
 
@@ -324,3 +327,100 @@ exceeded both budgets. The guided version lost 0.13754 AP to v0.4.0
 and 0.01289 to the uniform control. This failed the criteria for
 scaling up. A single short fit cannot establish the effect across
 training seeds. CUDA throughput for M50-A was not measured.
+
+## Follow-up checks
+
+<a id="e12"></a>
+
+### E12 Does recomputing NMS for collapsed boxes preserve the top 100?
+
+**Contradicted.** The [E09 prototype](#e09) recomputed suppression
+without coordinate offsets for each class with a collapsed box. Other
+classes can still have rounding errors around IoU 0.55. A CPU check
+compared the surviving proposal IDs against a reference that uses exact
+fractions, compares boxes within each class and suppresses only above
+11/20 IoU.
+
+In a constructed case with 101 proposals, the reference removed only
+row 4, counting from zero. The original implementation lost row 1 and
+kept row 4. The prototype recovered row 1 in class 79 but still retained
+row 4 in class 78. That left 101 survivors. The final cap then removed
+row 100, a correct answer that the original code had kept.
+
+Across 200 synthetic v0.5 inputs, the prototype retained 16,156 of
+16,171 reference rows after the cap. The original retained 16,072 and
+the minimum-width filter retained 15,305. The separate 101-row test
+shows why the total alone can hide a regression. The frequency on
+ordinary images is unknown. Check the exact survivor IDs both before
+and after truncation for any replacement.
+
+<a id="e13"></a>
+
+### E13 Can faster preprocessing and box handling bring E60 within the speed limit?
+
+**Contradicted.** Field51 kept E60 weights fixed. The prototype prepared
+RGB images in parallel, reused one overlap matrix and processed results
+for different images in a thread pool. On an RTX 3090, paired FP32 calls
+ran from decoded RGB to API output with CUDA synchronization. The
+512 training photographs came from the [Field49 timing panel](#e08).
+After eight warm-up calls, each input ran in both model orders. E60
+needed at least 75% of v0.4.0 throughput in each order and overall.
+
+| Call | Inputs per order | v0.4.0 FPS | Stock E60 FPS | Modified E60 FPS | Required FPS | Modified / v0.4.0 |
+|---|---:|---:|---:|---:|---:|---:|
+| COCO, one image | 128 | 67.34 | 42.34 | 44.05 | 50.50 | 65.41% |
+| COCO, eight images | 64 batches | 104.61 | 58.95 | 58.59 | 78.46 | 56.01% |
+| Predict, one image | 64 | 64.75 | 41.92 | 43.11 | 48.56 | 66.57% |
+
+The table gives pooled throughput in images per second. The stock
+measurement used a separate timing run. Required FPS and percentages
+use the paired v0.4.0 calls from the modified run. The change passed
+**zero of nine checks**. At batch eight all 64 inputs fell short after
+averaging both orders. Meeting even the pooled requirement would have
+required cutting 34.57 ms from a 136.53 ms batch. In a separate profile
+of stock E60, NMS and post-NMS feature computation together took 27.02 ms.
+This leaves little reason to concentrate further work on those two
+stages alone.
+
+Output hashes matched between stock and modified E60 for all 256
+mode/input pairs in both orders. The speed failure stopped the study
+before the 768-image dev comparison. No new AP, AR or isolated peak
+memory measurement for the modified path is available. Keep the
+optimization out of the release.
+
+<a id="e14"></a>
+
+### E14 Can supervision from clean images protect a compact detector at low contrast?
+
+**Pending.** A separate Field51 trial keeps the v0.4.0 graph and
+decoder. Only 815,728 of 5,903,772 parameters train. Batch normalization
+statistics stay fixed. A frozen copy of v0.4.0 on clean images guides
+proposal order, confidence and localization alongside the labels.
+
+| Input during training | Labels alone | Labels and clean-image guidance |
+|---|---|---|
+| Original | A | C |
+| Half the examples at half contrast | B | D |
+
+The primary comparison is D against B. Comparing C with A checks
+whether guidance also helps without the contrast change. The trial
+reserved 102,415 images for fitting and two separate sets of 4,096 for
+threshold calibration and transfer. The original weights may have
+seen those photographs. Evaluation also covers the usual 768 dev images.
+
+The first screen allowed training to continue. The main decision needs
+three complete groups at epoch eight. D must gain at least 0.10 mean
+dev AP over v0.4.0, preserve small AP and clean hits at 76 and 768 FP,
+and improve weak-target hits at 768 FP over both v0.4.0 and B. It must
+beat B in at least two of the three weak-target comparisons.
+
+Set the score thresholds on the first 4,096 clean images and freeze
+them. On the second 4,096 images the thresholds must meet both mean
+FP limits, 409 and 4,096, on clean and weakened inputs. Weak-target
+hits at the higher limit must improve over both controls.
+
+Only a pass allows four more paired repetitions if time permits. The
+same conditions apply, with D beating B in at least three of four pairs.
+The first D checkpoint at epoch eight is the sole candidate for
+subsequent independent review. This trial has no verified final result
+or throughput measurement for that candidate yet.

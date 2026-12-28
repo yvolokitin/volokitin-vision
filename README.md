@@ -12,7 +12,9 @@ on your own classes. This research preview accepts 4K and 8K images.
 [Read the limits of tiled detection](#people-in-4k-and-8k-images) before using it on aerial photos.
 
 **[Research roadmap and experimental evidence](docs/research.md)** ·
-[Experiment index](docs/research/index.md) · [Evaluation protocol](docs/research/protocol.md)
+[295 research questions](docs/research/index.md) · [Evaluation protocol](docs/research/protocol.md)
+
+[Command reference](docs/commands.md) · [Start here as a researcher or agent](docs/agent-guide.md) · [Windows 11 and Panther Lake](docs/ptl-windows.md)
 
 [Download the app and weights · 23.0 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip) ·
 [Weights only](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt) ·
@@ -33,11 +35,17 @@ The results below are for VV Field.
 | [E60, v0.5 preview](docs/backend.md#local-e60-preview) | Local checkpoint required | COCO-80 inference and evaluation, one 640 × 640 view |
 | [VV Origin](docs/research/origin.md) | Research only | Tests a detector trained from scratch. No selectable adapter or downloadable checkpoint here. |
 
-**Research update · 27 December 2026.** E60 reached **44.82 box AP**
+**Research update · 28 December 2026.** E60 reached **44.82 box AP**
 on COCO val2017. On the same benchmark it found fewer 20–30 px objects
 at a score of 0.25 than v0.4.0. It also missed the throughput requirement
 on CUDA. [What held back v0.5](docs/research/preview.md) explains the
 trade-offs. The v1.0 goal is 51 AP in a single 640 × 640 pass.
+
+[Origin 693](docs/research/origin.md#o18) compared eight short training
+runs from scratch. The wider model trained at 640 averaged **25.76 AP**
+on 768 internal development images at epoch 16. The gain over the smaller
+model was 5.50 AP at the same resolution. This score belongs to a different
+split from the COCO results above. [Next comparison](docs/research/origin.md#o31).
 
 ## Quick start
 

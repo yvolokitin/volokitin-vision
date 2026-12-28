@@ -28,9 +28,15 @@ the current development build from [source](docs/backend.md#install).
 - Added local inference and COCO evaluation for the E60 preview, with
   checkpoint verification and empty output for uniform RGB frames.
   [Preview instructions and limitations](docs/backend.md#local-e60-preview).
-- Updated the [research record](docs/research.md) through 27 December 2026
+- Updated the [research record](docs/research.md) through 28 December 2026
   with the E60 comparison, release checks, resolution sweep, aerial windows
   and Origin experiments. The default Field download remains v0.4.0.
+
+- Indexed 295 research questions, including the eight Origin 693 results,
+  high-resolution input controls, Q300 and separate Field51 decisions.
+  The [agent guide](docs/agent-guide.md) explains how to search and verify them.
+- Expanded the [CLI help](docs/commands.md) and added source-only tools for
+  checking the register and [local CPU experiments](docs/ptl-windows.md).
 
 ### Earlier checkout changes
 

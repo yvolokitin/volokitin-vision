@@ -147,9 +147,11 @@ the ancestry of teachers, normalization, cached features, crops and
 resume checkpoints as well as the current image loader.
 
 The [replay check](origin.md#o15) used the accepted lists without
-scoring dev22. [Origin 693](origin.md#o18) trains on train22 and uses
-the original 768 dev images for screening. Neither provides a dev22
-accuracy result. Keep flight or scene groups together in the
+scoring dev22. [Origin 693](origin.md#o18) trained eight models on train22 and
+used the original 768 dev images for screening after 16 epochs at a
+common inference size of 640. The returned metrics allow paired
+subtraction. Recomputing AP requires the original predictions.
+Neither study provides a dev22 accuracy result. Keep flight or scene groups together in the
 [separate aerial evaluation](#drone-detection).
 
 ## COCO scoring and uncertainty

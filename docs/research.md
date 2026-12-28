@@ -4,11 +4,15 @@
 
 [Use the public model](../README.md#quick-start) · [Experiment index](research/index.md) · [History by question](hypotheses.md) · [Methods and reproduction](research/protocol.md)
 
-**27 December 2026 · 00:44 UTC.** VV Field is the detector available
+**28 December 2026 · K10 review included.** VV Field is the detector available
 in this repository. VV Origin is a parallel effort to train a compact
 detector from scratch. Our two main tests ask how accurately one model
 can detect 80 categories in a single pass and how well it can find a
 person just 24 pixels tall in aerial imagery.
+
+New to the project? The [agent guide](agent-guide.md) maps questions to
+source code, controls and reproducible checks. Search all 295 entries
+from a checkout with `python -m tools.research find "small objects"`.
 
 ## Where we stand
 
@@ -38,13 +42,25 @@ inputs, weights or prediction files are unavailable in this checkout.
 
 | Question | Strongest evidence | Decision |
 |---|---|---|
-| Can E60 replace the release? | [All 12 summary metrics improved](research/preview.md#e02), but a fixed 0.25 threshold lost 108 formerly detected 20–30 px targets and added 49. | Keep v0.4.0 as the default. The [preview](backend.md#local-e60-preview) is for local whole-frame inference. |
+| Can E60 replace the release? | [All 12 summary metrics improved](research/preview.md#e02), but a fixed 0.25 threshold lost 108 formerly detected 20–30 px targets and added 49. | Keep v0.4.0 as the default. [Optimized E60](research/preview.md#e13) missed all nine speed checks. The [compact alternative](research/preview.md#e14) is pending. |
 | Can extra training fix false alarms? | [Field48](research/preview.md#e06) cut false detections on technical backgrounds. In [Field49](research/preview.md#e07) all 45 evaluated configurations exceeded both transferred FP budgets on dev. | End these variants. [CUDA throughput](research/preview.md#e08) also fell beyond the 25% allowance. |
 | Can we keep the v0.4.0 graph? | [M50-A](research/preview.md#e11) gained 0.138 AP on 107 training-set photos and lost 0.138 on 768 dev images. Both transferred thresholds exceeded their budgets. | Stop this training recipe. The experiment leaves the cost of other compact models open. |
 | Does increasing input size help? | At 1,024, [v0.4.0 gained 6.35 small AP and lost 11.69 large AP](research/controls.md#a07) versus 640. | Measure both sizes and the cost per original frame. |
-| Which detector changes work? | [Processing 300 candidates before selecting 100](research/selection.md#d12) helped AP on familiar images but added errors. [Query interaction](research/selection.md#d16) helped dev AP in seven pairs and reduced mean small-object recall. | Follow individual detections through selection and measure recall at matched error rates. |
-| What can we learn without pretrained weights? | [Origin 626](research/origin.md#o02) gained 0.451 AP in two long pairs. One pair supplied 98.76% of that gain. | Keep the simpler control. [Origin 693](research/origin.md#o18) tests two widths and two training sizes. Final scores are pending. |
-| Which aerial views deserve computation? | [K09](research/views.md#v06) found 840 short people from an enlarged overview crop and 1,301 from the same source region, with a higher FP rate. [Recalibrating a new merger](research/views.md#v08) helped four-window recall. | [K10](research/views.md#v09) tests latency and recall together. Native 8K generalization remains open. |
+| Which detector changes work? | [Processing 300 candidates before selecting 100](research/selection.md#d12) helped AP on familiar images but added errors. [Query interaction](research/selection.md#d16) helped dev AP in seven pairs and reduced mean small-object recall. | [Full M68](research/selection.md#d18) still beat the new decoder in all 14 fits. Measure which targets are lost. |
+| What can we learn without pretrained weights? | [Origin 626](research/origin.md#o02) gained 0.451 AP in two long pairs. One pair supplied 98.76% of that gain. | [Origin 693](research/origin.md#o18) favored the wider model trained at 640. Compare [two schedules at equal input pixel count](research/origin.md#o31). |
+| Which aerial views deserve computation? | [K09](research/views.md#v06) found 840 short people from an enlarged overview crop and 1,301 from the same source region, with a higher FP rate. [Recalibrating a new merger](research/views.md#v08) helped four-window recall. | [K10](research/views.md#v09) preserved all matched targets while batching reduced p95 from 219.1 to 199.3 ms. The merger raised background errors. [K11](research/views.md#v10) will compare a larger input at a similar pixel budget. |
+
+### Why continue with Origin L?
+
+The eight [693 fits](research/origin.md#o18) used two seeds and 16 epochs
+on train22. All four variants ran inference at 640 on the same 768 dev
+images. The wider L model trained at 640 averaged 25.759 AP. At that
+training size L gained 5.50 AP over S. Within L, training at 640 instead
+of 512 gained 1.15 AP at 54.3% higher time per epoch. This separates
+the two effects. It leaves the best use of an equal compute budget open.
+The 20–30 px slice at one false positive per frame changed by +3 and −1
+targets across seeds. A gain in overall AP alone cannot answer the aerial
+question. [Origin 717](research/origin.md#o30) returned no verified score.
 
 ## How a detection is made
 
@@ -73,6 +89,13 @@ can remove context or count someone twice. From v0.2.0 to v0.4.0,
 [COCO AP rose by 5.36](../README.md#coco-results) while [tiled person
 AP fell from 19.84 to 16.88](research/releases.md#c15) on 81 development
 images. Both models used tiles in that comparison.
+
+At [1024 on the internal panel](research/origin.md#o26), the extra
+small-target sensitivity came with larger losses elsewhere. The
+[training source audit](research/origin.md#o32) found no clean train22
+image with a recorded longer side above 640. Natural high-resolution
+photographs still require a separate measurement. The [local grid
+check](ptl-windows.md) measures coverage before any detector runs.
 
 For video the proposed [next test](research/views.md#v10) compares
 larger whole frames, regular grids and selected native regions at a
