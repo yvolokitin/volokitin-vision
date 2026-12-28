@@ -94,9 +94,17 @@ resident model tensors. MPS reports current allocator and driver bytes only.
 Peak process RSS covers the process lifetime, including startup and validation.
 
 Select a registered model through `--adapter` or the top-level `adapter` config
-key. If both are given they must agree. For a VV Field checkpoint
-set `"adapter": "field"` and `"methods": {"field": {"mode": "native"}}`,
-then provide `--checkpoint`. For general collection, `--require-groups` checks
+key. If both are given they must agree. For Field, provide `--checkpoint`
+and `"adapter": "field"`. Field v0.1.0 and v0.2.0 use `"mode": "native"`.
+For v0.4.0 and the local E60 preview use
+`"methods": {"field": {"mode": "whole"}}` with `"batch_merge": "seam_nms"`
+and `"iou": 0.55` to preserve the detector's whole-frame rule. Only
+v0.4.0 of these two supports `"mode": "tiled"`. The collector defaults
+to a separate NMS baseline when `batch_merge` is omitted.
+The collector imports Unix `resource`. On Windows use the
+[local CPU lab](../docs/ptl-windows.md) for stability checks.
+
+For general collection, `--require-groups` checks
 that every train and validation image declares a capture `group_id`.
 The development diagnostic requires this automatically.
 

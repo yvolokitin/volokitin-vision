@@ -96,6 +96,7 @@ def plan(args):
     files = [
         Path(__file__).resolve(),
         ROOT / "tools/fetch_field.py",
+        ROOT / "tools/ptl_compare.py",
         *sorted(src.rglob("*.py")),
     ]
     fingerprint = hashlib.sha256()
@@ -123,23 +124,44 @@ def plan(args):
             raise ValueError("Expected the published VV Field 0.4.0 checkpoint")
         data.update(
             weights=CURRENT_WEIGHTS,
-            image=sha(args.image or SAMPLE),
             threads=args.threads,
             mode=args.mode,
             score=0.25,
-            repeats=3,
         )
+        if args.mode == "compare":
+            from tools.ptl_compare import CONDITIONS, METHODS, inputs
+
+            hashes = [sha(p) for p in inputs(args.image or SAMPLE)]
+            if len(hashes) != len(set(hashes)):
+                raise ValueError("Duplicate photo content in comparison")
+            data.update(
+                images=hashes,
+                methods=METHODS,
+                batch_size=1,
+                conditions=list(CONDITIONS),
+                match_iou=0.5,
+            )
+        else:
+            data.update(image=sha(args.image or SAMPLE), repeats=3)
     return data
 
 
-def prepare_model(args):
+def prepare_model(args, current):
     import torch
 
     from volokitin_vision import load_model
 
     torch.set_num_threads(args.threads)
     model = load_model("field", device="cpu", checkpoint=args.checkpoint)
-    model.predict(args.image or SAMPLE, mode=args.mode, score=0.25)
+    if model.adapter.weights_sha256 != current["weights"]:
+        raise ValueError("Loaded checkpoint differs from the verified plan")
+    if args.mode == "compare":
+        from tools.ptl_compare import load_photo
+
+        photo = load_photo(args.image or SAMPLE, current["images"], 0)
+        model.predict(photo, mode="whole", score=0.25, batch_size=1)
+    else:
+        model.predict(args.image or SAMPLE, mode=args.mode, score=0.25)
     return model
 
 
@@ -225,6 +247,16 @@ def run(args, folder):
     budget = args.hours * 3600 if args.hours else math.inf
     folder.mkdir(parents=True, exist_ok=True)
     with lock(folder):
+        if args.resume_only:
+            if not report.exists() or stop.exists():
+                return
+            previous = read(report)
+            if previous["phase"] not in (
+                "STARTING",
+                "WAITING",
+                "RUNNING",
+            ) or not previous.get("forever"):
+                return
         current = plan(args)
         if report.exists():
             state = read(report)
@@ -259,14 +291,20 @@ def run(args, folder):
             if stop.exists():
                 save(report, state, "STOPPED")
                 return
-            model = prepare_model(args) if args.checkpoint else None
+            model = prepare_model(args, current) if args.checkpoint else None
             while not stop.exists() and time.monotonic() - start < budget:
                 if shutil.disk_usage(folder).free < 128 * 1024**2:
                     raise RuntimeError("Less than 128 MiB free")
                 cycle = state["completed"] + 1
                 save(report, state, "RUNNING")
                 row = {"cycle": cycle, "geometry": geometry(cycle)}
-                if model is not None:
+                if model is not None and args.mode == "compare":
+                    from tools.ptl_compare import compare
+
+                    row["comparison"] = compare(
+                        model, args.image or SAMPLE, cycle, state
+                    )
+                elif model is not None:
                     if sha(args.image or SAMPLE) != current["image"]:
                         raise ValueError("Image changed")
                     row["field"] = measure(model, args, state.get("baseline"))
@@ -310,7 +348,12 @@ def inspect(folder, stop):
         marker.touch()
         print("Stop requested after the current cycle")
     else:
-        info = {k: v for k, v in state.items() if k != "history"}
+        info = {k: v for k, v in state.items() if k not in ("history", "pairs")}
+        if state["plan"].get("mode") == "compare":
+            info["pairs_completed"] = len(state.get("pairs", {}))
+            info["pairs_planned"] = len(state["plan"]["images"]) * len(
+                state["plan"]["conditions"]
+            )
         if not active and state["phase"] in ("RUNNING", "WAITING", "STARTING"):
             info["phase"] = "INTERRUPTED"
         print(
@@ -348,6 +391,11 @@ def main(argv=None):
             help="Repeat until stopped or an error occurs",
         )
         sub.add_argument(
+            "--resume-only",
+            action="store_true",
+            help="With --forever, restart only a previously interrupted continuous run",
+        )
+        sub.add_argument(
             "--interval",
             type=float,
             default=300,
@@ -359,9 +407,16 @@ def main(argv=None):
             help="Also test the official 0.4.0 weights on CPU",
         )
         sub.add_argument(
-            "--image", type=Path, help="Local image (default repository banner)"
+            "--image",
+            type=Path,
+            help="Local photo or, in compare mode, directory of 1–32 JPEG/PNG files (default banner)",
         )
-        sub.add_argument("--mode", choices=("whole", "tiled"), default="whole")
+        sub.add_argument(
+            "--mode",
+            choices=("whole", "tiled", "compare"),
+            default="whole",
+            help="Compare pairs whole, 640 and 448 tiles on clean and degraded photos",
+        )
         sub.add_argument(
             "--threads", type=int, default=2, help="Torch CPU threads (default 2)"
         )
@@ -373,8 +428,10 @@ def main(argv=None):
             cli.error("--hours must be finite and positive")
         if not math.isfinite(args.interval) or args.interval < 1 or args.threads < 1:
             cli.error("--interval and --threads must be at least one")
+        if args.resume_only and not args.forever:
+            cli.error("--resume-only requires --forever")
         if not args.checkpoint and (args.image or args.mode != "whole"):
-            cli.error("--image and --mode tiled require --checkpoint")
+            cli.error("--image, tiled and compare modes require --checkpoint")
     try:
         folder = args.output.resolve()
         if folder.is_relative_to(ROOT):

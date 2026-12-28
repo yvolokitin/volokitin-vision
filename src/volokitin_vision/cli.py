@@ -62,7 +62,9 @@ The default adapter is rfdetr. The evaluate-coco command selects Field.
 From a source checkout
   python -m tools.research --help   check, find, show (docs/agent-guide.md)
   python -m tools.ptl --help        run, status, stop (docs/ptl-windows.md)
-  See docs/commands.md for examples and installation options.""",
+  python -m tools.ptl run --help    CPU geometry, timing and paired photo tests
+  PTL.cmd help                      Windows 11 launcher, from the checkout root
+  See docs/commands.md for examples and docs/toolbox.md for research tools.""",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     subs = parser.add_subparsers(dest="action", required=True)

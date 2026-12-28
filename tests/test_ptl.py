@@ -110,12 +110,62 @@ class RunnerTests(unittest.TestCase):
         ptl.save(self.report, ptl.read(self.report), "RUNNING")
         self.assertEqual(self.status()["phase"], "INTERRUPTED")
 
+    def test_resume_only_requires_interrupted_continuous_job(self):
+        opts = ("run", "--forever", "--resume-only")
+        self.invoke(*opts)
+        self.assertFalse(self.report.exists())
+        self.invoke()
+        for phase in ("FINISHED", "STOPPED", "FAILED", "RUNNING"):
+            state = ptl.read(self.report)
+            state["forever"] = phase != "RUNNING"
+            ptl.save(self.report, state, phase)
+            before = self.report.read_bytes()
+            self.invoke(*opts)
+            self.assertEqual(self.report.read_bytes(), before)
+        state["forever"] = True
+        ptl.save(self.report, state, "WAITING")
+        marker = self.out / "ptl.stop"
+        marker.touch()
+        self.invoke(*opts)
+        self.assertEqual(self.status()["completed"], 1)
+        marker.unlink()
+        with patch.object(ptl.time, "sleep", side_effect=lambda _: self.invoke("stop")):
+            self.invoke(*opts)
+        self.assertEqual(self.status()["completed"], 2)
+        self.assertEqual(self.status()["phase"], "STOPPED")
+        self.invoke(*opts)
+        self.assertEqual(self.status()["phase"], "STOPPED")
+
+    def test_compare_progress_and_history(self):
+        self.mock_plan.return_value = {
+            "mode": "compare",
+            "images": [ptl.sha(ptl.SAMPLE)],
+            "conditions": ["contrast50", "blur2", "jpeg40"],
+        }
+        model = Mock()
+        result = model.predict.return_value
+        result.coco_results.return_value = []
+        result.detections = []
+        result.stats = {"windows": [None]}
+        with patch.object(ptl, "prepare_model", return_value=model):
+            for _ in range(4):
+                self.invoke("run", "--mode", "compare", "--checkpoint", "fixture")
+        status = self.status()
+        self.assertEqual(model.predict.call_count, 24)
+        self.assertEqual(status["pairs_completed"], status["pairs_planned"])
+        self.assertEqual(status["pairs_completed"], 3)
+        self.assertEqual(status["last"]["comparison"]["repetitions"], 2)
+        self.assertNotIn("pairs", status)
+        self.assertEqual(len(ptl.read(self.report)["pairs"]), 3)
+
     def test_refuse_bad_parameters_and_unrelated_folder(self):
         for params in (
             ("--hours", "nan"),
             ("--interval", "0"),
             ("--threads", "0"),
             ("--image", "any"),
+            ("--mode", "compare"),
+            ("--resume-only",),
             ("--hours", "1", "--forever"),
         ):
             with self.subTest(params=params), self.assertRaises(SystemExit):
@@ -146,6 +196,17 @@ class RunnerTests(unittest.TestCase):
         result.coco_results.return_value = []
         with self.assertRaisesRegex(ValueError, "drift"):
             ptl.measure(model, Mock(), sample["sha256"])
+
+    def test_checkpoint_replaced_after_planning(self):
+        model = Mock()
+        model.adapter.weights_sha256 = "different"
+        with (
+            patch.dict("sys.modules", {"torch": Mock()}),
+            patch("volokitin_vision.load_model", return_value=model),
+            self.assertRaisesRegex(ValueError, "Loaded checkpoint"),
+        ):
+            ptl.prepare_model(Mock(), {"weights": ptl.CURRENT_WEIGHTS})
+        model.predict.assert_not_called()
 
 
 if __name__ == "__main__":

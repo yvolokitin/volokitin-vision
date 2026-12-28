@@ -48,7 +48,7 @@ inputs, weights or prediction files are unavailable in this checkout.
 | Does increasing input size help? | At 1,024, [v0.4.0 gained 6.35 small AP and lost 11.69 large AP](research/controls.md#a07) versus 640. | Measure both sizes and the cost per original frame. |
 | Which detector changes work? | [Processing 300 candidates before selecting 100](research/selection.md#d12) helped AP on familiar images but added errors. [Query interaction](research/selection.md#d16) helped dev AP in seven pairs and reduced mean small-object recall. | [Full M68](research/selection.md#d18) still beat the new decoder in all 14 fits. Measure which targets are lost. |
 | What can we learn without pretrained weights? | [Origin 626](research/origin.md#o02) gained 0.451 AP in two long pairs. One pair supplied 98.76% of that gain. | [Origin 693](research/origin.md#o18) favored the wider model trained at 640. Compare [two schedules at equal input pixel count](research/origin.md#o31). |
-| Which aerial views deserve computation? | [K09](research/views.md#v06) found 840 short people from an enlarged overview crop and 1,301 from the same source region, with a higher FP rate. [Recalibrating a new merger](research/views.md#v08) helped four-window recall. | [K10](research/views.md#v09) preserved all matched targets while batching reduced p95 from 219.1 to 199.3 ms. The merger raised background errors. [K11](research/views.md#v10) will compare a larger input at a similar pixel budget. |
+| Which aerial views deserve computation? | [K09](research/views.md#v06) found 840 short people from an enlarged overview crop and 1,301 from the same source region, with a higher FP rate. [Recalibrating a new merger](research/views.md#v08) helped four-window recall. | In [K10](research/views.md#v09), changing the batch size from one to four preserved the same matches on clean B and reduced p95 from 219.1 to 199.3 ms. Changing the merger raised background errors. [K11](research/views.md#v10) will compare a larger input at a similar pixel budget. |
 
 ### Why continue with Origin L?
 
@@ -97,9 +97,10 @@ image with a recorded longer side above 640. Natural high-resolution
 photographs still require a separate measurement. The [local grid
 check](ptl-windows.md) measures coverage before any detector runs.
 
-For video the proposed [next test](research/views.md#v10) compares
-larger whole frames, regular grids and selected native regions at a
-matched latency budget. Separate natural 4K and 8K scenes, group by
+The [K11 engineering check](research/views.md#v10) reuses the K10 panels.
+A subsequent test on new flights should compare larger whole frames,
+regular grids and selected native regions at a matched latency budget.
+Separate natural 4K and 8K scenes, group by
 flight before cropping and measure end-to-end time, memory, AP and
 recall at a fixed false-positive budget. A square 1,024 input has
 2.56 times the pixels of a 640 square. A 1,024 × 576 video input has

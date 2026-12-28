@@ -14,6 +14,125 @@ Windows throughput, driver behavior, cooling and sustained power use need
 measurements on the actual machine. The checks below have been exercised
 on a Mac CPU. They make no performance claim for Panther Lake.
 
+## Quick start with the Windows launcher
+
+Use a fresh source directory. The old model release bundle and a wheel
+installation alone lack [PTL.cmd](../PTL.cmd). Install the Python 3.12
+64-bit launcher first. In PowerShell from the repository root run
+
+```powershell
+.\PTL.cmd help
+.\PTL.cmd setup
+```
+
+Setup creates or reuses `.venv`, installs this checkout with the Field
+extra, checks the research index and lab tests, obtains the public
+v0.4.0 weights if missing and checks their SHA-256. It runs one comparison
+on the repository banner. Wait for `PTL ready`. Keep setup separate from
+active runs. Setup invokes pip and can need network access even if
+the weights are already present.
+
+For offline use **skip setup** if this checkout is already installed
+in editable mode in `.venv` with the Field dependencies. Put the verified
+checkpoint in `%LOCALAPPDATA%\VV-PTL-lab` and check the banner once.
+
+```powershell
+$lab = Join-Path $env:LOCALAPPDATA 'VV-PTL-lab'
+.\.venv\Scripts\python.exe -m tools.ptl run --mode compare --checkpoint "$lab\field-0.4.0.pt" --output "$lab\smoke"
+if ($LASTEXITCODE) { throw "Check offline prerequisites" }
+```
+
+For real measurements, **before the first start**, create the optional
+folder `%LOCALAPPDATA%\VV-PTL-lab\photos` and put 1–32 different JPEG or PNG
+photos directly inside. Use originals you may process locally. Try one
+4K image before a batch of 8K images. With no folder the banner is used.
+An empty folder, duplicate bytes, links or unsupported photo content
+cause a stop. The input list is frozen by ordered hashes. Do not mix
+scenes between calibration and a later evaluation.
+
+```powershell
+.\PTL.cmd start
+```
+
+This keeps the worker in the foreground with two Torch CPU threads and
+a five-second pause after each comparison. In another PowerShell window
+in the same directory use `.\PTL.cmd status`. To finish after the current
+six calls use `.\PTL.cmd stop`. The next explicit `start` continues that
+plan. Wait for `STOPPED` before changing anything. To change the input set,
+source code or environment, first archive the **entire** inactive
+`%LOCALAPPDATA%\VV-PTL-lab\pairs` directory under another name. Setup
+stores its separate banner test in `smoke`. Preserve it similarly before
+a new setup with changed code or dependencies, or after a failed test.
+
+**Optional recovery at sign-in.** Create a shortcut to `PTL.cmd` with
+the argument `resume` in the current user's Startup folder (open
+`shell:startup` from Run). For example, the target can be
+`"C:\src\volokitin-vision\PTL.cmd" resume`. Remove the shortcut to opt out.
+The launcher never installs a service or changes sleep settings.
+`resume` restarts only a previously interrupted continuous plan. It
+leaves a stop request, failure or completed run alone. It requires a
+logged-in user and cannot recover a hang. If the machine lost power
+before a comparison was saved, the next run repeats that comparison.
+Only one process can own the report directory.
+
+## Paired photo experiment
+
+The [comparison code](../tools/ptl_compare.py) measures repeatability
+under known changes. Its question is whether each method retains its
+own clean detections at a fixed score. The methods can start with
+different counts, including duplicates and false positives.
+
+| Method | Source views | Network raster |
+|---|---|---|
+| `whole` | One overview | 640 × 640 |
+| `tile640` | Overview and 640 crops with 256 px overlap | 640 × 640 per view |
+| `tile448` | Overview and 448 crops with 192 px overlap | 640 × 640 per view |
+
+Each cycle uses one image and one change. All photos receive half
+contrast first, then Gaussian blur with radius 2, then JPEG quality
+40 with 4:2:0 chroma sampling, always from the clean source. The set
+takes **3 × number of images** cycles. Later rounds rotate the three
+methods and alternate whether the changed photo runs first. No detector
+is trained. Each call uses score 0.25, batch size 1 and the production
+merger for that mode. With the longer side at most 640 all three
+methods use a single view.
+
+For a bounded run with a different output folder, use this equivalent
+Python entry point. The time limit governs the start of each cycle.
+Complete the online or offline check first and create the photos directory.
+
+```powershell
+$lab = Join-Path $env:LOCALAPPDATA 'VV-PTL-lab'
+$py = (Resolve-Path .\.venv\Scripts\python.exe).Path
+& $py -m tools.ptl run --mode compare --checkpoint "$lab\field-0.4.0.pt" --image "$lab\photos" --output "$lab\trial" --hours 24 --interval 5
+```
+
+For the launcher, copy `%LOCALAPPDATA%\VV-PTL-lab\pairs\ptl.json` after
+stopping. `plan.images` records file hashes in sorted path order, with
+zero-based indices. `pairs` stores the latest complete record per image
+and change. `history` holds up to 100 cycles. `status` shows the most
+recent cycle, `pairs_completed` and `pairs_planned`. Check coverage before
+averaging. A repeated pair on the same image measures repeatability and
+must not increase the number of independent scenes.
+
+- Read `clean`, `changed` and `matched` per method. In descending clean
+  score order, match the highest-IoU unused box of the same class at
+  IoU ≥ 0.50. Ties use the first changed box. The `_20_30` counts restrict
+  both dimensions of the clean prediction to 20–30 original pixels.
+  A zero clean count means retention is undefined. These are agreements
+  between predictions. They cannot establish true positives or AP.
+- `base.ms` and `trial.ms` time a single prediction each, including
+  preprocessing, network and merging. Disk reads, synthetic changes, model
+  loading and output serialization are excluded. There is one untimed
+  whole-frame warm-up per worker. Tiled first calls can still be cold.
+  Record machine, thread limit, power settings and order with any comparison.
+- A changed ordered prediction digest for the same input and method
+  stops the experiment. Keep the report to diagnose the difference. Review
+  metadata and errors for private paths before sharing it.
+- A geometry cycle still runs before each comparison. A 7680 × 4320 photo will
+  require 1,466 individual views across the six calls. For small
+  machines try the geometry-only test or `--mode whole` first.
+
 ## First run without model weights
 
 Install 64-bit Python 3.12 with the Python launcher if unavailable. Use a
@@ -28,7 +147,7 @@ if ($LASTEXITCODE) { throw "Base installation failed" }
 & $py -m volokitin_vision doctor
 & $py -m tools.research check
 if ($LASTEXITCODE) { throw "Check the research register" }
-& $py -m unittest discover -s tests -p "test_ptl.py" -v
+& $py -m unittest discover -s tests -p "test_ptl*.py" -v
 if ($LASTEXITCODE) { throw "Runner checks failed" }
 $lab = Join-Path $env:LOCALAPPDATA 'VV-PTL-lab'
 & $py -m tools.ptl run --output "$lab\geometry"
@@ -76,7 +195,7 @@ if ($LASTEXITCODE) { throw "Whole-frame check failed" }
 if ($LASTEXITCODE) { throw "Tiled check failed" }
 ```
 
-Each process loads the official weights once, sets the Torch CPU thread
+For the two single-mode commands above, each process loads the official weights once, sets the Torch CPU thread
 count and warms up once. Each cycle includes the grid check and three
 timed `model.predict` calls on the [repository banner](../assets/volokitin-vision-1280x640.jpg)
 at score 0.25. Timings include image reading, preprocessing, network and

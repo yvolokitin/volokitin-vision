@@ -21,6 +21,11 @@ For research questions, local CPU runs and weights, see
 repository root. Replace the sample paths with your own inputs. Use a
 new file or directory for every output.
 
+The [source tool map](toolbox.md) lists research, packaging and historical
+entry points with their dependencies. On Windows 11, `.\PTL.cmd help` lists
+the local CPU experiment commands. The [Russian handoff](start-ru.md)
+explains which studies to read first.
+
 ## Installation
 
 Use Python 3.11–3.13 in a virtual environment. Pick the installation
@@ -207,6 +212,15 @@ root. The installed wheel contains the six commands above.
 | `python -m tools.fetch_field --help` | Fetch and verify a release with `--output field.pt`. Use `--archive FILE` for an offline ZIP or published checkpoint. See [installation](backend.md#install). |
 | `python -m tools.research --help` | `check` validates the register, `find` searches evidence and `show` reads one question. See the [agent guide](agent-guide.md). |
 | `python -m tools.ptl --help` | `run`, `status` and `stop` manage local CPU checks. See [Panther Lake on Windows](ptl-windows.md). |
+
+Use `python -m tools.ptl run --help` for local options. The default cycle
+checks geometry without weights. With `--checkpoint` choose `--mode whole`,
+`tiled` or `compare`. The last option takes a single image or a directory
+of 1–32 photos via `--image`. Use a distinct `--output` directory outside
+Git per plan. Choose `--hours N` or `--forever`, set `--interval` in
+seconds and use `--threads` for CPU inference. With `--forever`,
+`--resume-only` recovers an interrupted continuous run. It leaves a
+deliberate stop in effect.
 
 For example, review existing results before designing a new experiment.
 

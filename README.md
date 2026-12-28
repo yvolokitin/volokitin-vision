@@ -16,6 +16,19 @@ on your own classes. This research preview accepts 4K and 8K images.
 
 [Command reference](docs/commands.md) · [Start here as a researcher or agent](docs/agent-guide.md) · [Windows 11 and Panther Lake](docs/ptl-windows.md)
 
+[Обзор исследований на русском](docs/start-ru.md) · [Source tools and historical experiments](docs/toolbox.md)
+
+### Research in the current checkout
+
+| Question | Best evidence here | What remains open |
+|---|---|---|
+| Can the preview replace Field 0.4.0? | [E60 gained 4.05 box AP](docs/research/preview.md#e01) on full COCO val2017. | Fixed thresholds, background errors, runtime and the [compact model](docs/research/preview.md#e14) still require separate decisions. |
+| What did Origin learn from scratch? | The wider model led in all four pairings across [eight 16-epoch runs](docs/research/origin.md#o18). L640 averaged 25.759 AP on 768 dev images. | The [equal-pixel schedule comparison](docs/research/origin.md#o31) is a proposal. These dev scores cannot be compared directly to full COCO. |
+| What helps small people in aerial frames? | [K10](docs/research/views.md#v09) found 552 additional people of height 20–30 px on VisDrone B after changing the merger and calibrating thresholds. | Background errors rose. [K11](docs/research/views.md#v10) proposes to measure a larger whole-frame input against selective windows. |
+
+For local CPU experiments on Windows 11, use the [NUC instructions](docs/ptl-windows.md)
+from a current checkout. The release ZIP below predates these tools.
+
 [Download the app and weights · 23.0 MiB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip) ·
 [Weights only](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt) ·
 [Python source](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0-source.zip) ·

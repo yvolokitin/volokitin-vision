@@ -38,6 +38,12 @@ the current development build from [source](docs/backend.md#install).
 - Expanded the [CLI help](docs/commands.md) and added source-only tools for
   checking the register and [local CPU experiments](docs/ptl-windows.md).
 
+- Added a [Russian research summary](docs/start-ru.md), a [map of source
+  tools](docs/toolbox.md) and a [K10 table](docs/research/k10-results.csv)
+  with 334 completed reports. V09 met the screen on VisDrone B. K11 is
+  planned. The Windows CPU lab now compares two detail grids and whole
+  frames under three image changes and can resume after interruption.
+
 ### Earlier checkout changes
 
 - Integrated the v0.4.0 checkpoint with the CLI and Python API. The downloader

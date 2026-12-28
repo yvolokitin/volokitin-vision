@@ -92,13 +92,18 @@ The K09 windows study uses person labels on VisDrone DET training images
 with ignore handling. Swimmer labels on SeaDronesSee provide a separate
 transfer check. The synthetic 8K mosaics measure timing only. The research
 index in the source repository covers checkpoint selection (F17), the
-new split (O15) and window selection (V06–V08). [K10 (V09)](docs/research/views.md#v09)
+new split (O15) and window selection (V06–V08). K10 (V09)
 reused 384 clean calibration images and 4,116 VisDrone B images, plus
 297 SeaDronesSee frames. Its six pilots overlap the full evaluations.
-The [aggregate results](docs/research/k10-results.csv) contain no
+The aggregate results in `docs/research/k10-results.csv` contain no
 image identifiers. The image groups do not establish independent flights.
 The local CPU checks in the source checkout use synthetic box coordinates
-and optionally one image. They require no dataset download.
+and optionally the repository banner or up to 32 local JPEG or PNG
+photos. Paired checks compare detections before and after contrast,
+blur and compression changes. They use no labels. Reports store content
+hashes, counts and timings. Keep them outside version control and
+review them for sensitive metadata before sharing. No dataset download
+is required.
 
 ### VV Field v0.1.0 and v0.2.0
 

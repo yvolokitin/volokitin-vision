@@ -2,6 +2,7 @@
 *.py text eol=lf
 *.sh text eol=lf
 *.md text eol=lf
+/PTL.cmd text eol=crlf
 /papers/paper01/SHA256SUMS text eol=lf
 /papers/paper01/data/songdo-paper01-inputs.zip binary
 /papers/paper01/weights/selector.pt binary

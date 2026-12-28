@@ -2,7 +2,9 @@
 
 [Model and downloads](../README.md) · [Commands](commands.md) · [Windows 11 CPU lab](ptl-windows.md) · [Research map](research.md) · [Methods](research/protocol.md)
 
-**Evidence cutoff · 28 December 2026, 23:12 UTC.** Begin with the
+[Обзор на русском](start-ru.md) · [Source tools and older studies](toolbox.md)
+
+**Evidence cutoff · 28 December 2026, including the K10 review.** Begin with the
 [local working rules](../AGENTS.md). A clone contains the public code,
 tests, selected benchmark data and research summaries. Internal training
 kits, review archives, private splits, unreleased checkpoints and machine
@@ -49,7 +51,7 @@ python -m tools.research find "calibration" --json
 | Decoder | [D16](research/selection.md#d16), [D18](research/selection.md#d18), [R03](research/ranking.md#r03) | Query interaction helped its own control. The full M68 detector remained ahead. Record losses before and after the global cutoff. |
 | Correctness | [E09](research/preview.md#e09), [E12](research/preview.md#e12) | Reproduce thin-box class-offset collapse and check membership of the final 100, including ordinary cases. A synthetic counterexample says nothing about frequency on released weights. |
 | Origin from scratch | [O02](research/origin.md#o02), [O15](research/origin.md#o15), [O18](research/origin.md#o18), [O28–O32](research/origin.md#o28) | Start from the wider L control. Compare the two proposed schedules on the same hardware, data and seeds. Report time alongside pixels. The two-pair result for 626 and the incomplete 717 probe do not settle the mechanism. |
-| Small objects | [A07](research/controls.md#a07), [O23–O27](research/origin.md#o23), [V06–V10](research/views.md#v06) | Compare native crops and larger whole frames at matched end-to-end time. Split by flight first. Measure misses and false alarms per source frame. Verify paired K10 coverage before extending the work. |
+| Small objects | [A07](research/controls.md#a07), [O23–O27](research/origin.md#o23), [V06–V10](research/views.md#v06) | Compare native crops and larger whole frames at matched end-to-end time. Split by flight first. Measure misses and false alarms per source frame. The [334 K10 reports](research/k10-results.csv) cover the completed comparisons. Check the original threshold and the recalibrated one separately before interpreting [K11](research/views.md#v10). |
 
 ### Which numbers may be compared?
 
@@ -85,7 +87,7 @@ python -m pip install -e .
 python -m volokitin_vision doctor
 python -m unittest discover -s tests -p "test_research_index.py" -v
 python -m unittest discover -s tests -p "test_cli_help.py" -v
-python -m unittest discover -s tests -p "test_ptl.py" -v
+python -m unittest discover -s tests -p "test_ptl*.py" -v
 python -m unittest discover -s tests -p "test_hires_geometry.py" -v
 python -m tools.ptl run
 ```
@@ -97,6 +99,13 @@ python -m tools.ptl run
 | Detector, training and validation | [Network](../src/volokitin_vision/detectors/field/v04/model.py), [learning](../src/volokitin_vision/detectors/field/v04/learn.py), [COCO evaluator](../src/volokitin_vision/detectors/field/v04/coco.py) |
 | Release quality and dataset licenses | [Benchmark guide](../benchmarks/README.md), [dataset notes](../DATASETS.md), [val2017 command](../README.md#reproduce-the-coco-evaluation) |
 | Historical results and their boundaries | [Legacy guide](legacy.md), [register by topic](hypotheses.md), [individual entries](research/index.md) |
+
+On an always-on CPU start with the [paired photo experiment](ptl-windows.md#paired-photo-experiment).
+It records the clean and changed detections that still match. An agreement
+rate can be high even if both predictions are wrong. For the aerial
+study you can independently check the [K10 aggregate counts](research/k10-results.csv)
+with `python -m unittest discover -s tests -p "test_k10_results.py" -v`.
+The CSV cannot reconstruct per-flight intervals.
 
 Use the [real-model smoke test](ptl-windows.md) after installing the Field
 extra. The full suite includes optional fixtures and platform-dependent
