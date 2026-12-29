@@ -432,4 +432,4 @@ the entry. It does not rate every experiment in the series.
 | V07 | [Detection density should pick better windows than a regular grid](views.md#v07) | Inconclusive | K09 |
 | V08 | [Assigning each location to one view and recalibrating should improve recall](views.md#v08) | Supported | K09 replay |
 | V09 | [Can batching retain the merger gain within 400 ms at p95?](views.md#v09) | Supported | K10 |
-| V10 | [Will a wider whole-frame input beat selective crops at the same cost?](views.md#v10) | Planned | K11 |
+| V10 | [Will a wider whole-frame input beat selective crops at the same cost?](views.md#v10) | Pending | K11 |

@@ -279,7 +279,10 @@ detection and the selected postprocessor. They exclude annotation matching.
 
 ### V10 Will a wider whole-frame input beat selective crops at the same cost?
 
-**Planned.** K11 will compare a 1,440 square with a 640 overview plus
+**Pending.** The K11 pilot started on 28 December 2026 with a 48-hour
+limit. The main comparison still awaits verification.
+
+K11 compares a 1,440 square with a 640 overview plus
 up to four 640 windows selected by density. The model weights stay
 fixed. Enlarging the 640 overview to the same 1,440 input controls for
 apparent object size. A regular grid controls for selection. The first

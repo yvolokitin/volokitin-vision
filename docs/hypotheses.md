@@ -37,8 +37,8 @@ One study can answer several questions. One answer can take many studies.
 | Supported | 62 | The predicted effect was observed under the stated conditions. This can be a narrow diagnostic result. |
 | Contradicted | 103 | The observation ran against the prediction or supplied a counterexample to a specific claim. A reversal in one fit need not generalize. |
 | Inconclusive | 120 | The controls, uncertainty, sample, implementation or mixed results leave the question open. |
-| Pending | 1 | Work began or partial evidence arrived. The required evaluation was incomplete at the cutoff. |
-| Planned | 9 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
+| Pending | 2 | Work began or partial evidence arrived. The required evaluation was incomplete at the cutoff. |
+| Planned | 8 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
 
 **A decision to stop is separate.** A design can work and cost too much.
 A small positive change may miss a predeclared minimum. An interval

@@ -182,6 +182,6 @@ MiB peak memory. A second GPU with a history of clock limits handled
 
 The public [Field adapter](../backend.md#detect-without-training) fixes
 the input at 640. A native 4K or 8K frame can supply new information
-when resized less aggressively. The [proposed comparison](views.md#v10)
-would measure that effect separately from enlarging a low-resolution
-source and from training a model at multiple sizes.
+when resized less aggressively. The [K11 pilot](views.md#v10) compares
+source pixels with an enlarged overview using the same weights.
+Training at multiple sizes remains a separate question.
