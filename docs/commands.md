@@ -1,10 +1,15 @@
 # Command reference
 
+[VV Field v0.5.0 release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) ·
+[Model card and validation results](releases/field-0.5.0/MODEL-CARD.md) ·
+[Offline wheel setup](package/README.md)
+
 Use `volokitin-vision COMMAND --help` or `python -m volokitin_vision COMMAND --help`.
 Both entry points use the same [argument parser](../src/volokitin_vision/cli.py).
 Run `volokitin-vision --help` for the command list and
 `volokitin-vision --version` for the **installed package** version.
-The checkout builds `0.5.0a1`. The public VV Field weights are **v0.4.0**.
+The checkout builds `0.5.0`. The default Field download is **v0.4.0**.
+[Select v0.5.0 explicitly](package/README.md) using its local checkpoint.
 The checkpoint determines which Field model runs.
 
 | Command | Use it to | Minimum installation |
@@ -76,9 +81,11 @@ has a dedicated Field interface.
 | `--checkpoint FILE` | Trusted local detector checkpoint. Use this for `field.pt` and trained `model.pt` files. |
 | `--weights FILE` | Local adapter weights, for example RF-DETR Small COCO weights. Mutually exclusive with `--checkpoint`. |
 
-Field needs exactly one local file. The examples below use the public
-v0.4.0 checkpoint as `field.pt`. The [E60 preview](backend.md#local-e60-preview)
-accepts a pinned local file for whole-frame inference and evaluation.
+Field needs exactly one local file. The examples use `field.pt` for the
+default v0.4.0 download and `VV-Field-v0.5.0.pt` for the optional v0.5.0
+checkpoint. Both accept the same flags and defaults. The separate
+[E60 preview](backend.md#local-e60-preview) reports model version `0.5.0a1`
+and accepts a pinned local file for whole-frame inference and evaluation.
 The public downloader has no E60, Origin or experimental drone weights.
 RF-DETR may download weights on first use. See
 [offline options](backend.md#rf-detr-small).
@@ -99,14 +106,18 @@ differ from head indices.
 ## Predict
 
 ```sh
+volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --json result.json
 volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --device cpu --classes person "traffic light" --json boxes.json --overlay marked.jpg
 volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --mode tiled --tile-size 448 --overlap 192 --coco detections.json --image-id 8
 ```
 
 Supply one 8-bit image. The primary JSON uses upright source pixel
 edges `[left, top, right, bottom]` with exclusive right and bottom bounds.
-For tiny targets compare the tiled and whole modes at the same false
-positive budget. See [detection examples](backend.md#detect-without-training).
+With Field, check `version` and `weights_sha256` in the prediction JSON.
+The installed library has its own `package_version`. For tiny targets,
+compare tiled and whole modes at the same false positive budget. The
+v0.5.0 release measurements cover whole images only. See
+[detection examples](backend.md#detect-without-training).
 
 | Prediction only | Meaning |
 |---|---|
@@ -118,12 +129,12 @@ positive budget. See [detection examples](backend.md#detect-without-training).
 
 | Option | Default and limits |
 |---|---|
-| `--mode MODE` | Field v0.4.0 defaults to `whole` and also supports `tiled`. E60 supports `whole` only. Earlier Field releases use `native`. RF-DETR supports `tiled` (default), `whole` and experimental `context`. |
-| `--tile-size PX`, `--overlap PX` | Source window and minimum overlap. Omit both in `whole` mode. Field v0.4.0 tiled pairs are 640/256 (default) and 448/192. The RF-DETR grid defaults to 1024/192 unless training settings override it. |
-| `--input-size PX` | Network side where configurable. Field v0.4.0 and E60 require 640. Changing the source crop leaves this size fixed. RF-DETR defaults to 512 and accepts multiples of 32. |
-| `--batch-size N` | Windows per batch, default 4. Field v0.4.0 and E60 accept 1–8. Leave native adapters at their defaults. |
+| `--mode MODE` | Field v0.4.0 and v0.5.0 default to `whole` and support experimental `tiled`. E60 supports `whole` only. Earlier Field releases use `native`. RF-DETR supports `tiled` (default), `whole` and experimental `context`. |
+| `--tile-size PX`, `--overlap PX` | Source window and minimum overlap. Omit both in `whole` mode. Field v0.4.0 and v0.5.0 accept 640/256 (default) and 448/192. The RF-DETR grid defaults to 1024/192 unless training settings override it. |
+| `--input-size PX` | Network side where configurable. Field v0.4.0, v0.5.0 and E60 require 640. Changing the source crop leaves this size fixed. RF-DETR defaults to 512 and accepts multiples of 32. |
+| `--batch-size N` | Windows per batch, default 4. Field v0.4.0, v0.5.0 and E60 accept 1–8. Leave native adapters at their defaults. |
 | `--score S` | Only scores strictly above this value count at the operating point. Default 0.25, range 0–1. |
-| `--iou X` | Overlap threshold for merging predictions. Default 0.50. Field v0.4.0 and E60 fix whole-frame NMS at 0.55. |
+| `--iou X` | Overlap threshold for merging predictions. Default 0.50. Field v0.4.0, v0.5.0 and E60 fix whole-frame NMS at 0.55. |
 | `--json FILE` | Save JSON and print the saved path as JSON. Omit or use `--json -` to print the result. Only this option accepts `-`. |
 
 The CLI sends progress to stderr. Structured files can survive an
@@ -146,15 +157,17 @@ image. Keep related scenes in one split. See the
 |---|---|
 | `--output-dir DIR` | Required new directory for `model.pt`, `config.json` and `report.json`. |
 | `--epochs N`, `--batch-size N` | Positive integers, defaults 1 epoch and 2 examples per batch. |
-| `--lr RATE` | Positive learning rate. Field v0.4.0 uses 0.0003. The general fallback is 0.0001. |
+| `--lr RATE` | Positive learning rate. Field v0.4.0 and v0.5.0 use 0.0003. The general fallback is 0.0001. |
 | `--seed N` | Integer from 0 through 2⁶³ − 1. Default 42. |
-| `--input-size PX` | Adapter-specific network input. Field v0.4.0 requires 640. |
+| `--input-size PX` | Adapter-specific network input. Field v0.4.0 and v0.5.0 require 640. |
 | `--tile-size PX`, `--overlap PX` | Training crop size and minimum overlap for crop-based training, defaults 1024 and 192. |
 | `--min-side PX`, `--min-visibility F` | Minimum clipped box side and visible area fraction for training crops, defaults 1 and 0.25. |
 
-With v0.4.0, omit crop and visibility options. Training uses whole
+With Field v0.4.0 and v0.5.0, omit crop and visibility options. Training uses whole
 images, freezes the feature extractor and batch statistics and updates
-the detection heads. MPS falls back to CPU for this training step.
+the detection heads. With a v0.5.0 parent, the report records
+`parent_version` alongside `parent_sha256`. The new checkpoint is a
+custom model. MPS falls back to CPU for this training step.
 Loading a checkpoint starts a fresh optimizer. Spatial can also start
 from a checkpoint. RF-DETR and DetailNet reject `train --checkpoint`.
 E60 cannot train through this CLI.
@@ -184,14 +197,17 @@ metrics appear as `null`.
 
 ```sh
 volokitin-vision evaluate-coco --checkpoint field.pt --root coco --output evaluation --batch-size 8
+volokitin-vision evaluate-coco --checkpoint VV-Field-v0.5.0.pt --root coco --output eval050 --batch-size 1
 ```
 
-This is the [COCO val2017 benchmark](backend.md#reproduce-vv-field-v040-on-coco-val2017).
-The command selects Field automatically. Omit `--adapter`.
+The first example uses the default batch size. The second uses the
+v0.5.0 release setting. For a [paired COCO comparison](backend.md#compare-the-two-public-checkpoints-on-coco),
+use batch size one for both checkpoints. The command selects Field
+automatically. Omit `--adapter`.
 
 | Option | Meaning |
 |---|---|
-| `--checkpoint FILE` | Required COCO-80 Field file for v0.4.0 or E60. `--weights` is an alias here. |
+| `--checkpoint FILE` | Required COCO-80 Field file for v0.4.0, v0.5.0 or E60. `--weights` is an alias here. |
 | `--root DIR` | Required. Include the original `val2017/` JPEGs and `annotations/instances_val2017.json`. The evaluator checks the annotation digest. |
 | `--output DIR` | Required new directory for `predictions.jsonl` and `report.json`. |
 | `--batch-size N` | Images per batch, default 8, range 1–8. |
@@ -209,12 +225,33 @@ root. The installed wheel contains the six commands above.
 
 | Help | Purpose |
 |---|---|
-| `python -m tools.fetch_field --help` | Fetch and verify a release with `--output field.pt`. Use `--archive FILE` for an offline ZIP or published checkpoint. See [installation](backend.md#install). |
+| `python -m tools.fetch_field --help` | [Download or verify a Field checkpoint](backend.md#choose-the-field-checkpoint) and write a fresh `.pt` file. |
 | `python -m tools.research --help` | `check` validates the register, `find` searches evidence and `show` reads one question. See the [agent guide](agent-guide.md). |
 | `python -m tools.ptl --help` | `run`, `status` and `stop` manage local CPU checks. See [Panther Lake on Windows](ptl-windows.md). |
 
+### Fetch Field weights
+
+The first command downloads v0.4.0. The second selects v0.5.0 explicitly.
+The third verifies and copies a local v0.5.0 file without a network request.
+
+```sh
+python -m tools.fetch_field --output field.pt
+python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt
+python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --output verified050.pt
+```
+
+For v0.5.0, `--archive` accepts only the published `.pt`. If you have the
+bundle, extract it first. For v0.4.0, the original ZIP and the `.pt` both
+work. The downloader rejects a digest mismatch. A v0.5.0 request never
+falls back to v0.4.0. The `--version` option belongs to the downloader
+here. Select the checkpoint file itself when running `predict`.
+
+### Local CPU and research tools
+
 Use `python -m tools.ptl run --help` for local options. The default cycle
-checks geometry without weights. With `--checkpoint` choose `--mode whole`,
+checks geometry without weights. PTL requires the exact v0.4.0 checkpoint
+for model runs. Use [predict](#predict) to run v0.5.0 on CPU.
+With PTL's `--checkpoint` choose `--mode whole`,
 `tiled` or `compare`. The last option takes a single image or a directory
 of 1–32 photos via `--image`. Use a distinct `--output` directory outside
 Git per plan. Choose `--hours N` or `--forever`, set `--interval` in

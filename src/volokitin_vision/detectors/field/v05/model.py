@@ -1,4 +1,4 @@
-"""VV Field v0.5.0 dense detector with the HGNetv2-B2 backbone."""
+"""E60 research preview detector with the HGNetv2-B2 backbone."""
 
 from __future__ import annotations
 

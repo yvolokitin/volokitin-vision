@@ -4,17 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "volokitin-vision"
-version = "0.5.0a1"
+version = "0.5.0"
 authors = [{name = "Yura Volokitin"}]
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 description = "High-resolution object detection, evaluation and fine-tuning with VV Field and RF-DETR Small"
-readme = "README.md"
+readme = "docs/package/README.md"
 requires-python = ">=3.11,<3.14"
 dependencies = ["Pillow>=10.1,<14", "numpy>=1.26,<3"]
 keywords = ["computer vision", "object detection", "tiled inference", "VV Field", "RF-DETR", "COCO"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3 :: Only",
@@ -54,4 +53,4 @@ sources = ["src"]
 
 [tool.hatch.build.targets.sdist]
 core-metadata-version = "2.4"
-include = ["/src/volokitin_vision/**/*.py", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/README.md", "/pyproject.toml"]
+include = ["/src/volokitin_vision/**/*.py", "/CHANGELOG.md", "/LICENSE", "/NOTICE", "/README.md", "/docs/package/README.md", "/pyproject.toml"]

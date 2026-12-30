@@ -7,16 +7,33 @@ trusted checkpoint. The file cannot select a plugin.
 ```python
 from volokitin_vision import load_model
 
-model = load_model("field", checkpoint="field.pt", device="auto")
+model = load_model("field", checkpoint="VV-Field-v0.5.0.pt", device="cpu")
+assert model.adapter.version == "0.5.0"
+print(model.adapter.weights_sha256)
 print([(c.category_id, c.name) for c in model.categories])
 ```
 
 | Adapter | Model input | How to start |
 |---|---|---|
-| `field` | v0.4.0 whole or tiled, earlier releases native, E60 whole only | Use `checkpoint="field.pt"` for [v0.4.0 prediction or class transfer](backend.md). The [E60 preview](backend.md#local-e60-preview) requires separate local weights and supports inference only. |
+| `field` | v0.4.0 and v0.5.0 whole or tiled, earlier releases native, E60 whole only | Supply a trusted local file with `checkpoint` or `weights`. See [Field checkpoint selection](backend.md#choose-the-field-checkpoint). |
 | `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
 | `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
 | `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |
+
+## Field checkpoint identity
+
+The [Field loader](../src/volokitin_vision/detectors/field/__init__.py)
+reads and hashes the same file contents. The [v0.5.0 checkpoint](releases/field-0.5.0/MODEL-CARD.md#checkpoint)
+shares the `vv-field-0.4.0` format with v0.4.0. The adapter reports
+`0.5.0` only for the exact published digest. A different file with the
+same name cannot establish that identity. Use the downloader to verify
+release files before loading. Both releases use whole-image inference
+by default, support head fine-tuning and offer experimental tiling.
+
+The [E60 preview](backend.md#local-e60-preview) has a separate checkpoint
+format and reports `0.5.0a1`. Its local adapter supports whole-image
+prediction and evaluation only. The Field downloader defaults to v0.4.0
+and requires `--version 0.5.0` to fetch the newer public checkpoint.
 
 ## Registration
 
@@ -79,7 +96,7 @@ A batch adapter can specify `default_mode`, `supported_modes`, `max_batch_size`
 and a fixed `whole_iou`. Its optional `view_policy(mode, tile_size, overlap)`
 returns a planner and merger for a single call. Passing a custom merger
 keeps the adapter's plan. Passing a custom planner replaces the paired
-policy. See the [VV Field v0.4.0 adapter](../src/volokitin_vision/detectors/field/v04/__init__.py).
+policy. See the [shared v0.4.0 and v0.5.0 adapter](../src/volokitin_vision/detectors/field/v04/__init__.py).
 
 To restore training geometry, expose an optional `settings` mapping with
 integer `tile_size`, `overlap` and `input_size` entries. Explicit overrides
@@ -111,8 +128,10 @@ flags in `Frame.crowd`. Other adapters reject crowd annotations.
 The [training runner](../src/volokitin_vision/training/__init__.py) checks
 the category map, hashes the checkpoint, writes `config.json` and
 `report.json`, then publishes the completed directory. See the
-[VV Field v0.4.0 class transfer code](../src/volokitin_vision/detectors/field/v04/train.py)
-for an implementation.
+[Field class transfer code](../src/volokitin_vision/detectors/field/v04/train.py)
+for an implementation. When starting from the v0.5.0 release, the report
+records `parent_version` and `parent_sha256` separately from the trained
+model's `checkpoint_sha256`. The new file keeps the v0.4.0 format.
 
 ## Experimental models
 

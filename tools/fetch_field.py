@@ -12,6 +12,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
+V050 = "0.5.0"
+V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
+V050_URLS = (
+    "https://github.com/yvolokitin/volokitin-vision/releases/download/"
+    "vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt",
+)
 CURRENT = "0.4.0"
 CURRENT_WEIGHTS = "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8"
 CURRENT_ZIP = "e23298903d953472ba6975fd88ee8a42a83b0b3ef8c50da0bc3f094aa8ab6520"
@@ -70,16 +76,19 @@ def _legacy_digest(variant):
 
 
 def _archive(variant, archive, version):
-    if version not in (None, CURRENT, PREVIOUS, LEGACY):
+    if version not in (None, V050, CURRENT, PREVIOUS, LEGACY):
         raise ValueError(f"Unknown VV Field version: {version}")
     if variant is not None and variant not in VARIANTS:
         raise ValueError(f"Unknown VV Field variant: {variant}")
-    if version in (CURRENT, PREVIOUS) and variant is not None:
+    if version in (V050, CURRENT, PREVIOUS) and variant is not None:
         raise ValueError(f"--variant is only available for VV Field {LEGACY}")
     if variant is not None or version == LEGACY:
         variant = variant or "wide-rank"
         expected = {_legacy_digest(variant): (LEGACY, variant)}
         urls = [f"{base.rstrip('/')}/VV-COCO-{variant}.zip" for base in MIRRORS]
+    elif version == V050:
+        expected = {V050_WEIGHTS: (V050, None)}
+        urls = V050_URLS
     elif version == PREVIOUS:
         expected = {PREVIOUS_ZIP: (PREVIOUS, None)}
         urls = PREVIOUS_URLS
@@ -145,7 +154,7 @@ def fetch(output, variant=None, archive=None, *, version=None):
         # A PyTorch checkpoint can itself be a ZIP. Match the pinned digest
         # before looking for release-specific members.
         checkpoint_sha = None
-        if source_sha in (CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
+        if source_sha in (V050_WEIGHTS, CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
             checkpoint_sha = source_sha
             target.write_bytes(data)
         elif version == CURRENT:
@@ -176,7 +185,7 @@ def main(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--version",
-        choices=(CURRENT, PREVIOUS, LEGACY),
+        choices=(V050, CURRENT, PREVIOUS, LEGACY),
         help=f"VV Field model version (default {CURRENT})",
     )
     parser.add_argument(

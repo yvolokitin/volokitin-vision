@@ -52,6 +52,31 @@ selector are separate from the VV Field weights.
 
 ## VV Field COCO-80 model provenance
 
+### VV Field v0.5.0
+
+The [Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
+starts from the [v0.4.0 checkpoint](#vv-field-v040) below. Both use the
+same HGNetv2-B1 feature extractor and four detection heads. Fine-tuning
+updated 815,728 of 5,903,772 parameters for eight epochs. The feature
+extractor and normalization statistics stayed fixed. The release contains
+the exponential moving average of the weights.
+
+The training comparison (E14 in `docs/research/preview.md`) divided 110,607
+COCO train2017 images into 102,415 for fitting, 4,096 for calibration and
+4,096 for checking threshold transfer. The parent model may have seen
+these images. Each fitting image appeared four times at original contrast
+and four times at half contrast. The frozen parent on the original image
+supplied additional class and localization targets.
+
+Both released checkpoints were evaluated on the same 5,000 val2017
+images using fixed weights and thresholds. This benchmark has informed
+earlier research. See the [paired comparison](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0-comparison.csv)
+and [external checks](#additional-evaluation-data). The v0.5.0 code and
+weights use Apache-2.0. See the [release notice](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/NOTICE) and the original
+[COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
+The SHA-256 of `VV-Field-v0.5.0.pt` is
+`86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698`.
+
 ### VV Field v0.4.0
 
 The detector uses [HGNetv2-B1](https://huggingface.co/timm/hgnetv2_b1.ssld_stage2_ft_in1k/tree/ec7014d7f1d0dd1ea2bf3012bc51dc95c5919fd2)
@@ -72,9 +97,9 @@ and the [COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
 The local E60 preview started from HGNetv2-B2 with ImageNet initialization.
 The checkpoint comparison used one 100-epoch COCO run and selected the
 epoch-60 weights after normalization and refinement. The source repository
-identifies the backbone in `NOTICE`. The v0.4.0 weight license covers only
-that release. This distribution includes neither E60 weights nor image
-partitions.
+identifies the backbone in `NOTICE`. The weight license for
+v0.4.0 and v0.5.0 excludes E60. E60 weights and image partitions remain
+outside this distribution.
 
 VV Origin studies random initialization. The 5,000-image COCO validation
 benchmark, a closed training-set reserve and a development panel drawn
@@ -125,6 +150,8 @@ These earlier models retain their original [weight terms](https://huggingface.co
 
 | Source | Use and limits |
 |---|---|
+| [COCO-O Weather](https://github.com/alibaba/easyrobust/blob/b8175b02dd50345cd016835bdac5c3c266d82a3f/benchmarks/coco_o/README.md) | The v0.5.0 comparison used 530 of 961 images after filtering. The subset contains labels for 35 classes, 38 objects with both sides 20–30 px and no empty frames. Unmatched predictions can include unlabeled objects. |
+| [Channel Islands Camera Traps](https://lila.science/datasets/channel-islands-camera-traps/) | The Nature Conservancy of California. Automated screening selected 23 possible background images, one per location. The [model card](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/MODEL-CARD.md) reports how many images triggered predictions. Confirm all classes are absent before estimating false alarms. |
 | [UAVid](https://uavid.nl/) and [SAR-Tiny boxes](https://github.com/MingshuoXu/SAR-Tiny/tree/3adad0a42999bde360b9b668c6b9f5642361b2a5) | Two validation locations, 32 frames. Of 406 small boxes, 179 lack supporting human-mask pixels. Review disagreements before interpreting errors. |
 | [SeaDronesSee OD v2](https://github.com/Ben93kie/SeaDronesSee) and [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | Swimmers serve as a proxy for people on 45 frames. Other people can remain unlabeled. Check the original terms before redistributing. |
 | [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution/tree/9acdfe44b5612d4ec137d6b73c2ba58d1d6ebcfb/8K) | Four native 7680 × 4320 images. Local person labels are preliminary. Two Griffith Observatory frames share people and account for 190 of 192 labels. |

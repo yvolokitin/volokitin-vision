@@ -2,14 +2,14 @@
 
 [Research](../research.md) · [Register](../hypotheses.md) · [Methods](protocol.md) · [All questions](index.md#origin)
 
-**22–28 December 2026.** Origin asks how much a detector can learn
+**22–30 December 2026.** Origin asks how much a detector can learn
 from RGB and box labels with random initialization. It has no released
 weights or public inference adapter. Its first network was small enough
 to check the same design under several training schedules. The
 [width and resolution pilot](#o18) takes the resulting control closer
 to the parameter budget for 1.0. It supports training the wider model
 at 640. Changing the input **at inference** has a separate
-[accuracy trade-off](#o26) and [runtime cost](#o21). The next
+[accuracy trade-off](#o26) and [runtime cost](#o21). The ongoing
 [schedule comparison](#o31) holds the total input pixel count fixed.
 
 These are internal measurements. COCO experiments here use subsets of
@@ -129,6 +129,16 @@ thresholds for people and other classes also traded away 36 people for
 35 other hits. Keep class competition in the test. A geometry-only
 upper bound overstates what a new selection rule can recover.
 
+**30 December, Origin 771.** A separate diagnostic used eight short
+fits from 750 and 751. It let an oracle bypass the top 800, suppression
+and output cap on the 92 dev images containing 126 objects with both
+sides 20–30 px. The oracle could give a matching box the best score
+of any class at that location and remove all errors on these images.
+Predictions on the other 676 images stayed fixed. With a single cutoff
+and 768 false positives allowed across dev, even this rule could recover
+at most 3–6 of 105–115 misses per fit at IoU 0.50. Many suitable boxes
+already scored too low. This bound applies only to these short fits.
+
 <a id="o07"></a>
 
 ### O07 Can extra class supervision protect accurate boxes?
@@ -246,8 +256,18 @@ The insert used 36,992 parameters and 651 million convolution MACs,
 versus 36,972 and 224 million for independent narrow blocks. Each fit
 used 160 updates on 1,280 photos. On 384 other images the changes
 against the narrow control were +0.023 and −0.047 AP. Both shared
-variants fell below the unchanged parent. Stop this insertion. Testing
-weight sharing throughout training remains a different question.
+variants fell below the unchanged parent. Stop this insertion.
+
+**30 December, Origin 751.** A separate test shared convolutions
+within each level from the start of training. The control began with
+identical copies and trained them independently. Both kept separate
+normalization. In two pairs trained for 32,768 steps at 512, sharing
+cut unique parameters from 2,997,964 to 2,005,732. At 640 on 768 dev
+images AP75 fell 0.555 and 0.613 points, exceeding the allowed drop
+of 0.30 in both pairs. At 768 false positives, hits on 20–30 px objects
+fell from 19 to 17 and from 21 to 19. Independent rescoring of the
+saved boxes confirmed the results. Stop this variant. The different
+control leaves the original narrow-block comparison unresolved.
 
 <a id="o15"></a>
 
@@ -568,8 +588,10 @@ when accepting an export. The fixture supplies no AP measurement.
 
 ### O31 Can more 512 training followed by 640 beat 640 at equal pixel count?
 
-**Planned.** Origin 721 proposes two paired seeds for L on train22.
-Compare 32 epochs at 640 with 25 at 512 followed by 16 at 640.
+**Pending.** Planned on 28 December, Origin 721 was training by
+30 December. No final comparison had been verified by the cutoff.
+Two paired seeds for L on train22 compare 32 epochs at 640 with
+25 at 512 followed by 16 at 640.
 Since 25 × 512² = 16 × 640², both process the same input pixel
 count. The mixed schedule adds 939,033 presentations of existing
 images and 28.125% more updates (356,495 versus 278,240). Learning
@@ -580,7 +602,7 @@ Using [693 timings](#o18), the estimates are 35.2 hours per fixed
 fit and 35.3–35.6 hours per mixed fit on an RTX 3090. A three-step
 CPU test reproduced batches, loss and model, optimizer and moving
 average states across the switch after reload. It did not simulate
-25 epochs of accumulated moments. The proposed screen requires at
+25 epochs of accumulated moments. The screen requires at
 least +0.50 AP and no loss in AP75 or small AP on both pairs at
 640 inference on the 768-image dev panel. No AP result is available.
 

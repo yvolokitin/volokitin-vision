@@ -68,7 +68,7 @@ def run(args):
     model = load_model("field", checkpoint=args.checkpoint, device=args.device)
     if not callable(getattr(model.adapter, "predict_frame", None)):
         raise ValueError(
-            "For VV Field v0.4.0 use volokitin-vision evaluate-coco "
+            "For VV Field v0.4.0 and v0.5.0 use volokitin-vision evaluate-coco "
             "--checkpoint field.pt --root /path/to/coco --output evaluation"
         )
     labels_by_head = [(c.category_id, c.name) for c in model.categories]

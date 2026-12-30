@@ -2,7 +2,7 @@
 
 [Research overview](../research.md) · [Read by topic](../hypotheses.md) · [Status definitions](../hypotheses.md#how-to-read-a-verdict) · [Methods](protocol.md)
 
-**295 questions through 28 December 2026.** [E60 and v0.5](#preview) · [Candidate studies](#selection) · [Origin](#origin) · [Larger inputs](controls.md#a07) · [Aerial imagery](#views)
+**295 questions through 30 December 2026.** [Field v0.5.0 results](../releases/field-0.5.0/README.md) · [Release decisions](#preview) · [Candidate studies](#selection) · [Origin](#origin) · [Larger inputs](controls.md#a07) · [Aerial imagery](#views)
 
 Each link opens the evidence for one prediction. The last column lists
 the main source studies. Bare numbers refer to Field studies. They
@@ -325,14 +325,14 @@ the entry. It does not rate every experiment in the series.
 
 <a id="preview"></a>
 
-## E60 and the v0.5 release decision
+## Field v0.5.0 and the separate E60 experiments
 
 [Read the chapter](preview.md) · [Top](#all-questions)
 
 | ID | Question or prediction | Status | Study |
 |---|---|---|---|
 | E01 | [Does the selected B2 checkpoint improve full-set AP?](preview.md#e01) | Supported | 502, 506 |
-| E02 | [Does higher AP preserve the objects found at the old score threshold?](preview.md#e02) | Contradicted | 580 |
+| E02 | [Does higher AP preserve the objects found at the old score threshold?](preview.md#e02) | Contradicted | 580 (E60), Field54 (v0.5.0) |
 | E03 | [Is checking uniform pixels enough to suppress background errors?](preview.md#e03) | Contradicted | 470, 491–494, 504–505, 508, 511–513, 579, 582 |
 | E04 | [Can a second pass or a simple contrast rule remove the remaining errors?](preview.md#e04) | Contradicted | 539–548, 575–578, 583–584, 603–612 |
 | E05 | [Can direct penalties for empty scenes preserve weak targets?](preview.md#e05) | Contradicted | 507, 552–557 |
@@ -344,7 +344,7 @@ the entry. It does not rate every experiment in the series.
 | E11 | [Does the improvement from a v0.4.0 start survive on dev?](preview.md#e11) | Contradicted | M50-A |
 | E12 | [Does recomputing NMS for collapsed boxes preserve the top 100?](preview.md#e12) | Contradicted | CPU boundary tests, round 2 |
 | E13 | [Can faster preprocessing and box handling bring E60 within the speed limit?](preview.md#e13) | Contradicted | Field51, throughput |
-| E14 | [Can supervision from clean images protect a compact detector at low contrast?](preview.md#e14) | Pending | Field51, compact model |
+| E14 | [Can supervision from clean images protect a compact detector at low contrast?](preview.md#e14) | Inconclusive | Field51–53, compact model |
 
 <a id="selection"></a>
 
@@ -386,7 +386,7 @@ the entry. It does not rate every experiment in the series.
 | O03 | [Can a learned window selector beat a density heuristic?](origin.md#o03) | Inconclusive | 627–629 |
 | O04 | [Can exact candidate selection cut batch latency?](origin.md#o04) | Supported | 630–633 |
 | O05 | [Does jitter by one pixel prevent misses after a shift?](origin.md#o05) | Inconclusive | 634–636, 641 |
-| O06 | [Should more locations compete for the same 800 slots?](origin.md#o06) | Contradicted | 637–640 |
+| O06 | [Should more locations compete for the same 800 slots?](origin.md#o06) | Contradicted | 637–640, 771 |
 | O07 | [Can extra class supervision protect accurate boxes?](origin.md#o07) | Contradicted | 643–648, 656–658, 668 |
 | O08 | [Can suppressed neighbors repair the winning box?](origin.md#o08) | Inconclusive | 642, 649–651, 661 |
 | O09 | [Can more training positions cover both competing boxes?](origin.md#o09) | Contradicted | 652–655 |
@@ -394,7 +394,7 @@ the entry. It does not rate every experiment in the series.
 | O11 | [Should both losses update the shared features?](origin.md#o11) | Supported | 669–673 |
 | O12 | [Does a weaker regression gradient generalize?](origin.md#o12) | Inconclusive | 674–677, 679 |
 | O13 | [Can training recover the benefit of perfect within-object ordering?](origin.md#o13) | Inconclusive | 678, 680–682 |
-| O14 | [Does sharing convolutions across cycles beat a narrow control?](origin.md#o14) | Inconclusive | 687–690 |
+| O14 | [Does sharing convolutions across cycles beat a narrow control?](origin.md#o14) | Inconclusive | 687–690, 751 |
 | O15 | [Can we reproduce training and resume on a new split?](origin.md#o15) | Supported | dev22 r3, 686, F0.1 |
 | O16 | [Can finer labels recover objects without a denser prediction grid?](origin.md#o16) | Supported | 691–692 |
 | O17 | [Can reduced precision alone spoil an ideal small box?](origin.md#o17) | Supported | 694–695 |
@@ -411,7 +411,7 @@ the entry. It does not rate every experiment in the series.
 | O28 | [Does training resolution also change which levels learn each box?](origin.md#o28) | Supported | 716 |
 | O29 | [Does weighting negatives by pixel count align the first update?](origin.md#o29) | Contradicted | 718–719 |
 | O30 | [Does matching level thresholds close the gap after 64 epochs?](origin.md#o30) | Inconclusive | 717, 722 |
-| O31 | [Can more 512 training followed by 640 beat 640 at equal pixel count?](origin.md#o31) | Planned | 721 |
+| O31 | [Can more 512 training followed by 640 beat 640 at equal pixel count?](origin.md#o31) | Pending | 721 |
 | O32 | [Can 1024 retain more source samples on unaugmented train22?](origin.md#o32) | Contradicted | 723 |
 
 <a id="views"></a>

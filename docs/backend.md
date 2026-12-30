@@ -1,38 +1,37 @@
 # Volokitin Vision backend guide
 
 Start with [VV Field](../README.md) to detect objects in high-resolution
-photographs or train on your own categories. The examples below specify
-`--adapter field` explicitly. Omitting `--adapter` selects
-[RF-DETR Small](#rf-detr-small) for compatibility with existing scripts.
+photographs or train on your own categories. Select `--adapter field`
+for `classes`, `predict`, `train` and `evaluate`. These commands default
+to [RF-DETR Small](#rf-detr-small). The dedicated `evaluate-coco` command
+selects Field automatically.
 
 [All six commands and flags](commands.md) · [Windows CPU setup](ptl-windows.md) · [Experiment handoff](agent-guide.md)
 
 ## Install
 
-Use Python 3.11–3.13. In a checkout of this repository, run the following
-commands from the top-level directory. The shell examples use macOS or Linux.
+Use Python 3.11–3.13 in a virtual environment. For prediction without a
+checkout, extract the [v0.5.0 bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)
+and install the wheel from the directory containing the extracted files.
+
+```bash
+python -m pip install "./volokitin_vision-0.5.0-py3-none-any.whl[field]"
+volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --json result.json
+```
+
+Supply your own `photo.jpg`. For [offline installation](package/README.md),
+bring compatible dependency wheels. The bundle contains the library and
+checkpoint, but PyTorch and torchvision are separate dependencies.
+
+For the source tools, start in the root of a current checkout. These
+macOS and Linux commands install the package in editable mode.
 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[field]'
 volokitin-vision doctor
-python -m tools.fetch_field --output field.pt
-volokitin-vision classes --adapter field --checkpoint field.pt
 ```
-
-The [downloader](../tools/fetch_field.py) defaults to VV Field v0.4.0. It
-tries [GitHub Releases](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0),
-then a pinned Hugging Face revision, and verifies the checkpoint SHA-256.
-For an offline install, use a local release file in place of the download step.
-
-```bash
-python -m tools.fetch_field --archive VV-Field-v0.4.0.zip --output field.pt
-```
-
-You can also pass the downloaded `VV-Field-v0.4.0.pt` to `--archive`.
-Use a fresh output path. To select a previous public release, specify
-`--version 0.2.0` or `--version 0.1.0`. Load only trusted checkpoints.
 
 | Install from the checkout | Purpose |
 |---|---|
@@ -46,19 +45,55 @@ Use a fresh output path. To select a previous public release, specify
 
 Use `python -m volokitin_vision` as an alternative to `volokitin-vision`.
 Run `volokitin-vision --version` to check the installed package version.
-This checkout builds `0.5.0a1`. The Field adapter reads the model type
+This checkout builds `0.5.0`. The Field adapter reads the model type
 from the checkpoint. Installing the package leaves your weights unchanged.
 On Linux with NVIDIA hardware, install compatible [PyTorch and torchvision
 builds](https://pytorch.org/get-started/locally/) before the extras.
 `--device auto` tries CUDA, MPS and CPU in that order. To choose a device,
 pass `--device cuda`, `--device mps` or `--device cpu` to the model command.
 
+### Choose the Field checkpoint
+
+The [source downloader](../tools/fetch_field.py) defaults to **v0.4.0**.
+Choose **v0.5.0** explicitly to try the updated detection heads. In the
+[paired COCO comparison](releases/field-0.5.0/MODEL-CARD.md), v0.5.0
+improved box AP but missed more objects at the default score cutoff.
+Check both models on your own scenes if missed detections are costly.
+
+Run either command below, or both to compare checkpoints. Each requires
+a fresh output path. The downloader verifies the SHA-256 before saving.
+
+```bash
+python -m tools.fetch_field --output field.pt
+python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt
+```
+
+| Model | Online source | Accepted local input to `--archive` |
+|---|---|---|
+| [v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0) | GitHub, then a pinned Hugging Face revision | The original v0.4.0 standalone ZIP or its published `.pt` |
+| [v0.5.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) | [GitHub checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt) only | The original `.pt` only. Extract the bundle first and specify `--version 0.5.0` |
+
+If you already have the checkpoint, pass it directly to the adapter.
+To verify and copy it offline from a checkout, use the matching command.
+
+```bash
+python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --output verified050.pt
+python -m tools.fetch_field --version 0.4.0 --archive VV-Field-v0.4.0.zip --output verified040.pt
+```
+
+For earlier releases use `--version 0.2.0` or `--version 0.1.0`.
+Load only trusted files. See the [v0.5.0 checksums](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS)
+and [distribution checks](toolbox.md#distribution-checks).
+
 ## Detect without training
 
+The remaining examples use `field.pt` from the default download. To use
+v0.5.0, substitute `VV-Field-v0.5.0.pt` wherever you see `field.pt`.
 Replace `photo.jpg` with an 8-bit image. Omit `--classes` for all classes,
 or list names exactly as reported by `classes`. Quote multi-word names.
 
 ```bash
+volokitin-vision classes --adapter field --checkpoint field.pt
 volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
   --classes person bicycle car "traffic light" --score 0.25 \
   --json boxes.json --overlay marked.jpg --coco results.json --image-id 8
@@ -74,7 +109,7 @@ result.save_overlay("people.jpg")
 result.save_coco("people.coco.json", image_id=8)
 ```
 
-VV Field v0.4.0 defaults to `--mode whole`. It scales the longer side to
+VV Field v0.4.0 and v0.5.0 default to `--mode whole`. Each scales the longer side to
 640 pixels, pads the bottom or right and maps detections to the original
 photo. Each view retains up to 100 detections after class-wise NMS at
 IoU 0.55. Filtering by class happens after this limit.
@@ -94,12 +129,14 @@ volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt \
 ```
 
 In Python use `model.predict("photo.jpg", mode="tiled", classes=["person"], score=0.65)`.
-Our [high-resolution checks](../README.md#people-in-4k-and-8k-images) found
-many false positives at the default score. Calibrate on your own scenes.
+The [v0.4.0 high-resolution checks](../README.md#people-in-4k-and-8k-images)
+found many false positives at the default score. The v0.5.0 comparison
+covers one whole-image view. Tiling remains experimental. Validate thresholds
+separately for each model and mode, including on empty scenes.
 
 The tile size specifies a region of the source photograph. Both sizes
 feed the same 640 × 640 network. The [640–1280 resolution study](research/controls.md#a07)
-used an experimental evaluation path. The v0.4.0 and E60 adapters both
+used an experimental evaluation path. The v0.4.0, v0.5.0 and E60 adapters
 reject `--input-size 1024`.
 
 VV Field v0.1.0, v0.2.0 and custom dense checkpoints use `native` mode.
@@ -114,9 +151,12 @@ mode the decoded photo must fit in host memory. Scores must exceed `--score`.
   JSON uses pixel edges `[left, top, right, bottom]` with exclusive right and
   bottom bounds. COCO uses `[left, top, width, height]` and requires an
   integer image ID. In Python, supply a sequence of names or `classes=None`.
-- JSON reports the adapter in `backend`, its interface version in `version`,
-  the library version in `package_version` and the file digest in
-  `weights_sha256`. Record the model release alongside the digest.
+- For Field, prediction JSON reports the selected model in `version`, the
+  library in `package_version` and the file digest in `weights_sha256`.
+  The published v0.5.0 checkpoint reports `"version": "0.5.0"` and
+  `"field_architecture": "vv-field-0.4.0"` under `stats`. It shares the
+  v0.4.0 format. Renaming a file preserves the digest, but re-saving
+  the model can change it and lose the v0.5.0 identification.
   `stats.timings_ms.total` excludes image decoding and file export.
 - CLI results go to stdout as JSON and logs go to stderr. With `--json FILE`,
   stdout reports the saved path. Use fresh output filenames on a filesystem
@@ -158,7 +198,7 @@ Use nonnegative integer IDs, split-relative filenames and upright image
 dimensions. Label all targets with boxes inside the frame and at least one
 pixel per side. Images without boxes are valid negatives. The training split
 needs at least one usable box per class. For compatibility with both training
-and evaluation, omit `ignore` and `iscrowd` or set them to zero. The v0.4.0
+and evaluation, omit `ignore` and `iscrowd` or set them to zero. The shared Field
 trainer also accepts `iscrowd: 1` and masks those regions in its loss.
 Its validation split needs at least one usable non-crowd object after resizing.
 The general `evaluate` command rejects crowd flags in either split.
@@ -177,12 +217,17 @@ volokitin-vision predict unseen.jpg --adapter field \
   --checkpoint trained/model.pt --json predictions.json
 ```
 
-VV Field v0.4.0 accepts 1–512 classes and at most 256 annotations per frame.
+The trainer for v0.4.0 and v0.5.0 accepts 1–512 classes and at most
+256 annotations per frame.
 It resizes the full frame to the same padded 640-pixel square used for
 inference. It masks targets with a side below two pixels after resizing.
 For tiny targets, split by scene before cropping. Use tighter source
 crops so each target fills more of the input, then remap the annotations.
 Omit tiling and visibility options for this trainer.
+
+For a v0.5.0 parent, both `config.json` and `report.json` record
+`parent_version` and `parent_sha256`. Your custom weights retain the
+v0.4.0 format and do not inherit the v0.5.0 release identifier.
 
 The trainer updates all four detection heads with AdamW (default learning
 rate 0.0003) and freezes the feature extractor and batch statistics.
@@ -191,9 +236,9 @@ start with new rows. Check `copied_classes` in the report. Training uses
 CUDA or CPU. If the detector runs on MPS, the training step uses CPU
 and the returned detector runs on MPS again.
 
-The standalone ZIP and the repository share the same checkpoint format.
+The v0.4.0 standalone ZIP and the repository share the same checkpoint format.
 For close numerical comparisons, match the PyTorch build, device, seed
-and batch size. The ZIP uses two CPU threads. Set `OMP_NUM_THREADS=2`
+and batch size. The v0.4.0 app uses two CPU threads. Set `OMP_NUM_THREADS=2`
 and `MKL_NUM_THREADS=2` before starting the CLI to reproduce that setting.
 
 Earlier v0.1.0 and v0.2.0 checkpoints keep the legacy training strategy.
@@ -227,7 +272,9 @@ volokitin-vision evaluate --adapter field --checkpoint trained/model.pt \
 
 The evaluator validates both splits and scores the full `valid` images.
 Category IDs and names must match the model. Write results outside the
-dataset splits.
+dataset splits. When evaluating the exact v0.5.0 release, the local
+report adds `model_version` to `package_version` and `weights_sha256`.
+Treat `model_version` as optional when reading reports for other models.
 
 - At the operating threshold, detections above the requested score match
   unused boxes of the same class in descending score order. The minimum
@@ -244,7 +291,9 @@ dataset splits.
 
 Use a trusted local `VV-E60-research.pt` checkpoint with SHA-256
 `0cd7d5ffaf959d3ec581487ca9e5a412fa1afcfb632720abec9bbaafa1d86b93`.
-The development package checks the exact file and its COCO-80 label order.
+The adapter checks the exact file and its COCO-80 label order. Its model
+version is `0.5.0a1`. The [public v0.5.0 weights](#choose-the-field-checkpoint)
+use a different architecture and have separate results.
 The checkpoint is unavailable through the public downloader and the
 Python package. The downloader defaults to the published v0.4.0 weights.
 Use the [public example](#detect-without-training) unless you already
@@ -284,6 +333,23 @@ boxes can collapse during class-wise suppression. E60 can raise a box
 ownership error for the batch. The released adapter can retain duplicates.
 The [CPU regression study](research/preview.md#e09) describes the
 reproduction and the limits of testing on real photographs.
+
+### Compare the two public checkpoints on COCO
+
+Use the [two downloads](#choose-the-field-checkpoint) above and identical
+settings for both runs. The [release comparison](releases/field-0.5.0/MODEL-CARD.md#validation)
+used batch size one, FP32 and TF32 disabled. Record the device and software
+versions. Small numerical differences are possible across environments.
+
+```bash
+python -m pip install -e '.[field,coco]'
+volokitin-vision evaluate-coco --checkpoint field.pt --root coco --batch-size 1 --output eval040
+volokitin-vision evaluate-coco --checkpoint VV-Field-v0.5.0.pt --root coco --batch-size 1 --output eval050
+```
+
+Verify `version`, `weights_sha256` and `frames` in each `report.json`.
+The COCO evaluator ranks the full capped list without a 0.25 score filter.
+For the separate threshold comparison, see the [operating points](releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
 
 ### Reproduce VV Field v0.4.0 on COCO val2017
 

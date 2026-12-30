@@ -1,4 +1,4 @@
-"""Portable VV Field v0.4.0 checkpoints, full-image inference and detail crops."""
+"""Portable VV Field v0.4.0 and v0.5.0 checkpoints, full-image inference and detail crops."""
 
 from __future__ import annotations
 
@@ -15,6 +15,8 @@ from .model import FieldNet
 
 VERSION = "0.4.0"
 FORMAT = "vv-field-" + VERSION
+# The v0.5.0 release uses exactly the existing v0.4.0 checkpoint schema.
+V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
 SIDE = 640
 OVERLAP = {448: 192, 640: 256}
 MARGIN = 4
@@ -119,8 +121,10 @@ class FieldDetector:
         self.net = net.to(device, memory_format=torch.channels_last).eval().requires_grad_(False)
         self.device = device
         self.weights_sha256 = sha256
+        if sha256 == V050_WEIGHTS:
+            self.version = self._vv_field_release = "0.5.0"
         self.info = dict(
-            version=VERSION,
+            version=self.version,
             weights_sha256=sha256,
             parameters=sum(p.numel() for p in net.parameters()),
         )
@@ -165,7 +169,7 @@ class FieldDetector:
 
     def predict_batch(self, images, score, *, input_size=None):
         if input_size not in (None, SIDE):
-            raise ValueError("VV Field v0.4.0 requires input size 640")
+            raise ValueError(f"VV Field v{self.version} requires input size 640")
         return [
             [Prediction(int(c), conf, (u * x, v * y, u * r, v * b)) for x, y, r, b, c, conf in rows]
             for u, v, rows in self._decoded(images)

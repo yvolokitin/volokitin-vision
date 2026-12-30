@@ -1,0 +1,371 @@
+{
+  "model": "VV Field",
+  "version": "0.5.0",
+  "comparison": "0.4.0",
+  "weights_sha256": "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698",
+  "reference_sha256": "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8",
+  "parameters": 5903772,
+  "bytes": 24067513,
+  "license": "Apache-2.0",
+  "benchmark": {
+    "dataset": "COCO val2017",
+    "annotations_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "images": 5000,
+    "classes": 80,
+    "gt_excluding_crowd": 36335,
+    "gt_both_dimensions_20_to_30": 806,
+    "input_size": 640,
+    "views": 1,
+    "global_max_detections": 100,
+    "batch": 1,
+    "precision": "float32",
+    "tf32": false,
+    "hardware": "NVIDIA GeForce RTX 3090",
+    "packages": {
+      "cuda": "12.6",
+      "numpy": "2.5.4",
+      "pillow": "13.0.0",
+      "torch": "2.14.1+cu126",
+      "torchvision": "0.29.1+cu126"
+    },
+    "evaluator": "pycocotools 2.0.11",
+    "task": "bbox",
+    "detection_rows_v040": 499417,
+    "detection_rows_v050": 499406,
+    "metrics": [
+      {
+        "metric": "AP",
+        "v040": 40.773049111374306,
+        "v050": 40.92941917464078,
+        "delta_pp": 0.15637006326647196
+      },
+      {
+        "metric": "AP50",
+        "v040": 58.93434534966625,
+        "v050": 59.13684249458275,
+        "delta_pp": 0.2024971449164994
+      },
+      {
+        "metric": "AP75",
+        "v040": 43.16524733405031,
+        "v050": 43.38422397139777,
+        "delta_pp": 0.21897663734746686
+      },
+      {
+        "metric": "AP_S",
+        "v040": 20.799582874998134,
+        "v050": 20.855482904808067,
+        "delta_pp": 0.05590002980993347
+      },
+      {
+        "metric": "AP_M",
+        "v040": 44.357744800228254,
+        "v050": 44.478061887618395,
+        "delta_pp": 0.12031708739014135
+      },
+      {
+        "metric": "AP_L",
+        "v040": 57.14338346917349,
+        "v050": 57.497786657257755,
+        "delta_pp": 0.3544031880842624
+      },
+      {
+        "metric": "AR1",
+        "v040": 33.13159026811735,
+        "v050": 33.21080944607454,
+        "delta_pp": 0.07921917795719224
+      },
+      {
+        "metric": "AR10",
+        "v040": 52.696840927664866,
+        "v050": 52.85856146705602,
+        "delta_pp": 0.16172053939115472
+      },
+      {
+        "metric": "AR100",
+        "v040": 56.395929084799945,
+        "v050": 56.53804697656562,
+        "delta_pp": 0.1421178917656718
+      },
+      {
+        "metric": "AR_S",
+        "v040": 35.67994126813303,
+        "v050": 35.50151048047455,
+        "delta_pp": -0.17843078765847764
+      },
+      {
+        "metric": "AR_M",
+        "v040": 60.64012020597268,
+        "v050": 60.7077121015334,
+        "delta_pp": 0.06759189556072442
+      },
+      {
+        "metric": "AR_L",
+        "v040": 72.80792478943016,
+        "v050": 73.36536083667981,
+        "delta_pp": 0.5574360472496522
+      }
+    ],
+    "class_AP_increased": 53,
+    "class_AP_decreased": 27,
+    "counts_iou": 0.5,
+    "condition": "score > cutoff",
+    "budget_points": "Retrospective rank comparisons on this dataset. Not deployment cutoffs.",
+    "points": [
+      {
+        "mode": "default",
+        "score_v040": 0.25,
+        "score_v050": 0.25,
+        "FP_budget": null,
+        "tp_v040": 26760,
+        "tp_v050": 26432,
+        "delta_tp": -328,
+        "fp_v040": 48018,
+        "fp_v050": 42533,
+        "delta_fp": -5485,
+        "ignored_v040": 15173,
+        "ignored_v050": 14795,
+        "delta_ignored": -378,
+        "alarm_frames_v040": 4138,
+        "alarm_frames_v050": 4027,
+        "delta_alarm_frames": -111,
+        "tp20_30_v040": 514,
+        "tp20_30_v050": 498,
+        "delta_tp20_30": -16,
+        "tp_retained": 26255,
+        "tp_lost": 505,
+        "tp_gained": 177,
+        "tp20_30_retained": 497,
+        "tp20_30_lost": 17,
+        "tp20_30_gained": 1,
+        "alarm_frames_retained": 4017,
+        "alarm_frames_lost": 121,
+        "alarm_frames_gained": 10
+      },
+      {
+        "mode": "standard",
+        "score_v040": 0.5732699632644653,
+        "score_v050": 0.5618386268615723,
+        "FP_budget": 5000,
+        "tp_v040": 21587,
+        "tp_v050": 21623,
+        "delta_tp": 36,
+        "fp_v040": 9176,
+        "fp_v050": 9037,
+        "delta_fp": -139,
+        "ignored_v040": 8793,
+        "ignored_v050": 8641,
+        "delta_ignored": -152,
+        "alarm_frames_v040": 2732,
+        "alarm_frames_v050": 2710,
+        "delta_alarm_frames": -22,
+        "tp20_30_v040": 344,
+        "tp20_30_v050": 343,
+        "delta_tp20_30": -1,
+        "tp_retained": 21335,
+        "tp_lost": 252,
+        "tp_gained": 288,
+        "tp20_30_retained": 336,
+        "tp20_30_lost": 8,
+        "tp20_30_gained": 7,
+        "alarm_frames_retained": 2627,
+        "alarm_frames_lost": 105,
+        "alarm_frames_gained": 83
+      },
+      {
+        "mode": "strict",
+        "score_v040": 0.8989894390106201,
+        "score_v050": 0.8958013653755188,
+        "FP_budget": 500,
+        "tp_v040": 11313,
+        "tp_v050": 11717,
+        "delta_tp": 404,
+        "fp_v040": 953,
+        "fp_v050": 966,
+        "delta_fp": 13,
+        "ignored_v040": 1217,
+        "ignored_v050": 1181,
+        "delta_ignored": -36,
+        "alarm_frames_v040": 523,
+        "alarm_frames_v050": 546,
+        "delta_alarm_frames": 23,
+        "tp20_30_v040": 76,
+        "tp20_30_v050": 77,
+        "delta_tp20_30": 1,
+        "tp_retained": 11119,
+        "tp_lost": 194,
+        "tp_gained": 598,
+        "tp20_30_retained": 75,
+        "tp20_30_lost": 1,
+        "tp20_30_gained": 2,
+        "alarm_frames_retained": 493,
+        "alarm_frames_lost": 30,
+        "alarm_frames_gained": 53
+      },
+      {
+        "mode": "budget_standard",
+        "score_v040": null,
+        "score_v050": null,
+        "FP_budget": 5000,
+        "tp_v040": 19152,
+        "tp_v050": 19382,
+        "delta_tp": 230,
+        "fp_v040": 5000,
+        "fp_v050": 5000,
+        "delta_fp": 0,
+        "ignored_v040": 6146,
+        "ignored_v050": 6091,
+        "delta_ignored": -55,
+        "alarm_frames_v040": 1972,
+        "alarm_frames_v050": 2018,
+        "delta_alarm_frames": 46,
+        "tp20_30_v040": 259,
+        "tp20_30_v050": 266,
+        "delta_tp20_30": 7,
+        "tp_retained": 18963,
+        "tp_lost": 189,
+        "tp_gained": 419,
+        "tp20_30_retained": 257,
+        "tp20_30_lost": 2,
+        "tp20_30_gained": 9,
+        "alarm_frames_retained": 1899,
+        "alarm_frames_lost": 73,
+        "alarm_frames_gained": 119
+      },
+      {
+        "mode": "budget_strict",
+        "score_v040": null,
+        "score_v050": null,
+        "FP_budget": 500,
+        "tp_v040": 8195,
+        "tp_v050": 8538,
+        "delta_tp": 343,
+        "fp_v040": 500,
+        "fp_v050": 500,
+        "delta_fp": 0,
+        "ignored_v040": 460,
+        "ignored_v050": 433,
+        "delta_ignored": -27,
+        "alarm_frames_v040": 294,
+        "alarm_frames_v050": 313,
+        "delta_alarm_frames": 19,
+        "tp20_30_v040": 50,
+        "tp20_30_v050": 50,
+        "delta_tp20_30": 0,
+        "tp_retained": 7970,
+        "tp_lost": 225,
+        "tp_gained": 568,
+        "tp20_30_retained": 47,
+        "tp20_30_lost": 3,
+        "tp20_30_gained": 3,
+        "alarm_frames_retained": 269,
+        "alarm_frames_lost": 25,
+        "alarm_frames_gained": 44
+      }
+    ],
+    "paired_fixed_count_delta_intervals": {
+      "resampling": "5000 images with replacement, paired, fixed thresholds, nominal 95 percentiles",
+      "draws": 4000,
+      "seed": 543012,
+      "intervals": {
+        "default": {
+          "tp": [
+            -382.0,
+            -276.0
+          ],
+          "fp": [
+            -5775.025,
+            -5208.0
+          ],
+          "alarm_frames": [
+            -134.0,
+            -89.0
+          ],
+          "tp20_30": [
+            -25.0,
+            -8.0
+          ]
+        },
+        "standard": {
+          "tp": [
+            -7.0,
+            81.0
+          ],
+          "fp": [
+            -230.0,
+            -50.0
+          ],
+          "alarm_frames": [
+            -49.0,
+            5.025000000000091
+          ],
+          "tp20_30": [
+            -9.0,
+            7.0
+          ]
+        },
+        "strict": {
+          "tp": [
+            343.0,
+            464.0
+          ],
+          "fp": [
+            -16.0,
+            40.0
+          ],
+          "alarm_frames": [
+            5.0,
+            41.0
+          ],
+          "tp20_30": [
+            -2.0,
+            4.0
+          ]
+        }
+      }
+    },
+    "supplementary_paired_AP": {
+      "resampling": "1000 paired draws of 5000 images with replacement. Fixed predictions, original ID tie order. No scene-group resampling or retraining.",
+      "seed": 540030,
+      "percentiles": [
+        2.5,
+        50,
+        97.5
+      ],
+      "unit": "points",
+      "direction": "v0.5.0 minus v0.4.0",
+      "AP": {
+        "point": 0.15637006326645775,
+        "N": 1000,
+        "min_classes": 80,
+        "max_classes": 80,
+        "draws_missing": 0,
+        "q025_med_q975": [
+          0.05506389132167762,
+          0.15580374230038885,
+          0.24732713741214932
+        ],
+        "positive": 999
+      },
+      "AP_S": {
+        "point": 0.05590002980994058,
+        "N": 1000,
+        "min_classes": 76,
+        "max_classes": 80,
+        "draws_missing": 700,
+        "q025_med_q975": [
+          -0.2997574302824704,
+          0.0946389650384365,
+          0.42858968136576636
+        ],
+        "positive": 721
+      }
+    }
+  },
+  "limitations": [
+    "Whole-image benchmark only. No target false-positive rate is guaranteed.",
+    "The default cutoff reduces true detections as well as false positives.",
+    "The benchmark has been used in earlier research. Results may not transfer to unseen scenes.",
+    "Tiled validation incomplete. No native 4K or 8K claim."
+  ]
+}

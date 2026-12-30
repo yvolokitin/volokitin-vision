@@ -18,8 +18,10 @@ axis, so its vertical projection differs. A crop at native scale keeps
 all 24 pixels if the person fits inside it. Deciding where to crop, paying
 for the extra passes and removing duplicates are separate problems.
 
-The [released detector](../../README.md#people-in-4k-and-8k-images) uses
-a 640 square and offers experimental tiling. The larger input sizes below
+The [v0.4.0 detector](../../README.md#people-in-4k-and-8k-images) uses
+a 640 square and offers experimental tiling. The
+[v0.5.0 benchmark](../releases/field-0.5.0/README.md) covers a single
+whole-image view. Its tiled accuracy remains open. The larger input sizes below
 are research comparisons or proposals. Field 573, Transfer21 and K01–K10
 use internal reports. Their raw predictions and research weights are
 unavailable here.
@@ -280,7 +282,8 @@ detection and the selected postprocessor. They exclude annotation matching.
 ### V10 Will a wider whole-frame input beat selective crops at the same cost?
 
 **Pending.** The K11 pilot started on 28 December 2026 with a 48-hour
-limit. The main comparison still awaits verification.
+limit. A diagnostic pass was still in progress at the 30 December
+status check. No verified whole-frame versus crop result was available.
 
 K11 compares a 1,440 square with a 640 overview plus
 up to four 640 windows selected by density. The model weights stay

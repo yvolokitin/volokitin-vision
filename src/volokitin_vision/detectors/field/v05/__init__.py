@@ -1,4 +1,4 @@
-"""Local E60 inference for the VV Field 0.5 preview."""
+"""Local inference for the separate E60 research preview."""
 
 from __future__ import annotations
 

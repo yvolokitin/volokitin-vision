@@ -29,7 +29,7 @@ detectors/rfdetr/__init__ detectors/rfdetr/classes detectors/rfdetr/fit
 evaluation/__init__ evaluation/ap export/__init__ export/files inference/__init__
 models/__init__ models/hires/__init__ tiling/__init__ tiling/seams training/__init__
 """.split()
-SOURCE_FILES = {".gitignore", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "pyproject.toml"}
+SOURCE_FILES = {".gitignore", "LICENSE", "NOTICE", "README.md", "CHANGELOG.md", "docs/package/README.md", "pyproject.toml"}
 DIST_INFO = {"METADATA", "WHEEL", "entry_points.txt", "licenses/LICENSE", "licenses/NOTICE", "RECORD"}
 PRIVATE = re.compile(
     rb"/(?:Users|Volumes|home|private/tmp)/|[A-Za-z]:\\Users\\|-----BEGIN [A-Z ]*PRIVATE KEY-----"
@@ -143,8 +143,8 @@ def check_dist(directory):
     check_requirements(message, project)
     if Counter(message.get_all("Provides-Extra", [])) != Counter(project["optional-dependencies"].keys()):
         raise ValueError("Missing or unexpected extras")
-    if message.get_payload(decode=True).strip() != (ROOT / "README.md").read_bytes().strip():
-        raise ValueError("Long description differs from README.md")
+    if message.get_payload(decode=True).strip() != (ROOT / "docs/package/README.md").read_bytes().strip():
+        raise ValueError("Long description differs from docs/package/README.md")
     print(f"Verified {base}: {len(modules)} Python modules, {len(modules) + len(DIST_INFO)} wheel files, "
           f"{len(files)} sdist files.")
 

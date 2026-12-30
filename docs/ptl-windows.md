@@ -13,10 +13,71 @@ Intel GPU, NPU and OpenVINO execution have no adapter in this checkout.
 Windows throughput, driver behavior, cooling and sustained power use need
 measurements on the actual machine. The checks below have been exercised
 on a Mac CPU. They make no performance claim for Panther Lake.
+The [Panther Lake series 01](../experiments/ptl01/README.md) includes
+separate OpenVINO experiments with v0.4.0 and D-FINE-S.
+
+## Choose the checkpoint
+
+| Goal | Use |
+|---|---|
+| Test the [v0.5.0 preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) on one photo | [Compare both public checkpoints](#compare-public-checkpoints-on-one-photo) or follow the [offline wheel example](package/README.md). |
+| Run repeated whole-image and tiled comparisons | [PTL.cmd](#quick-start-with-the-windows-launcher) and `tools.ptl` verify the exact v0.4.0 SHA-256 for model runs. |
+| Check grid coverage without weights | [Geometry only](#first-run-without-model-weights) needs the base installation. |
+
+Installing package 0.5.0 leaves the model choice unchanged. The source
+downloader defaults to v0.4.0. Keep the PTL checkpoint and reports
+separate from any v0.5.0 work. Changing a filename cannot satisfy PTL's
+digest check.
+
+## Compare public checkpoints on one photo
+
+Use the **current checkout** with `tools.fetch_field --version 0.5.0`
+support. For a wheel-only installation use the [release bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)
+and [its instructions](releases/field-0.5.0/RELEASE-NOTES.md). GitHub's
+automatic source archives point to the model tag's base revision.
+
+From the checkout root, use a fresh folder outside Git. Set `$photo`
+to your own picture. These commands create an isolated environment,
+download two verified checkpoints and save two JSON files. Choose a new
+folder for a new comparison.
+
+```powershell
+$photo = (Resolve-Path -LiteralPath 'D:\photos\sample.jpg' -ErrorAction Stop).Path
+$run = Join-Path $env:LOCALAPPDATA 'VV-Field-compare'
+New-Item -ItemType Directory -Path $run -ErrorAction Stop | Out-Null
+py -3.12 -m venv "$run\venv"
+if ($LASTEXITCODE) { throw "venv failed" }
+$py = Join-Path $run 'venv\Scripts\python.exe'
+& $py -m pip install -e ".[field]"
+if ($LASTEXITCODE) { throw "Field installation failed" }
+& $py -m tools.fetch_field --output "$run\field040.pt"
+if ($LASTEXITCODE) { throw "Field 0.4.0 download or checksum failure" }
+& $py -m tools.fetch_field --version 0.5.0 --output "$run\field050.pt"
+if ($LASTEXITCODE) { throw "Field 0.5.0 download or checksum failure" }
+& $py -m volokitin_vision predict $photo --adapter field --device cpu --checkpoint "$run\field040.pt" --json "$run\result040.json"
+if ($LASTEXITCODE) { throw "Field 0.4.0 prediction failed" }
+& $py -m volokitin_vision predict $photo --adapter field --device cpu --checkpoint "$run\field050.pt" --json "$run\result050.json"
+if ($LASTEXITCODE) { throw "Field 0.5.0 prediction failed" }
+```
+
+For previously downloaded files, add `--archive PATH` to each fetch
+command and specify `--version 0.4.0` on the first. For v0.5.0 supply the
+extracted `VV-Field-v0.5.0.pt` with `--version 0.5.0`. Preserve its bytes.
+The package identifies it by SHA-256 in the v0.4.0 checkpoint format.
+The internal E60 experiment used a different architecture.
+
+Compare classes, scores and coordinates on the original image. Both commands
+use a single 640 × 640 view and keep scores strictly above 0.25. On 5,000
+COCO val2017 images the [paired AP measurement](releases/field-0.5.0/MODEL-CARD.md)
+rose from 40.773 to 40.929 without applying that cutoff. At 0.25 the new
+checkpoint had [5,485 fewer false boxes and 328 fewer true detections](releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
+Evaluate misses and affected frames on representative labeled scenes
+before switching. The comparison does not establish accuracy on tiles,
+after fine-tuning or on native 4K and 8K footage.
 
 ## Quick start with the Windows launcher
 
-Use a fresh source directory. The old model release bundle and a wheel
+Use a fresh source directory. The model release bundles and a wheel
 installation alone lack [PTL.cmd](../PTL.cmd). Install the Python 3.12
 64-bit launcher first. In PowerShell from the repository root run
 

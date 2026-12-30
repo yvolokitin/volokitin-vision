@@ -17,6 +17,12 @@ were early VisDrone fits. The record does not establish a correspondence
 with the first two public COCO versions. Study numbers and release
 versions are separate throughout.
 
+The [v0.5.0 research preview](../releases/field-0.5.0/README.md)
+continues the v0.4.0 architecture in [C14](#c14). See
+[E14](preview.md#e14) for the head training and [E02](preview.md#e02)
+for the effect on detections at a fixed score. The tiled results
+in [C15](#c15) end at v0.4.0.
+
 ## Which scale was missing?
 
 <a id="c01"></a>

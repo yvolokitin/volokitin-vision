@@ -49,6 +49,25 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "ambiguous"):
                 vision.load_model("ambiguous-test")
 
+    def test_external_adapter_with_unrelated_model_release(self):
+        from types import SimpleNamespace
+        from volokitin_vision.evaluation import evaluate
+
+        class Vendor(Detector):
+            def model_release(self):
+                return {"name": "vendor"}
+
+        adapter = Vendor()
+        sample = SimpleNamespace(
+            categories=adapter.categories,
+            valid=[SimpleNamespace(image_id=1, path=Image.new("RGB", (10, 8)), boxes=())],
+        )
+        for attr in (adapter.model_release, "release-id"):
+            with self.subTest(attr=type(attr).__name__), patch.object(adapter, "model_release", attr):
+                result = evaluate(vision.Model(adapter), sample)
+                self.assertEqual(result["classes"]["square"]["fp"], 1)
+                self.assertNotIn("model_version", json.loads(json.dumps(result)))
+
     def test_missing_plugin_dependency_does_not_suggest_rf_detr(self):
         with (
             patch("volokitin_vision.cli.load_model", side_effect=ImportError("plugin dependency")),

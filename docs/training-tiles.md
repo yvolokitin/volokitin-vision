@@ -1,5 +1,10 @@
 # Training crops and annotation coverage
 
+This guide covers RF-DETR. For [VV Field v0.4.0 and v0.5.0](backend.md#train-on-your-own-classes),
+train the detection heads on full images and omit crop and visibility
+options. Field's experimental `--mode tiled` is an inference setting.
+Evaluate it separately from the [v0.5.0 whole-image comparison](releases/field-0.5.0/MODEL-CARD.md#validation).
+
 The RF-DETR adapter prepares the training split before optimization.
 For a source box to become a label in a grid window, both visible sides must
 meet `min_side` (default 1 source pixel) and the intersection must cover

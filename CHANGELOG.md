@@ -1,6 +1,23 @@
 # Changelog
 
+## Python package 0.5.0 · 30 December 2026
+
+- Select VV Field v0.5.0 explicitly with `VV-Field-v0.5.0.pt`. The Field
+  downloader still defaults to v0.4.0. [Offline examples](docs/package/README.md).
+- Identify the model by checkpoint digest and report the version separately
+  from the Python package. Preserve reports from third-party adapters.
+- Keep the E60 research preview separate. Validate tiled detection and
+  false alarms independently before deploying v0.5.0.
+
 ## Model releases
+
+- [VV Field v0.5.0 · Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
+  reached 40.929 box AP on COCO val2017, up 0.156 points over v0.4.0
+  with the same 5,903,772 parameters. At the default score cutoff of
+  0.25 it returned 5,485 fewer false boxes and 328 fewer true detections.
+  Small-object recall fell by 0.178 points. See the [paired results and
+  limitations](docs/releases/field-0.5.0/README.md). The code and checkpoint
+  use Apache-2.0. Extract the ZIP and install the included wheel.
 
 - [VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)
   reached 40.77 box AP on COCO val2017 with 5,903,772 parameters.
@@ -20,10 +37,18 @@
 
 ## Source checkout
 
-The Python package version is independent of the model version. Install
-the current development build from [source](docs/backend.md#install).
+The Python package version is independent of the selected checkpoint.
+See [installation from source](docs/backend.md#install).
 
-### 0.5.0a1 · development
+### 0.5.0 · 30 December 2026
+
+- Added the [v0.5.0 quick start](README.md#quick-start), the
+  [80-class comparison](docs/releases/field-0.5.0/VV-Field-v0.5.0-classes.csv)
+  and the [operating points](docs/releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
+  Updated the [research record](docs/research.md) to separate the public
+  checkpoint from the E60 tests and to track the K11 comparison.
+
+### 0.5.0a1 · earlier development
 
 - Added local inference and COCO evaluation for the E60 preview, with
   checkpoint verification and empty output for uniform RGB frames.
@@ -40,8 +65,8 @@ the current development build from [source](docs/backend.md#install).
 
 - Added a [Russian research summary](docs/start-ru.md), a [map of source
   tools](docs/toolbox.md) and a [K10 table](docs/research/k10-results.csv)
-  with 334 completed reports. V09 met the screen on VisDrone B. K11 is
-  planned. The Windows CPU lab now compares two detail grids and whole
+  with 334 completed reports. V09 met the screen on VisDrone B. The
+  Windows CPU lab added comparisons of two detail grids and whole
   frames under three image changes and can resume after interruption.
 
 ### Earlier checkout changes

@@ -22,7 +22,7 @@ def evaluate(adapter, root, output, batch_size=8):
     from ..v05 import FieldDetector as E60Detector
 
     if not isinstance(adapter, (FieldDetector, E60Detector)):
-        raise ValueError("evaluate-coco requires a VV Field v0.4.0 or E60 checkpoint")
+        raise ValueError("evaluate-coco requires a VV Field v0.4.0, v0.5.0 or E60 checkpoint")
     if type(batch_size) is not int or not 1 <= batch_size <= adapter.max_batch_size:
         raise ValueError("Expected a batch size of 1 to 8")
     target = Path(output).expanduser().absolute()

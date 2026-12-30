@@ -4,7 +4,7 @@
 
 [Research roadmap](research.md) · [All 295 questions](research/index.md) · [Methods and reproduction](research/protocol.md)
 
-**Through 28 December 2026, including the K10 review.** Start with a question below
+**Through 30 December 2026.** Start with the [Field v0.5.0 comparison](releases/field-0.5.0/README.md)
 or look up an ID in the [complete index](research/index.md). Each entry
 describes what changed, the control, the evidence, the decision and what
 would justify revisiting it. Study numbers identify the original work.
@@ -14,14 +14,15 @@ One study can answer several questions. One answer can take many studies.
 
 | If you want to understand… | Start here | Then look at… |
 |---|---|---|
-| Why is v0.4.0 still the download? | [E60 accuracy and missed objects](research/preview.md#e02) | [Transferred thresholds](research/preview.md#e07) and [CUDA speed](research/preview.md#e08) |
+| Why is v0.5.0 optional? | [Field54 at the default cutoff](research/preview.md#e02) | [Low contrast and transferred thresholds](research/preview.md#e14) and [the release decision](research/preview.md#decision-for-v05) |
+| What kept E60 separate? | [E60 accuracy](research/preview.md#e01) | [Transferred thresholds](research/preview.md#e07) and [CUDA speed](research/preview.md#e13) |
 | What did the larger input actually buy? | [640–1280 on the same weights](research/controls.md#a07) | [Enlarging the overview](research/views.md#v01) and [reading the source](research/views.md#v06) |
 | Can a different decoder improve selection? | [When to keep the final 100](research/selection.md#d12) | [Interaction among queries](research/selection.md#d16) |
 | What has Origin learned from scratch? | [Detail versus smoothing](research/origin.md#o02) | [Width and training resolution](research/origin.md#o18) |
 | What does training on the new split mean? | [Three sets of 5,000](research/protocol.md#which-5000-images) | [Reproduction and resume](research/origin.md#o15) |
 | Why build a detector after trying to select windows? | [The early pilots](research/pilots.md) | [A larger first-stage search still missed short people](research/pilots.md#p17) |
 | Why add another feature scale? | [From VisDrone to COCO](research/releases.md#c01) | [A ranking loss improved overall AP and hurt small objects](research/releases.md#c02) |
-| What changed between the release and the research model? | [The measured steps to M68](research/foundations.md#what-each-step-added-to-v040) | [Why the earlier checkpoint mattered](research/foundations.md#f04) |
+| What changed between v0.4.0 and M68? | [The measured steps to M68](research/foundations.md#what-each-step-added-to-v040) | [Why the earlier checkpoint mattered](research/foundations.md#f04) |
 | Where does a good proposal disappear? | [Following individual boxes](research/localization.md) | [What suppression really removed](research/localization.md#l22) and [the final cap](research/ranking.md#r03) |
 | Could a more expensive detector teach a cheaper one? | [How S313 borrowed coordinates](research/transfer.md#t18) | [Attempts to keep the gain in one pass](research/transfer.md#t20) |
 | Would reading RGB at the edges improve localization? | [Choosing neighbors and finding boundaries](research/geometry.md) | [Why the silhouette result failed to predict the RGB result](research/geometry.md#g16) |
@@ -36,9 +37,9 @@ One study can answer several questions. One answer can take many studies.
 |---|---:|---|
 | Supported | 62 | The predicted effect was observed under the stated conditions. This can be a narrow diagnostic result. |
 | Contradicted | 103 | The observation ran against the prediction or supplied a counterexample to a specific claim. A reversal in one fit need not generalize. |
-| Inconclusive | 120 | The controls, uncertainty, sample, implementation or mixed results leave the question open. |
+| Inconclusive | 121 | The controls, uncertainty, sample, implementation or mixed results leave the question open. |
 | Pending | 2 | Work began or partial evidence arrived. The required evaluation was incomplete at the cutoff. |
-| Planned | 8 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
+| Planned | 7 | A comparison was specified. Preparation or a technical check may exist without a measured test of the prediction. |
 
 **A decision to stop is separate.** A design can work and cost too much.
 A small positive change may miss a predeclared minimum. An interval
@@ -56,7 +57,9 @@ studies and target audits followed on 19 December. The 20–27 December
 results added the B2 checkpoint comparison, release trials, the first
 Origin fits and tests of aerial windows. On 28 December we checked all
 eight Origin 693 reports, updated Q300 and separated the two Field51
-decisions. Studies overlapped.
+decisions. On 29–30 December the compact trial stopped at its
+threshold transfer check. Its preselected checkpoint then underwent
+separate calibration, timing and full benchmark checks.
 The sequence below follows the decisions they informed.
 
 1. **Start with windows.** Work on cars asked where to spend a second
@@ -99,7 +102,7 @@ The sequence below follows the decisions they informed.
    relative to clipping rectangles but lost strict small-object matches.
 8. **Separate benchmark gains from release decisions.** The
    [B2 comparison](research/foundations.md#f17) selected epoch 60.
-   [E60](research/preview.md#e01) gained 4.05 AP over the release.
+   [E60](research/preview.md#e01) gained 4.05 AP over v0.4.0.
    [Paired backgrounds](research/preview.md#e06) suppressed many false
    alarms. The [next trial](research/preview.md#e07) still lost targets
    and exceeded the calibrated false-positive budget.
@@ -108,13 +111,18 @@ The sequence below follows the decisions they informed.
    overlap to one window](research/views.md#v08) only helped after
    recalibration. [Origin](research/origin.md) tests whether the network
    can learn useful detail from scratch.
+10. **Check the cost of fewer false detections.** On 5,000 val2017
+    images the [compact v0.5.0 checkpoint](research/preview.md#e14)
+    gained 0.156 AP. At the [default cutoff](research/preview.md#e02)
+    it removed 5,485 false boxes and lost 328 matches on balance.
+    We published it for explicit selection and kept v0.4.0 as the default.
 
 ## What would change the next decision?
 
-- **Release.** After [M50-A lost AP on dev](research/preview.md#e11),
-  require a candidate that also transfers to new scenes with frozen
-  thresholds. Keep the same latency boundaries,
-  memory measurements and object IDs when comparing with the release.
+- **Default model.** Before changing the [current choice](research/preview.md#decision-for-v05),
+  test frozen cutoffs on independently annotated backgrounds and weak
+  targets. Compare object IDs, affected frames and false boxes. Measure
+  the installed package on the target hardware under matched conditions.
 - **Architecture.** The [head and pyramid](research/controls.md#a05)
   failed on dev. [Larger training views and a teacher](research/controls.md#a06)
   lost their advantage on confirm. [Origin 693](research/origin.md#o18) favored
@@ -134,9 +142,14 @@ The sequence below follows the decisions they informed.
 The chronology starts with the [routing background](legacy.md#songdo).
 The 19 December edition covered 219 questions through Field 468.
 The 27 December edition added 58 questions and revisited five decisions.
-This edition adds 18 questions through study 723 and updates the evidence
+The 28 December edition added 18 questions through study 723 and updated the evidence
 for [O18](research/origin.md#o18), [D16](research/selection.md#d16)
-and [V09](research/views.md#v09).
+and [V09](research/views.md#v09). The 30 December update retains all
+295 questions. It revisits [E02](research/preview.md#e02) and
+[E14](research/preview.md#e14), adds related evidence on
+[candidate scores](research/origin.md#o06) and [shared weights](research/origin.md#o14),
+and records progress on [Origin 721](research/origin.md#o31) and
+[K11](research/views.md#v10).
 The internal inventory through study 695 contains 686 standalone
 numbered records and 17 related composite or service records. These
 counts describe the earlier inventory and include preparation and diagnosis. Some studies share one

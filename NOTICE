@@ -1,7 +1,9 @@
-VV Field v0.4.0 by Yura Volokitin
+VV Field v0.4.0 and v0.5.0 by Yura Volokitin
 https://github.com/yvolokitin/volokitin-vision
 VV Field v0.4.0 code and model weights are distributed under Apache-2.0.
-See LICENSE. The weight license applies only to this model version.
+VV Field v0.5.0 model weights (D510501 E8) are also distributed under Apache-2.0.
+SHA-256: 86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698
+See LICENSE. The weight license applies only to these two model releases.
 
 src/volokitin_vision/detectors/field/v04/backbone.py adapts the HGNetv2-B1 architecture for feature extraction.
 Original PP-HGNetV2 copyright (c) 2023 PaddlePaddle Authors.

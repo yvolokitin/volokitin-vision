@@ -102,10 +102,10 @@ def fit(source, dataset, output_dir, settings):
         settings["min_side"],
         settings["min_visibility"],
     ) != (1024, 192, 1.0, 0.25):
-        raise ValueError("VV Field v0.4.0 trains on whole images. Omit tiling options")
+        raise ValueError(f"VV Field v{source.version} trains on whole images. Omit tiling options")
     side = settings["input_size"]
     if side is not None and (type(side) is not int or side != SIDE):
-        raise ValueError(f"VV Field v0.4.0 requires input_size={SIDE}")
+        raise ValueError(f"VV Field v{source.version} requires input_size={SIDE}")
     if not 1 <= len(dataset.categories) <= 512:
         raise ValueError("Expected 1 to 512 categories")
 
@@ -157,4 +157,6 @@ def fit(source, dataset, output_dir, settings):
         "training_pixels": [f.pixel_sha256 for f in dataset.train],
         "validation_pixels": [f.pixel_sha256 for f in dataset.valid],
     }
+    if source.version != VERSION:
+        config["parent_version"] = source.version
     return trained, config, {"history": history, "steps": epochs * math.ceil(len(training) / size)}

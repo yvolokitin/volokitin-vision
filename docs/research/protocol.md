@@ -9,15 +9,19 @@ Subtracting those scores tells us nothing about an intervention.
 
 ## What can be reproduced today?
 
-1. **Released detector.** Use the [v0.4.0 checkpoint and checksum](../../DATASETS.md#vv-field-v040)
-   and the [COCO evaluation command](../../README.md#reproduce-the-coco-evaluation)
-   with original val2017 images and instance annotations. Keep the release
-   preprocessing, category mapping and output cap. Record device, software
-   versions, numerical precision and batch size. The
+1. **Public whole-image comparison.** Use the [v0.4.0 checkpoint and checksum](../../DATASETS.md#vv-field-v040)
+   and the [v0.5.0 research preview](../releases/field-0.5.0/README.md).
+   Run the [COCO evaluation command](../../README.md#reproduce-the-coco-evaluation)
+   once per checkpoint with the same original val2017 images and instance
+   annotations. Keep preprocessing, category mapping and output cap fixed.
+   Record device, software versions, numerical precision and batch size. The
    [evaluator](../../src/volokitin_vision/detectors/field/v04/coco.py)
    saves `predictions.jsonl` and `report.json`. Check image IDs, counts,
-   per-class scores and the aggregate metrics. The reported reference
-   was 40.7747 AP on one backend and 40.7731 on another.
+   per-class scores and the aggregate metrics. [Field54](preview.md#e02)
+   used FP32, TF32 disabled, batch one and one 640 × 640 view on an
+   RTX 3090. Its paired AP values were 40.7730 and 40.9294. Earlier
+   v0.4.0 runs varied slightly by backend. Use the complete capped list
+   for AP. For the default operating point apply score > 0.25 separately.
 2. **Earlier releases.** Inspect the [COCO Lab design](../../benchmarks/cocolab.md#what-the-experiment-can-establish),
    [four configurations](../../benchmarks/cocolab.csv),
    [class results](../../benchmarks/cocolab-classes.csv) and
@@ -28,7 +32,7 @@ Subtracting those scores tells us nothing about an intervention.
    Use the historical decoder for historical measurements. The
    [changelog](../../CHANGELOG.md#source-checkout) records changes in
    tiled merging and links the earlier source snapshot.
-3. **Local E60 preview.** With the exact checkpoint, follow the
+3. **Local E60 preview (0.5.0a1).** With the exact checkpoint, follow the
    [preview instructions](../backend.md#local-e60-preview) and compare
    the results with [E01 and E02](preview.md#e01) on the same backend.
    The package checks the checkpoint digest. The public downloader
@@ -53,6 +57,12 @@ Some studies used labels to choose proposals or move edges. These
 A trained system must earn its own score without access to the labels.
 
 ## The released model
+
+The v0.4.0 and v0.5.0 checkpoints share the architecture below.
+The [v0.5.0 fine-tuning run](preview.md#e14) updated only the prediction
+heads. The library recognizes the exact file digest in the
+[model card](../releases/field-0.5.0/MODEL-CARD.md). Preserve the original
+bytes when comparing releases.
 
 The [backbone](../../src/volokitin_vision/detectors/field/v04/backbone.py)
 adapts the timm implementation of PP-HGNetV2. Initialization comes from
@@ -137,6 +147,13 @@ backbone, teacher or normalization pass may already have seen.
 contains dev22. Models descending from the original Field weights cannot
 claim an independent DR19-H evaluation. This also applies when a new
 head alone was fitted on a smaller list.
+
+**Field v0.5.0** split those 110,607 images into 102,415 for fitting,
+4,096 for calibration and 4,096 for threshold transfer. The ordinary
+768-image dev panel stayed separate. A weakened copy and its original
+share the same scene. [Field52](preview.md#e14) reused the transfer
+panel after Field51. [Field54](preview.md#e02) used val2017 with
+the candidate and the operating points fixed in advance.
 
 **dev22** is a development panel for new training runs. Revision 3
 supersedes the provisional boundaries. The training list is called

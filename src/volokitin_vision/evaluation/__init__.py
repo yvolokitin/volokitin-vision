@@ -59,6 +59,9 @@ def evaluate(model, dataset, *, match_iou=0.5, score=0.25, ap=False, max_detecti
     adapter = getattr(model, "adapter", model)
     result.update(score_exclusive=score, package_version=__version__,
                   weights_sha256=getattr(adapter, "weights_sha256", None))
+    release = getattr(adapter, "_vv_field_release", None)
+    if isinstance(release, str) and release:
+        result["model_version"] = release
     if ap:
         result["average_precision"] = average_precision(
             truth, predicted, dataset.categories, max_detections=max_detections)

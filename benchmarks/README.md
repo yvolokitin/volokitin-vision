@@ -3,7 +3,8 @@
 | Goal | Start here |
 |---|---|
 | Reproduce the Songdo 4K car detection study | [Paper 01](../papers/paper01/README.md) |
-| Verify VV Field v0.4.0 on COCO val2017 | [Scores and class breakdown](../README.md#coco-results) · [Run the evaluator](../README.md#reproduce-the-coco-evaluation) |
+| Compare VV Field v0.4.0 and v0.5.0 on COCO val2017 | [Paired results](../docs/releases/field-0.5.0/README.md) · [80 classes](../docs/releases/field-0.5.0/VV-Field-v0.5.0-classes.csv) · [Run the evaluator](../README.md#reproduce-the-coco-evaluation) |
+| Assess a checkpoint at the default score or a fixed false-box count | [Five settings](../docs/releases/field-0.5.0/VV-Field-v0.5.0-points.csv) · [Matching and uncertainty](../docs/releases/field-0.5.0/README.md#evaluation-protocol) |
 | Compare public weights with internal prototypes | [Full-set results](../docs/research.md#where-we-stand) · [Preview checks](../docs/research/preview.md) |
 | Understand the cost of a larger input | [Five resolutions with the same weights](../docs/research/controls.md#a07) · [Original pixels and crop selection](../docs/research/views.md) |
 | Follow the detector trained from scratch | [Origin experiments](../docs/research/origin.md) · [Data boundaries](../docs/research/protocol.md#data-and-selection) |
@@ -96,10 +97,11 @@ Peak process RSS covers the process lifetime, including startup and validation.
 Select a registered model through `--adapter` or the top-level `adapter` config
 key. If both are given they must agree. For Field, provide `--checkpoint`
 and `"adapter": "field"`. Field v0.1.0 and v0.2.0 use `"mode": "native"`.
-For v0.4.0 and the local E60 preview use
+For v0.4.0, v0.5.0 and the local E60 preview use
 `"methods": {"field": {"mode": "whole"}}` with `"batch_merge": "seam_nms"`
-and `"iou": 0.55` to preserve the detector's whole-frame rule. Only
-v0.4.0 of these two supports `"mode": "tiled"`. The collector defaults
+and `"iou": 0.55` to preserve the detector's whole-frame rule. Both public
+checkpoints support experimental `"mode": "tiled"`. E60 supports whole
+images only. Tiled quality remains unverified for v0.5.0. The collector defaults
 to a separate NMS baseline when `batch_merge` is omitted.
 The collector imports Unix `resource`. On Windows use the
 [local CPU lab](../docs/ptl-windows.md) for stability checks.

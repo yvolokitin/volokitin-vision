@@ -1,8 +1,14 @@
 # Panther Lake series 01
 
 Local measurements of VV Field v0.4.0 on an Intel Core Ultra 9 386H with an
-integrated GPU and an NPU, December 2026. The series is still running. This page
-reports public weights only.
+integrated GPU and an NPU, December 2026. The Field rows below use v0.4.0
+or the explicitly named modification. The [v0.5.0 release comparison](../../docs/releases/field-0.5.0/MODEL-CARD.md)
+used an RTX 3090 and the unmodified v0.4.0 control. This series provides
+no v0.5.0 timing or accuracy measurement on Panther Lake.
+
+For the [Windows CPU lab](../../docs/ptl-windows.md), the PTL runner
+checks the published v0.4.0 digest. To compare the public checkpoints on
+one image use the [separate CLI example](../../docs/ptl-windows.md#compare-public-checkpoints-on-one-photo).
 
 The tools read COCO from `../vision-data` or from `VV_DATA`. They never write
 into the checkout.
@@ -17,7 +23,8 @@ All rows use COCO val2017, one 640 pass and at most 100 boxes per image.
 | v0.4.0 with coordinate voting | 41.045 | 43.533 | 21.031 | 56.985 |
 | D-FINE-S, COCO only | 48.300 | 52.346 | 28.956 | 66.444 |
 
-FP16 on the integrated GPU scored 40.775, so it costs no accuracy.
+FP16 on the integrated GPU scored 40.775 AP with v0.4.0, within 0.002
+points of the FP32 measurement at the precision shown.
 
 ### Where the objects are lost
 
@@ -45,8 +52,8 @@ shuffled control beside every label-assisted ceiling.
 ### Familiar and new images
 
 D-FINE-S scored 59.99 AP on 2,500 of its own training images and 48.30 on val2017.
-A gap of about 12 points is therefore normal for a compact COCO detector. Alone it
-does not show that a network lacks training images.
+This 11.69-point gap describes one detector and two image sets. Its size alone
+cannot establish whether more training images would help.
 
 ### Execution
 

@@ -4,12 +4,17 @@
 
 [Обзор на русском](start-ru.md) · [Source tools and older studies](toolbox.md)
 
-**Evidence cutoff · 28 December 2026, including the K10 review.** Begin with the
+**Evidence through 30 December 2026.** Begin with the
 [local working rules](../AGENTS.md). A clone contains the public code,
 tests, selected benchmark data and research summaries. Internal training
 kits, review archives, private splits, unreleased checkpoints and machine
 access stay with the coordinator. You can reconstruct a decision from a
 summary. Reproducing a measurement requires the inputs named in it.
+
+The [v0.5.0 research preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
+is an explicit whole-image option. [Read the paired comparison](releases/field-0.5.0/MODEL-CARD.md)
+before switching. The default Field download and the [Windows PTL lab](ptl-windows.md)
+still use v0.4.0. E60 is a separate internal detector.
 
 ## Five minutes before proposing new work
 
@@ -46,18 +51,30 @@ python -m tools.research find "calibration" --json
 
 | Area | Evidence to read first | Useful next control |
 |---|---|---|
-| Public Field | [Release comparisons](research/releases.md) and [path to M68](research/foundations.md) | Verify v0.4.0 with the published hash. Use the same images and global detection cap. |
-| Field 0.5 | [E02](research/preview.md#e02), [E06–E08](research/preview.md#e06), [E13–E14](research/preview.md#e13) | E60 improved COCO AP but missed speed and fixed-threshold targets. The compact trial still needs all paired groups. Preserve identities, transferred thresholds, background FP, time and memory. |
+| Public Field | [12 metrics](releases/field-0.5.0/VV-Field-v0.5.0-comparison.csv), [80 classes](releases/field-0.5.0/VV-Field-v0.5.0-classes.csv) and [five operating points](releases/field-0.5.0/VV-Field-v0.5.0-points.csv) | Compare v0.5.0 with v0.4.0 on identical held-out scenes. Preserve target IDs and count both false boxes and affected images. Include empty scenes and low-contrast objects. |
+| Field lineage | [Earlier releases](research/releases.md), [M68](research/foundations.md), [E02](research/preview.md#e02), [E13–E14](research/preview.md#e13) | E60 missed speed and fixed-threshold targets. The compact trial completed three groups but passed only 8 of 12 conditions. Separate checks of its preselected checkpoint led to the v0.5.0 preview. Test transferred thresholds independently. |
 | Decoder | [D16](research/selection.md#d16), [D18](research/selection.md#d18), [R03](research/ranking.md#r03) | Query interaction helped its own control. The full M68 detector remained ahead. Record losses before and after the global cutoff. |
 | Correctness | [E09](research/preview.md#e09), [E12](research/preview.md#e12) | Reproduce thin-box class-offset collapse and check membership of the final 100, including ordinary cases. A synthetic counterexample says nothing about frequency on released weights. |
-| Origin from scratch | [O02](research/origin.md#o02), [O15](research/origin.md#o15), [O18](research/origin.md#o18), [O28–O32](research/origin.md#o28) | Start from the wider L control. Compare the two proposed schedules on the same hardware, data and seeds. Report time alongside pixels. The two-pair result for 626 and the incomplete 717 probe do not settle the mechanism. |
-| Small objects | [A07](research/controls.md#a07), [O23–O27](research/origin.md#o23), [V06–V10](research/views.md#v06) | Compare native crops and larger whole frames at matched end-to-end time. Split by flight first. Measure misses and false alarms per source frame. The [334 K10 reports](research/k10-results.csv) cover the completed comparisons. Check the original threshold and the recalibrated one separately before interpreting [K11](research/views.md#v10). |
+| Origin from scratch | [O02](research/origin.md#o02), [O18](research/origin.md#o18), [O28–O32](research/origin.md#o28) | [O31](research/origin.md#o31) is pending. The 640-only and mixed 512/640 schedules match on input pixels. Compare AP, elapsed time and update counts after both schedules have verified results. |
+| Small objects | [A07](research/controls.md#a07), [O23–O27](research/origin.md#o23), [V06–V10](research/views.md#v06) | Split by flight first. Measure misses and false alarms per source frame at matched end-to-end time. The [334 K10 reports](research/k10-results.csv) cover M68. Separate the original threshold from recalibration. [K11](research/views.md#v10) remains pending. |
 
 ### Which numbers may be compared?
 
-- **Full val2017** has 5,000 images. Public Field 0.4.0 achieved 40.77
-  box AP. The internal E60 preview achieved 44.82. The 1.0 goal is 51 AP
-  with one model, a single 640 pass and at most 10M parameters.
+- **Paired val2017 results.** On 5,000 images v0.4.0 scored 40.773 box AP
+  and v0.5.0 scored 40.929. Both used one 640 pass, FP32 with TF32 off,
+  batch size one and up to 100 detections per image across classes.
+  Eleven of twelve aggregate metrics rose. Small-object AR fell by 0.178
+  points. The 95% paired image bootstrap interval for the AP difference
+  was +0.055 to +0.247 points overall and −0.300 to +0.429 for small objects.
+- **Fixed scores and budgets.** At `score > 0.25` and IoU ≥ 0.50, v0.5.0
+  lost 505 previous matches and added 177. False boxes fell by 5,485,
+  and 111 fewer images had a false box. Both models exceeded both
+  transferred budgets. At exactly 500 or 5,000 false boxes v0.5.0 found
+  343 or 230 more objects, while 19 or 46 more images had a false box.
+  These two retrospective counts give no deployable threshold.
+- **Other studies.** [E60](research/preview.md#e01) reached 44.82 AP in
+  a separate experiment. The Origin 1.0 goal is 51 AP with one model,
+  a single 640 pass and at most 10M parameters.
 - **Origin 693** used 104,337 train22 images, two seeds and four
   configurations at 16 epochs. Its L640 mean of 25.759 AP refers to the
   original 768 dev images. No dev22 result follows from this experiment.
@@ -92,6 +109,27 @@ python -m unittest discover -s tests -p "test_hires_geometry.py" -v
 python -m tools.ptl run
 ```
 
+For a whole-image comparison use the current source checkout and an
+activated environment. Supply a local image, a writable directory outside
+the checkout and fresh output names. The downloader verifies both files.
+
+```sh
+python -m pip install -e ".[field]"
+python -m tools.fetch_field --output ../field040.pt
+python -m tools.fetch_field --version 0.5.0 --output ../field050.pt
+python -m volokitin_vision predict ../photo.jpg --adapter field --device cpu --checkpoint ../field040.pt --json ../result040.json
+python -m volokitin_vision predict ../photo.jpg --adapter field --device cpu --checkpoint ../field050.pt --json ../result050.json
+```
+
+For [offline use](package/README.md), take the wheel and checkpoint from
+the release bundle. GitHub's automatic source archives refer to the tag's
+base revision. The source-only downloader accepts an extracted v0.5.0
+`.pt` with `--version 0.5.0 --archive PATH`. Keep the original bytes.
+The SHA-256 digest distinguishes this checkpoint within the v0.4.0 format.
+Use [evaluate-coco](commands.md#evaluate-coco) with separate new output
+directories to compare full COCO metrics. Single-photo differences alone
+cannot measure AP.
+
 | Need | Entry point |
 |---|---|
 | Adapter selection and inputs | [Registry](../src/volokitin_vision/registry.py), [API](backend.md), [adapters](adapters.md) |
@@ -101,6 +139,7 @@ python -m tools.ptl run
 | Historical results and their boundaries | [Legacy guide](legacy.md), [register by topic](hypotheses.md), [individual entries](research/index.md) |
 
 On an always-on CPU start with the [paired photo experiment](ptl-windows.md#paired-photo-experiment).
+Its runner checks the exact v0.4.0 digest for every model-based run.
 It records the clean and changed detections that still match. An agreement
 rate can be high even if both predictions are wrong. For the aerial
 study you can independently check the [K10 aggregate counts](research/k10-results.csv)

@@ -4,11 +4,17 @@
 
 [Use the public model](../README.md#quick-start) · [Experiment index](research/index.md) · [History by question](hypotheses.md) · [Methods and reproduction](research/protocol.md)
 
-**28 December 2026 · K10 review included.** VV Field is the detector available
+**30 December 2026.** VV Field is the detector available
 in this repository. VV Origin is a parallel effort to train a compact
 detector from scratch. Our two main tests ask how accurately one model
 can detect 80 categories in a single pass and how well it can find a
 person just 24 pixels tall in aerial imagery.
+
+The [Field v0.5.0 research preview](releases/field-0.5.0/README.md)
+is available for explicit selection. On 5,000 validation images it
+gained 0.156 AP over v0.4.0. At score > 0.25 it produced 5,485 fewer
+false boxes and 328 fewer true detections. The Field downloader
+still selects v0.4.0 by default.
 
 New to the project? The [agent guide](agent-guide.md) maps questions to
 source code, controls and reproducible checks. Search all 295 entries
@@ -23,17 +29,20 @@ Training and smaller development studies have their own tables.
 
 | Detector | Box AP | Parameters | Computation and availability |
 |---|---:|---:|---|
-| [VV Field v0.4.0](../README.md#how-the-detector-works) | 40.77 | 5,903,772 | Public weights, one 640 × 640 pass |
+| [VV Field v0.4.0](../README.md#how-the-detector-works) | 40.773 | 5,903,772 | Default download, one 640 × 640 pass |
+| [VV Field v0.5.0](releases/field-0.5.0/README.md) | 40.929 | 5,903,772 | Optional research preview, same architecture and input |
 | [M68](research/foundations.md#f11) | 43.90 | 5,960,575 | Internal, one pass with partial stretch, voting and two refinement heads |
 | [S313](research/transfer.md#t18) | 44.18 | 6,096,624 | Internal, repeats early layers and fine heads |
-| [E60](research/preview.md#e01) | **44.82** | 9,959,669 | Local preview, one 640 × 640 pass, weights unavailable publicly |
+| [E60, 0.5.0a1](research/preview.md#e01) | **44.82** | 9,959,669 | Separate local preview, one 640 × 640 pass, weights unavailable publicly |
 
-E60 gained **4.05 AP** over the release and **0.92 AP** over M68 on
-CUDA. It remains **6.18 AP** short of the 1.0 target. S313 uses
+The public rows come from [Field54](research/preview.md#e02), a paired
+comparison on one RTX 3090. In an earlier CUDA comparison E60 gained
+**4.05 AP** over v0.4.0 and **0.92 AP** over M68.
+It remains **6.18 AP** short of the 1.0 target. S313 uses
 [3.40 times M68's dense arithmetic](research/transfer.md#t19), so it
 sits outside the single-pass comparison. The [public evaluation
-command](../README.md#reproduce-the-coco-evaluation) reproduces the
-v0.4.0 protocol. Internal results summarize measurements whose original
+command](../README.md#reproduce-the-coco-evaluation) accepts the public
+checkpoints. Internal results summarize measurements whose original
 inputs, weights or prediction files are unavailable in this checkout.
 
 <a id="what-is-holding-it-back"></a>
@@ -42,9 +51,10 @@ inputs, weights or prediction files are unavailable in this checkout.
 
 | Question | Strongest evidence | Decision |
 |---|---|---|
-| Can E60 replace the release? | [All 12 summary metrics improved](research/preview.md#e02), but a fixed 0.25 threshold lost 108 formerly detected 20–30 px targets and added 49. | Keep v0.4.0 as the default. [Optimized E60](research/preview.md#e13) missed all nine speed checks. The [compact alternative](research/preview.md#e14) is pending. |
+| Should v0.5.0 replace v0.4.0 by default? | [Eleven of twelve metrics rose](releases/field-0.5.0/README.md). Small-object recall fell 0.178 points. At score > 0.25 the new model lost 17 targets with both sides 20–30 px and gained one. | Keep the choice explicit. [Both transferred cutoffs](research/preview.md#e02) exceeded their false-positive budgets. |
+| Can E60 replace v0.4.0? | [All 12 summary metrics improved](research/preview.md#e02), but at 0.25 E60 lost 108 formerly detected 20–30 px targets and added 49. | Keep E60 separate. [Optimized E60](research/preview.md#e13) missed all nine speed checks. |
 | Can extra training fix false alarms? | [Field48](research/preview.md#e06) cut false detections on technical backgrounds. In [Field49](research/preview.md#e07) all 45 evaluated configurations exceeded both transferred FP budgets on dev. | End these variants. [CUDA throughput](research/preview.md#e08) also fell beyond the 25% allowance. |
-| Can we keep the v0.4.0 graph? | [M50-A](research/preview.md#e11) gained 0.138 AP on 107 training-set photos and lost 0.138 on 768 dev images. Both transferred thresholds exceeded their budgets. | Stop this training recipe. The experiment leaves the cost of other compact models open. |
+| Can we keep the v0.4.0 graph? | [M50-A](research/preview.md#e11) lost 0.138 AP on dev. [Field51](research/preview.md#e14) improved low-contrast matches at 768 false boxes and lost matches at 76 versus the augmentation control. | Field51 stopped when thresholds failed to transfer. The preselected file passed all nine Field53 speed checks and went to Field54. |
 | Does increasing input size help? | At 1,024, [v0.4.0 gained 6.35 small AP and lost 11.69 large AP](research/controls.md#a07) versus 640. | Measure both sizes and the cost per original frame. |
 | Which detector changes work? | [Processing 300 candidates before selecting 100](research/selection.md#d12) helped AP on familiar images but added errors. [Query interaction](research/selection.md#d16) helped dev AP in seven pairs and reduced mean small-object recall. | [Full M68](research/selection.md#d18) still beat the new decoder in all 14 fits. Measure which targets are lost. |
 | What can we learn without pretrained weights? | [Origin 626](research/origin.md#o02) gained 0.451 AP in two long pairs. One pair supplied 98.76% of that gain. | [Origin 693](research/origin.md#o18) favored the wider model trained at 640. Compare [two schedules at equal input pixel count](research/origin.md#o31). |
@@ -110,9 +120,10 @@ recall at a fixed false-positive budget. A square 1,024 input has
 
 ## Goals and evidence required
 
-- **Field 0.5** would be an explicit whole-frame option alongside v0.4.0.
-  [Acceptance](research/preview.md#decision-for-v05) covers accuracy,
-  calibration, background errors, resource use and compatibility.
+- **Field v0.5.0** is an explicit whole-frame option alongside v0.4.0.
+  The [release decision](research/preview.md#decision-for-v05) leaves
+  calibration on new scenes, verified empty backgrounds, tiled accuracy
+  and weak-target recall open.
 - **1.0** aims for **51+ COCO box AP** with a single model, one
   640 × 640 pass and a target of at most 10 million parameters.
   Other resolutions, repeated passes, ensembles and higher output

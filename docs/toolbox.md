@@ -31,7 +31,7 @@ call the [same parser](../src/volokitin_vision/cli.py). See
 | Inspect the environment or class names | [`doctor`](commands.md#doctor) reports dependencies and devices. [`classes`](commands.md#classes) with no options prints the built-in COCO list without weights. |
 | Detect objects | [`predict`](commands.md#predict) takes one image. The default adapter is RF-DETR Small and may download weights. Choose `--adapter field` and a trusted local checkpoint for Field. |
 | Train or measure a local model | [`train`](commands.md#train) and [`evaluate`](commands.md#evaluate) read both dataset splits. Training writes a new run. Local `--ap` reports fractions. |
-| Measure Field on the original 5,000 val2017 images | [`evaluate-coco`](commands.md#evaluate-coco) takes COCO-80 Field v0.4.0 or a local E60 checkpoint, JPEGs and original annotations. It reports AP and AR in points out of 100. |
+| Measure Field on the original 5,000 val2017 images | [`evaluate-coco`](commands.md#evaluate-coco) takes COCO-80 Field v0.4.0, v0.5.0 or a local E60 checkpoint, JPEGs and original annotations. It reports AP and AR in points out of 100. |
 
 In Python, [`load_model`](../src/volokitin_vision/registry.py) returns a
 [`Model`](../src/volokitin_vision/models/hires/__init__.py) with
@@ -56,14 +56,21 @@ python -m tools.research find "1024"
 python -m tools.research show O18
 ```
 
-- [`tools.fetch_field`](../tools/fetch_field.py) verifies the release digest
-  and saves a new `.pt` file. For an offline copy, specify both the version
-  and the source, for example
-  `python -m tools.fetch_field --version 0.4.0 --archive VV-Field-v0.4.0.pt --output field.pt`.
-  Without `--archive` it attempts a download. The default public model is
-  v0.4.0. The v0.2.0 and v0.1.0 ZIP conversions need PyTorch. Only v0.1.0
-  has `--variant` choices. See [release options](commands.md#tools-in-the-checkout).
+- [`tools.fetch_field`](../tools/fetch_field.py) verifies a checkpoint and
+  saves a new `.pt` file. Downloads default to v0.4.0. Select v0.5.0 with
+  `python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt`.
+  For [offline verification](commands.md#fetch-field-weights), specify
+  `--version 0.5.0 --archive VV-Field-v0.5.0.pt` and a fresh `--output` path.
+  Extract the v0.5.0 bundle first. With v0.4.0 the original ZIP and
+  checkpoint are both accepted. The v0.2.0 and v0.1.0 ZIP conversions need
+  PyTorch. Only v0.1.0 has `--variant` choices.
+- Run `python -m unittest discover -s tests -p "test_field050_release.py" -v`
+  with the `field` extra for [offline checks](../tests/test_field050_release.py)
+  of the downloader, digest-based model identity and score filtering.
+  The tests use synthetic inputs and a simulated download.
 - For [`tools.ptl`](../tools/ptl.py), follow the [Windows 11 CPU guide](ptl-windows.md).
+  Model runs require the exact v0.4.0 digest. Use the regular
+  [prediction command](commands.md#predict) for v0.5.0.
   Its [`tools.ptl_compare` helper](../tools/ptl_compare.py) measures detection
   stability on original and degraded images with whole-frame and two tiled
   configurations. It has no separate command.
@@ -118,7 +125,7 @@ Check the report format before trying the bootstrap. Its reader accepts
 
 These modules document the training and evaluation path for older Field
 checkpoints. The `native` frame adapter belongs to v0.1.0 and v0.2.0.
-For v0.4.0 and E60 use the [current COCO evaluator](commands.md#evaluate-coco).
+For v0.4.0, v0.5.0 and E60 use the [current COCO evaluator](commands.md#evaluate-coco).
 
 | Module under `benchmarks/` | Role and prerequisites |
 |---|---|
@@ -200,8 +207,17 @@ supplement alone does not provide every pilot archive.
 
 ## Distribution checks
 
+The [v0.5.0 release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
+includes the [wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0-py3-none-any.whl)
+and [Python source distribution](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0.tar.gz).
+Verify published files against [SHA256SUMS](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS).
+GitHub's automatic “Source code” archives capture the earlier repository
+revision at the model tag. Use the attached Python artifacts for version
+0.5.0 and a current checkout for the source tools.
+
 - [`python -m tools.check_dist dist`](../tools/check_dist.py) checks a directory containing
-  exactly the matching wheel and source archive against this checkout.
+  exactly the matching wheel and source archive against the checkout
+  used to build them. A later README or changelog edit can cause a mismatch.
   It reads archive members, metadata and the wheel record without loading
   the package. Requires `packaging` from [the build requirements](../requirements-build.txt).
 - [`tools.test_wheel`](../tools/test_wheel.py) checks the installed module

@@ -1,21 +1,21 @@
-# Why E60 is still a preview
+<a id="why-e60-is-still-a-preview"></a>
+
+# Field v0.5.0 and the separate E60 experiments
 
 [Research](../research.md) · [All questions](index.md#preview) · [Local API](../backend.md#local-e60-preview) · [Scoring](protocol.md#coco-scoring-and-uncertainty)
 
-**28 December 2026.** The 0.4.0 download remains the default. E60 improves
-every standard COCO summary metric over that release. A camera user also
-needs a threshold that works on new scenes, a tolerable rate of false
-alarms and predictable throughput. The [latest E60 optimization](#e13)
-missed all nine speed checks. A [compact alternative](#e14) is still
-under evaluation. There is no approved release date.
+**30 December 2026.** The [public v0.5.0 research preview](../releases/field-0.5.0/README.md)
+uses the [compact model from Field51](#e14). It keeps the v0.4.0
+architecture and changes the four prediction heads. At the default
+score cutoff it returned fewer false boxes and missed more objects.
+The Field downloader still selects v0.4.0 by default.
 
-The following results come from internal studies. The
-[preview implementation](../../src/volokitin_vision/detectors/field/v05/__init__.py)
-is in this checkout. Weights, training code for these experiments and
-raw outputs are unavailable here. Study names distinguish the experiments
-from the older numbered Field series. In particular, **Field48**,
-**Field49** and **Field51** below are later release trials.
-Letters denote local controls.
+[E60](#e01) is a larger B2 model identified as **0.5.0a1**. Its
+[implementation](../../src/volokitin_vision/detectors/field/v05/__init__.py)
+is public. Its weights remain internal. Its AP and [speed measurements](#e13)
+apply only to E60. The numbered release trials below are distinct
+from the early Field series. Letters identify controls within each trial.
+The studies are internal except where public files are linked.
 
 ## Benchmark versus operating point
 
@@ -48,9 +48,36 @@ scoring for one set of weights. Training variability remains unknown.
 
 ### E02 Does higher AP preserve the objects found at the old score threshold?
 
-**Contradicted.** Field 580 rescored both sets of saved MPS predictions,
-batch eight and one 640 pass. AP improved in 75 classes. The exceptions
-were hair drier, toilet, airplane, TV and parking meter. Hair drier had
+**Contradicted.** In [Field54](../releases/field-0.5.0/README.md) on
+30 December, v0.5.0 gained 0.156 AP over v0.4.0 on all 5,000 val2017
+images. Both ran one 640 × 640 view, batch one, FP32 with TF32 disabled
+on an RTX 3090. The comparison used fixed weights and thresholds.
+Earlier work had used this benchmark. Independent reviewers rescored
+the predictions with COCOeval and checked matched object IDs separately.
+
+| Field54 | v0.4.0 | v0.5.0 |
+|---|---:|---:|
+| Box AP, full ranked list | 40.773 | 40.929 |
+| Hits at score > 0.25 | 26,760 | 26,432 |
+| False boxes at score > 0.25 | 48,018 | 42,533 |
+| Hits among 806 objects with both sides 20–30 px | 514 | 498 |
+
+At score > 0.25 and IoU ≥ 0.50 the new model lost 505 previous
+matches and added 177. Matching used one box per target in descending
+score order within each image and class, with same-class crowd handling.
+Among the 806 narrow targets it lost 17 and added one. At matched
+budgets of 500 and 5,000 false boxes it gained 343 and 230 matches,
+while 19 and 46 more images contained a false detection. These are
+retrospective comparisons. Both models exceeded both budgets when
+using the [frozen calibration thresholds](#e14). At the strict and
+standard settings v0.5.0 produced 966 and 9,037 false boxes respectively,
+versus 953 and 9,176 for v0.4.0. See the
+[five operating points](../releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
+
+**Earlier E60 comparison.** Field 580 rescored the saved MPS predictions
+for E60 and v0.4.0, batch eight and one 640 pass. AP improved in 75
+classes. The exceptions were hair drier, toilet, airplane, TV and
+parking meter. Hair drier had
 only 11 ordinary instances. These are point estimates for each category.
 
 | MPS, val2017 | AP | AP50 | AP75 | Small AP | Medium AP | Large AP |
@@ -269,13 +296,29 @@ outside the package. A [follow-up test](#e12) found a new error at the
 
 ## Decision for v0.5
 
-The intended first stable v0.5 is an **explicit whole-frame choice**.
-Keep v0.4.0 available with tiling and head training. A candidate needs
-higher AP and small AP, a review of all 12 aggregate metrics and
-per-class regressions, transferred thresholds, background checks and
-compatible API and CLI behavior. The proposed limits are 10 million
-parameters, 45 MB of weights and at most 25% lower FPS. Explain any
-increase in measured memory. Verify a single fixed candidate independently.
+On 30 December we [published v0.5.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
+as an **explicit whole-frame research preview**. The 24 December plan
+allowed a separate choice alongside v0.4.0. It called for higher AP
+and small AP, review of all 12 metrics and class losses, threshold
+transfer, background checks and API compatibility. The resource limits
+were 10 million parameters, 45 MB of weights and at least 75% of
+v0.4.0 throughput, with any memory increase explained.
+
+The [compact checkpoint](#e14) improved 11 of 12 metrics. Small-object
+AR fell 0.178 points and AP fell in 27 classes. In 1,000 paired image
+resamples the 95% intervals for the gains were +0.055 to +0.247 for
+overall AP and −0.300 to +0.429 for small AP. The latter remains
+uncertain. These intervals omit variation across training runs and
+dependence between images of one scene.
+
+The [model card](../releases/field-0.5.0/MODEL-CARD.md) reports two
+additional checks at 0.25. On 530 Weather images the new model lost
+16 matches and returned 463 fewer unmatched predictions. The subset
+had no empty frames. On 23 candidate backgrounds, images with any
+prediction fell from 12 to 10. The labels still need human verification.
+Keep v0.4.0 as the default. Check missed objects and false alarms
+on independent scenes with verified backgrounds and weak targets
+before switching. Evaluate tiles and fine-tuned models separately.
 
 E60 fits the parameter and file limits at 9,959,669 parameters and
 40,438,714 bytes versus 24,067,513 bytes for v0.4.0. Calibration and
@@ -347,7 +390,7 @@ kept row 4. The prototype recovered row 1 in class 79 but still retained
 row 4 in class 78. That left 101 survivors. The final cap then removed
 row 100, a correct answer that the original code had kept.
 
-Across 200 synthetic v0.5 inputs, the prototype retained 16,156 of
+Across 200 synthetic E60 inputs, the prototype retained 16,156 of
 16,171 reference rows after the cap. The original retained 16,072 and
 the minimum-width filter retained 15,305. The separate 101-row test
 shows why the total alone can hide a regression. The frequency on
@@ -392,35 +435,83 @@ optimization out of the release.
 
 ### E14 Can supervision from clean images protect a compact detector at low contrast?
 
-**Pending.** A separate Field51 trial keeps the v0.4.0 graph and
-decoder. Only 815,728 of 5,903,772 parameters train. Batch normalization
-statistics stay fixed. A frozen copy of v0.4.0 on clean images guides
-proposal order, confidence and localization alongside the labels.
+**Inconclusive.** Pending on 28 December, the compact Field51 trial
+finished on 29 December. Clean-image guidance improved low-contrast
+matches at the larger false-positive budget and reduced them at the
+stricter one in all three pairs. The trial stopped at its primary check.
+
+All four arms kept the v0.4.0 graph and decoder. They trained only
+815,728 of 5,903,772 parameters with fixed BatchNorm statistics.
+A frozen v0.4.0 on clean images guided proposal order, confidence
+and localization in C and D.
 
 | Input during training | Labels alone | Labels and clean-image guidance |
 |---|---|---|
 | Original | A | C |
 | Half the examples at half contrast | B | D |
 
-The primary comparison is D against B. Comparing C with A checks
-whether guidance also helps without the contrast change. The trial
-reserved 102,415 images for fitting and two separate sets of 4,096 for
-threshold calibration and transfer. The original weights may have
-seen those photographs. Evaluation also covers the usual 768 dev images.
+The trial reserved 102,415 train2017 images for fitting and two sets
+of 4,096 for calibration and transfer. The original weights may have
+seen these photographs. In B and D each training image appeared four
+times clean and four times at half contrast. The first-epoch screen
+passed across three seeds. All twelve runs reached epoch eight.
 
-The first screen allowed training to continue. The main decision needs
-three complete groups at epoch eight. D must gain at least 0.10 mean
-dev AP over v0.4.0, preserve small AP and clean hits at 76 and 768 FP,
-and improve weak-target hits at 768 FP over both v0.4.0 and B. It must
-beat B in at least two of the three weak-target comparisons.
+| Mean on 768 dev images at epoch eight | v0.4.0 | A | B | C | D |
+|---|---:|---:|---:|---:|---:|
+| Clean AP | 43.620 | 43.563 | 43.694 | 43.630 | 43.763 |
+| Clean small AP | 24.707 | 24.828 | 24.920 | 24.790 | 25.023 |
+| Half-contrast hits at 76 FP | 1,451 | 1,484.3 | 1,550 | 1,489.3 | 1,534 |
+| Half-contrast hits at 768 FP | 2,855 | 2,887.7 | 2,883 | 2,887.3 | 2,895.3 |
 
-Set the score thresholds on the first 4,096 clean images and freeze
-them. On the second 4,096 images the thresholds must meet both mean
-FP limits, 409 and 4,096, on clean and weakened inputs. Weak-target
-hits at the higher limit must improve over both controls.
+These hit counts use each model's curve on the scored panel at
+IoU ≥ 0.50. At 768 FP, D gained 15, 12 and 10 hits over B on the
+weakened dev images. At 76 FP it lost 24, 17 and 7. Among targets with both sides
+20–30 px, the changes at 768 FP were +1, −1 and −1. On clean dev,
+guidance added nearly as much AP to A as to B. These repeated fits
+share the same images.
 
-Only a pass allows four more paired repetitions if time permits. The
-same conditions apply, with D beating B in at least three of four pairs.
-The first D checkpoint at epoch eight is the sole candidate for
-subsequent independent review. This trial has no verified final result
-or throughput measurement for that candidate yet.
+**Why Field51 stopped.** D passed eight of twelve checks. It cleared
+the minimum mean gain of 0.10 dev AP over v0.4.0 and preserved small
+AP and clean hits at both budgets. On weakened dev images at 768 FP,
+it had to beat v0.4.0 and B on average and B in at least two pairs.
+It also beat these two controls on weakened transfer images at the
+standard cutoff. Each model took two fixed cutoffs from 4,096 clean
+calibration images to the second 4,096. The following counts show
+all four failures. The same images supplied the original and
+half-contrast versions.
+
+| False boxes after transfer | Limit | v0.4.0 | D, three-seed mean |
+|---|---:|---:|---:|
+| Clean, strict | 409 | 408 | 428 |
+| Half contrast, strict | 409 | 485 | 509 |
+| Clean, standard | 4,096 | 4,518 | 4,438 |
+| Half contrast, standard | 4,096 | 4,560 | 4,428.3 |
+
+Every fitted model exceeded all four limits. The four conditional
+confirmation pairs never ran. The plan designated only D from the
+first seed (510501) at epoch eight for further review.
+
+**Field52, 29 December.** A separate replay of saved detections used
+the highest cutoff from the full calibration set and its eight groups
+of 512, separately per model and budget. On the same transfer panel,
+D met all four limits and matched more objects than v0.4.0 under the
+new rule. On clean images raising D's strict cutoff from 0.813141
+to 0.895801 reduced false boxes from 428 to 100 and matches from 17,184
+to 12,527. On 768 dev images the same two cutoffs produced
+106 and 1,355 false boxes on clean inputs, 91 and 1,304 at half
+contrast, against limits of 76 and 768. This replay left the original
+Field51 stop in place.
+
+**Field53, 29 December.** The designated D checkpoint passed all nine
+throughput checks on an RTX 3090 at batch one. For each of three modes
+(full COCO list, standard and strict), we timed 128 decoded images
+in both model orders and checked each order and the pooled result.
+The lowest throughput ratio was 99.91% of v0.4.0. Peak PyTorch
+allocation was 137.478 MiB for each model.
+Order affected timing. This test excludes JPEG decoding and provides
+no speed guarantee for the distributed package.
+
+**30 December.** [Field54](#e02) evaluated the same fixed file for
+the [public comparison](../releases/field-0.5.0/README.md).
+Field55 stopped during a technical check and supplied no verified
+measurement. Performance on night scenes remains open.
