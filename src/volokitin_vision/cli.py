@@ -51,13 +51,23 @@ def _doctor():
     return info
 
 
+def _install_hint(extra):
+    """The package installs from release files or a checkout, so name both routes."""
+    return (
+        f"Install the '{extra}' extra. With a wheel run "
+        f'python -m pip install "WHEEL_FILE[{extra}]". '
+        f"In a source checkout run python -m pip install -e '.[{extra}]'."
+    )
+
+
 def _parser():
     parser = argparse.ArgumentParser(
         prog="volokitin-vision",
-        description="High-resolution object detection. Use COMMAND --help for options.",
+        description="Object detection, evaluation and fine-tuning. Use COMMAND --help for options.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""To use VV Field, supply --adapter field --checkpoint field.pt.
-The default adapter is rfdetr. The evaluate-coco command selects Field.
+        epilog="""To use VV Field, supply --adapter field --checkpoint VV-Field-v0.5.0.pt
+or another Field file. The default adapter is rfdetr. The evaluate-coco
+command selects Field.
 
 From a source checkout
   python -m tools.research --help   check, find, show (docs/agent-guide.md)
@@ -91,7 +101,7 @@ From a source checkout
     for action, summary, description in (
         ("classes", "List category IDs, names and head indices",
          ("With no arguments, print the built-in RF-DETR COCO-80 table without loading weights. "
-         "For Field use --adapter field --checkpoint field.pt.")),
+         "For Field use --adapter field --checkpoint with your Field file.")),
         ("train", "Train on local COCO-format train/valid splits",
          ("Write model.pt, config.json and report.json to a new directory. "
          "Field v0.4.0/v0.5.0 updates the detection heads on whole images. Omit crop settings. "
@@ -111,7 +121,7 @@ From a source checkout
         group.add_argument("--weights", type=Path, help="Trusted local weights accepted by the adapter")
         group.add_argument("--checkpoint", type=Path,
                            help="Initial Field or Spatial model with a fresh optimizer" if action == "train"
-                           else "Trusted local checkpoint, e.g. field.pt for --adapter field")
+                           else "Trusted local checkpoint, e.g. VV-Field-v0.5.0.pt for --adapter field")
         if action == "classes":
             continue
         sub.add_argument("--tile-size", type=int, default=1024 if action == "train" else None,
@@ -245,14 +255,18 @@ def main():
         parser.exit(130, f"{parser.prog}: Interrupted\n")
     except ImportError as exc:
         if args.action == "evaluate-coco":
-            parser.exit(1, f"{parser.prog}: {exc}. Install with python -m pip install -e '.[field,coco]'\n")
+            parser.exit(1, f"{parser.prog}: {exc}. {_install_hint('field,coco')}\n")
         adapter = getattr(args, "adapter", None)
         if adapter not in ("rfdetr", "detail", "spatial", "field"):
             parser.exit(1, f"{parser.prog}: {exc}\n")
         extra = "train" if adapter == "rfdetr" and args.action == "train" else adapter
         if extra == "spatial":
             extra = "detail"
-        parser.exit(1, f"{parser.prog}: {exc}. From the source checkout run python -m pip install -e '.[{extra}]'\n")
+        hint = _install_hint(extra)
+        # The default adapter is RF-DETR. A local file usually means Field was intended.
+        if adapter == "rfdetr" and (getattr(args, "weights", None) or getattr(args, "checkpoint", None)):
+            hint += " For a VV Field checkpoint add --adapter field."
+        parser.exit(1, f"{parser.prog}: {exc}. {hint}\n")
     except (ValueError, OSError, RuntimeError) as exc:
         parser.exit(1, f"{parser.prog}: {exc}\n")
 

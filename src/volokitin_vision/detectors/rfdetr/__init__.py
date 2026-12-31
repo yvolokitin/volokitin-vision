@@ -53,6 +53,8 @@ def checkpoint_categories(path):
 
 
 def validate_checkpoint(data):
+    if isinstance(data, dict) and str(data.get("format", "")).lower().startswith("vv-field"):
+        raise ValueError('This is a VV Field checkpoint. Use --adapter field or load_model("field", ...)')
     if (not isinstance(data, dict) or data.get("format") not in ("vv-hires/1", "vv-hires/2")
             or data.get("backend") != RFSmall.backend
             or data.get("rfdetr") != "1.13.2"):

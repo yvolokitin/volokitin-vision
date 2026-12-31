@@ -2,7 +2,8 @@
 
 ## CLI migration
 
-The public package exposes `volokitin-vision` and `python -m volokitin_vision`.
+The package exposes `volokitin-vision` and `python -m volokitin_vision`.
+It is distributed through GitHub releases and is not on PyPI.
 The original module invocation `python -m volokitin_vision.cli` still works.
 Keep existing arguments and change only the program name. Another
 [PyPI project](https://pypi.org/project/vv/0.0.7/) installs a `vv` executable.

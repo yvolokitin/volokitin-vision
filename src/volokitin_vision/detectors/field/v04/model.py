@@ -143,7 +143,8 @@ class FieldNet(nn.Module):
         super().__init__()
         self.names_count = classes
         self.trunk = features_b1()
-        assert tuple(self.trunk.feature_info.reduction()) == S
+        if tuple(self.trunk.feature_info.reduction()) != S:
+            raise RuntimeError("HGNetv2-B1 returned unexpected feature strides")
         if classification is not None:
             path = Path(classification)
             if hashlib.sha256(path.read_bytes()).hexdigest() != SHA:

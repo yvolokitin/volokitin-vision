@@ -12,9 +12,13 @@ person just 24 pixels tall in aerial imagery.
 
 The [Field v0.5.0 research preview](releases/field-0.5.0/README.md)
 is available for explicit selection. On 5,000 validation images it
-gained 0.156 AP over v0.4.0. At score > 0.25 it produced 5,485 fewer
-false boxes and 328 fewer true detections. The Field downloader
-still selects v0.4.0 by default.
+gained 0.156 AP over v0.4.0. Its scores run slightly lower, so at the
+unchanged score > 0.25 it produced 5,485 fewer false boxes and 328 fewer
+true detections. v0.4.0 at score > 0.267653 returns the same number of
+false boxes and 19 more true detections, within noise.
+The Field downloader still selects v0.4.0 by default. Both models cost
+20.7 GFLOPs at 640 × 640, and [other detectors of this size](../README.md#how-vv-field-compares)
+report higher AP.
 
 New to the project? The [agent guide](agent-guide.md) maps questions to
 source code, controls and reproducible checks. Search all 295 entries
@@ -33,7 +37,7 @@ Training and smaller development studies have their own tables.
 | [VV Field v0.5.0](releases/field-0.5.0/README.md) | 40.929 | 5,903,772 | Optional research preview, same architecture and input |
 | [M68](research/foundations.md#f11) | 43.90 | 5,960,575 | Internal, one pass with partial stretch, voting and two refinement heads |
 | [S313](research/transfer.md#t18) | 44.18 | 6,096,624 | Internal, repeats early layers and fine heads |
-| [E60, 0.5.0a1](research/preview.md#e01) | **44.82** | 9,959,669 | Separate local preview, one 640 × 640 pass, weights unavailable publicly |
+| [E60](research/preview.md#e01) | **44.82** | 9,959,669 | Separate, larger research model and not a pre-release of v0.5.0. One 640 × 640 pass, weights unavailable publicly |
 
 The public rows come from [Field54](research/preview.md#e02), a paired
 comparison on one RTX 3090. In an earlier CUDA comparison E60 gained
@@ -51,7 +55,7 @@ inputs, weights or prediction files are unavailable in this checkout.
 
 | Question | Strongest evidence | Decision |
 |---|---|---|
-| Should v0.5.0 replace v0.4.0 by default? | [Eleven of twelve metrics rose](releases/field-0.5.0/README.md). Small-object recall fell 0.178 points. At score > 0.25 the new model lost 17 targets with both sides 20–30 px and gained one. | Keep the choice explicit. [Both transferred cutoffs](research/preview.md#e02) exceeded their false-positive budgets. |
+| Should v0.5.0 replace v0.4.0 by default? | [Eleven of twelve point estimates rose](releases/field-0.5.0/README.md), and two changes survive a correction for twelve comparisons. At an equal number of false boxes near the default cutoff the totals of true detections differ within noise, while about 300 objects are exchanged in each direction. COCO AP of the boxes above 0.25 is 39.630 against 39.684 for v0.4.0, a difference within noise. | Keep the choice explicit. [Both transferred cutoffs](research/preview.md#e02) exceeded their false-positive budgets. |
 | Can E60 replace v0.4.0? | [All 12 summary metrics improved](research/preview.md#e02), but at 0.25 E60 lost 108 formerly detected 20–30 px targets and added 49. | Keep E60 separate. [Optimized E60](research/preview.md#e13) missed all nine speed checks. |
 | Can extra training fix false alarms? | [Field48](research/preview.md#e06) cut false detections on technical backgrounds. In [Field49](research/preview.md#e07) all 45 evaluated configurations exceeded both transferred FP budgets on dev. | End these variants. [CUDA throughput](research/preview.md#e08) also fell beyond the 25% allowance. |
 | Can we keep the v0.4.0 graph? | [M50-A](research/preview.md#e11) lost 0.138 AP on dev. [Field51](research/preview.md#e14) improved low-contrast matches at 768 false boxes and lost matches at 76 versus the augmentation control. | Field51 stopped when thresholds failed to transfer. The preselected file passed all nine Field53 speed checks and went to Field54. |
@@ -75,8 +79,9 @@ question. [Origin 717](research/origin.md#o30) returned no verified score.
 ## How a detection is made
 
 The [released detector](../src/volokitin_vision/detectors/field/v04/model.py)
-starts from an [ImageNet-trained HGNetv2-B1](../DATASETS.md#vv-field-v040)
-feature extractor. VV Field adds a path for fine RGB contrast, shares
+starts from an [HGNetv2-B1](../DATASETS.md#vv-field-v040) feature
+extractor whose public weights were distilled on ImageNet-1k and images
+mined from ImageNet-22k. VV Field adds a path for fine RGB contrast, shares
 scene information among four scales and sends features in both directions
 through the pyramid. Each location predicts class scores and a distribution
 of distances to each of four box edges.
@@ -131,8 +136,9 @@ recall at a fixed false-positive budget. A square 1,024 input has
 - **Aerial detection** targets objects measuring 20–30 px in the
   original 4K or 8K frame. Report height, both sides and COCO small
   separately under the [drone protocol](research/protocol.md#drone-detection).
-- **2.0** aims to lead general object detection. The long-term
-  ambition is 65–70 AP. Leadership would require a current
+- **2.0** is a long-term ambition and not a plan with a date: to lead
+  general object detection at 65–70 AP. The released model scores 40.9.
+  Leadership would require a current
   [matched comparison](research/protocol.md#comparing-detectors)
   and an independent test.
 

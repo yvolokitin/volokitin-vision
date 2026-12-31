@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import platform
+import sys
+
 import numpy as np
 import torch
 from PIL import Image
@@ -15,8 +18,13 @@ from .model import FieldNet
 
 VERSION = "0.4.0"
 FORMAT = "vv-field-" + VERSION
-# The v0.5.0 release uses exactly the existing v0.4.0 checkpoint schema.
+# Both public releases share the v0.4.0 checkpoint schema, so the file content
+# says nothing about the release. Only the exact bytes identify one.
+V040_WEIGHTS = "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8"
 V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
+RELEASES = {V040_WEIGHTS: "0.4.0", V050_WEIGHTS: "0.5.0"}
+# Fine-tuned, re-saved or modified weights in the same format.
+CUSTOM = "custom"
 SIDE = 640
 OVERLAP = {448: 192, 640: 256}
 MARGIN = 4
@@ -47,6 +55,19 @@ def _categories(labels):
         ids.add(cid)
         names.add(name)
     return tuple(categories)
+
+
+def memory_format(device):
+    """Keep channels-last except on Apple Silicon CPUs, where it is several times slower.
+
+    Measured with torch 2.15 on arm64 macOS: one forward pass took 1.6-2.0 s
+    in channels-last and 0.20-0.25 s in the contiguous layout, with the same
+    boxes and classes and coordinates equal to within 0.003 px. Other
+    platforms keep the released layout and their results are unchanged.
+    """
+    if str(device).split(":")[0] == "cpu" and sys.platform == "darwin" and platform.machine() == "arm64":
+        return torch.contiguous_format
+    return torch.channels_last
 
 
 def prepare(image):
@@ -97,7 +118,7 @@ class Views:
 class FieldDetector:
     """One detection head per scale, with a single shared decoder for all modes."""
 
-    version = VERSION
+    version = CUSTOM
     architecture = FORMAT
     backend = "VV Field"
     dtype = "float32"
@@ -118,15 +139,20 @@ class FieldDetector:
             raise ValueError("Expected a portable VV Field v0.4.0 checkpoint")
         self.categories = _categories(record["categories"])
         net = load_state(FieldNet(len(self.categories)), record["state"])
-        self.net = net.to(device, memory_format=torch.channels_last).eval().requires_grad_(False)
+        self._memory_format = memory_format(device)
+        self.net = net.to(device, memory_format=self._memory_format).eval().requires_grad_(False)
         self.device = device
         self.weights_sha256 = sha256
-        if sha256 == V050_WEIGHTS:
-            self.version = self._vv_field_release = "0.5.0"
+        # A published release is named only for its exact file. Anything else
+        # in this format, including a re-saved release, reports "custom".
+        self._vv_field_release = RELEASES.get(sha256)
+        self.version = self._vv_field_release or CUSTOM
         self.info = dict(
             version=self.version,
+            verified_release=self._vv_field_release is not None,
             weights_sha256=sha256,
             parameters=sum(p.numel() for p in net.parameters()),
+            uniform_rgb_guard=True,
         )
 
     def frame_stats(self):
@@ -156,20 +182,29 @@ class FieldDetector:
         if not 1 <= len(images) <= self.max_batch_size:
             raise ValueError("VV Field requires batches of 1 to 8 images")
         pixels, sizes = zip(*(prepare(image) for image in images), strict=True)
+        # A view with exactly one color carries no object. Mid-gray views
+        # otherwise fill the output with confident boxes. Test the pixels
+        # before resizing, so a single changed channel keeps the normal path.
+        blank = [image.getcolors(maxcolors=1) is not None for image in images]
+        if all(blank):
+            return [(im.width / size[0], im.height / size[1], []) for im, size in zip(images, sizes, strict=True)]
+        # Keep the batch intact so the remaining views match an unguarded run.
         batch = torch.from_numpy(np.stack(pixels)).to(self.device).permute(0, 3, 1, 2)
+        batch = batch.contiguous(memory_format=self._memory_format)
         decoded = decode(self.net(batch), sizes, limit=PRE_NMS).cpu()
         if not torch.isfinite(decoded).all():
             raise ValueError("Nonfinite VV Field prediction")
         results = []
-        for image, size, rows in zip(images, sizes, decoded, strict=True):
+        for image, size, rows, empty in zip(images, sizes, decoded, blank, strict=True):
             rows = rows[rows[:, 5] > 0]
             kept = batched_nms(rows[:, :4], rows[:, 5], rows[:, 4], VIEW_IOU)[:MAX_BOXES_PER_VIEW]
-            results.append((image.width / size[0], image.height / size[1], rows[kept].tolist()))
+            found = [] if empty else rows[kept].tolist()
+            results.append((image.width / size[0], image.height / size[1], found))
         return results
 
     def predict_batch(self, images, score, *, input_size=None):
         if input_size not in (None, SIDE):
-            raise ValueError(f"VV Field v{self.version} requires input size 640")
+            raise ValueError("VV Field v0.4.0 and v0.5.0 checkpoints require input size 640")
         return [
             [Prediction(int(c), conf, (u * x, v * y, u * r, v * b)) for x, y, r, b, c, conf in rows]
             for u, v, rows in self._decoded(images)

@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import os
+import sys
 import urllib.request
 from http.client import HTTPException
 from io import BytesIO
@@ -14,6 +15,7 @@ from zipfile import BadZipFile, ZipFile
 
 V050 = "0.5.0"
 V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
+V050_ZIP = "8ce358ea4f4338f94f21bc05cf60354e8bea620290d837c68e2f4795b1ba9116"
 V050_URLS = (
     "https://github.com/yvolokitin/volokitin-vision/releases/download/"
     "vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt",
@@ -58,12 +60,32 @@ class _HTTPSRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, _https(newurl))
 
 
-def _verified(stream, expected):
+def _releases():
+    """Published files by digest. Read at call time so the pins stay in one place."""
+    return {
+        V050_WEIGHTS: V050,
+        V050_ZIP: V050,
+        CURRENT_WEIGHTS: CURRENT,
+        CURRENT_ZIP: CURRENT,
+        PREVIOUS_WEIGHTS: PREVIOUS,
+        PREVIOUS_ZIP: PREVIOUS,
+    }
+
+
+def _verified(stream, expected, variant_asked=False):
     data = stream.read(LIMIT + 1)
     if len(data) > LIMIT:
         raise ValueError(f"Archive exceeds {LIMIT / 2**20:g} MiB")
     digest = hashlib.sha256(data).hexdigest()
     if digest not in expected:
+        other = _releases().get(digest)
+        if other is not None:
+            # A genuine file of another release is not a damaged download.
+            raise ValueError(
+                f"Archive SHA-256 mismatch for the requested version. "
+                f"This file is VV Field {other}. Pass --version {other}"
+                + (" without --variant." if variant_asked else ".")
+            )
         raise ValueError("Archive SHA-256 mismatch")
     version, variant = expected[digest]
     return data, version, variant, digest
@@ -76,6 +98,7 @@ def _legacy_digest(variant):
 
 
 def _archive(variant, archive, version):
+    variant_asked = variant is not None
     if version not in (None, V050, CURRENT, PREVIOUS, LEGACY):
         raise ValueError(f"Unknown VV Field version: {version}")
     if variant is not None and variant not in VARIANTS:
@@ -89,6 +112,8 @@ def _archive(variant, archive, version):
     elif version == V050:
         expected = {V050_WEIGHTS: (V050, None)}
         urls = V050_URLS
+        if archive is not None:
+            expected[V050_ZIP] = (V050, None)
     elif version == PREVIOUS:
         expected = {PREVIOUS_ZIP: (PREVIOUS, None)}
         urls = PREVIOUS_URLS
@@ -110,7 +135,7 @@ def _archive(variant, archive, version):
         if not archive.is_file():
             raise ValueError(f"Expected a local release ZIP or .pt file: {archive}")
         with archive.open("rb") as stream:
-            return _verified(stream, expected)
+            return _verified(stream, expected, variant_asked)
 
     if os.getenv("HF_HUB_OFFLINE", "").strip().lower() in {"1", "yes", "on", "true"}:
         raise ValueError("HF_HUB_OFFLINE is enabled. Supply a local release with --archive.")
@@ -157,10 +182,11 @@ def fetch(output, variant=None, archive=None, *, version=None):
         if source_sha in (V050_WEIGHTS, CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
             checkpoint_sha = source_sha
             target.write_bytes(data)
-        elif version == CURRENT:
-            checkpoint_sha = CURRENT_WEIGHTS
+        elif version in (V050, CURRENT):
+            # Both release bundles carry the checkpoint under its published name.
+            checkpoint_sha = V050_WEIGHTS if version == V050 else CURRENT_WEIGHTS
             with ZipFile(BytesIO(data)) as bundle:
-                target.write_bytes(bundle.read(f"VV-Field-v{CURRENT}.pt"))
+                target.write_bytes(bundle.read(f"VV-Field-v{version}.pt"))
         else:
             with ZipFile(BytesIO(data)) as bundle:
                 manifest = json.loads(bundle.read("manifest.json"))
@@ -197,6 +223,13 @@ def main(argv=None):
         "--archive", type=Path, help="Published release ZIP or .pt, skip all downloads"
     )
     args = parser.parse_args(argv)
+    if args.version is None and args.variant is None and args.archive is None:
+        # The default predates v0.5.0. Say so, because the README leads with v0.5.0.
+        print(
+            f"No --version given. Fetching VV Field v{CURRENT}, the default. "
+            f"Pass --version {V050} for the v{V050} research preview.",
+            file=sys.stderr,
+        )
     try:
         print(json.dumps(fetch(**vars(args))))
     except ImportError as exc:

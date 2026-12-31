@@ -8,7 +8,7 @@ Use `volokitin-vision COMMAND --help` or `python -m volokitin_vision COMMAND --h
 Both entry points use the same [argument parser](../src/volokitin_vision/cli.py).
 Run `volokitin-vision --help` for the command list and
 `volokitin-vision --version` for the **installed package** version.
-The checkout builds `0.5.0`. The default Field download is **v0.4.0**.
+The checkout builds `0.5.1` (unreleased). The default Field download is **v0.4.0**.
 [Select v0.5.0 explicitly](package/README.md) using its local checkpoint.
 The checkpoint determines which Field model runs.
 
@@ -33,7 +33,8 @@ explains which studies to read first.
 
 ## Installation
 
-Use Python 3.11–3.13 in a virtual environment. Pick the installation
+Use Python 3.11–3.13 in a virtual environment. The source checkout also
+accepts 3.14. Pick the installation
 that covers the commands you need. The base install includes help for
 all six commands. See the [backend guide](backend.md#install) for setup.
 After a version change in [pyproject.toml](../pyproject.toml), repeat
@@ -78,13 +79,16 @@ has a dedicated Field interface.
 |---|---|
 | `--adapter NAME` | Defaults to `rfdetr`. Choose `field`, `detail`, `spatial` or an [installed plugin](adapters.md#registration) explicitly. |
 | `--device auto` | The built-in PyTorch resolver tries `cuda`, `mps`, then `cpu`. Use `--device cpu` for a reproducible CPU baseline on Panther Lake. The CLI has no XPU, NPU or OpenVINO option. |
-| `--checkpoint FILE` | Trusted local detector checkpoint. Use this for `field.pt` and trained `model.pt` files. |
+| `--checkpoint FILE` | Trusted local detector checkpoint. Use this for Field files such as `VV-Field-v0.5.0.pt` and for trained `model.pt` files. |
 | `--weights FILE` | Local adapter weights, for example RF-DETR Small COCO weights. Mutually exclusive with `--checkpoint`. |
 
-Field needs exactly one local file. The examples use `field.pt` for the
+Field needs exactly one local file. The examples use `VV-Field-v0.4.0.pt` for the
 default v0.4.0 download and `VV-Field-v0.5.0.pt` for the optional v0.5.0
-checkpoint. Both accept the same flags and defaults. The separate
-[E60 preview](backend.md#local-e60-preview) reports model version `0.5.0a1`
+checkpoint. Both accept the same flags and defaults. The adapter reports
+`0.4.0` or `0.5.0` only for the exact published file and `custom` for any
+other file in this format. The separate
+[E60 preview](backend.md#local-e60-preview) reports model version
+`e60-research-1`, formerly `0.5.0a1`,
 and accepts a pinned local file for whole-frame inference and evaluation.
 The public downloader has no E60, Origin or experimental drone weights.
 RF-DETR may download weights on first use. See
@@ -94,7 +98,7 @@ RF-DETR may download weights on first use. See
 
 ```sh
 volokitin-vision classes
-volokitin-vision classes --adapter field --checkpoint field.pt
+volokitin-vision classes --adapter field --checkpoint VV-Field-v0.4.0.pt
 ```
 
 The first command prints the static RF-DETR table of 80 COCO classes
@@ -107,8 +111,8 @@ differ from head indices.
 
 ```sh
 volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --json result.json
-volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --device cpu --classes person "traffic light" --json boxes.json --overlay marked.jpg
-volokitin-vision predict photo.jpg --adapter field --checkpoint field.pt --mode tiled --tile-size 448 --overlap 192 --coco detections.json --image-id 8
+volokitin-vision predict photo.jpg --adapter field --checkpoint VV-Field-v0.4.0.pt --device cpu --classes person "traffic light" --json boxes.json --overlay marked.jpg
+volokitin-vision predict photo.jpg --adapter field --checkpoint VV-Field-v0.4.0.pt --mode tiled --tile-size 448 --overlap 192 --coco detections.json --image-id 8
 ```
 
 Supply one 8-bit image. The primary JSON uses upright source pixel
@@ -144,7 +148,7 @@ exports. See [output details](backend.md#reading-and-saving-results).
 ## Train
 
 ```sh
-volokitin-vision train --adapter field --checkpoint field.pt --dataset my_dataset --output-dir trained --epochs 1 --batch-size 2 --seed 42
+volokitin-vision train --adapter field --checkpoint VV-Field-v0.4.0.pt --dataset my_dataset --output-dir trained --epochs 1 --batch-size 2 --seed 42
 ```
 
 Both `train` and `evaluate` require `--dataset ROOT` with `train/` and
@@ -165,9 +169,9 @@ image. Keep related scenes in one split. See the
 
 With Field v0.4.0 and v0.5.0, omit crop and visibility options. Training uses whole
 images, freezes the feature extractor and batch statistics and updates
-the detection heads. With a v0.5.0 parent, the report records
-`parent_version` alongside `parent_sha256`. The new checkpoint is a
-custom model. MPS falls back to CPU for this training step.
+the detection heads. The report records `parent_version` (`0.4.0`,
+`0.5.0` or `custom`) alongside `parent_sha256`. The new checkpoint is a
+custom model and reports the version `custom`. MPS falls back to CPU for this training step.
 Loading a checkpoint starts a fresh optimizer. Spatial can also start
 from a checkpoint. RF-DETR and DetailNet reject `train --checkpoint`.
 E60 cannot train through this CLI.
@@ -196,14 +200,20 @@ metrics appear as `null`.
 ## Evaluate-coco
 
 ```sh
-volokitin-vision evaluate-coco --checkpoint field.pt --root coco --output evaluation --batch-size 8
+volokitin-vision evaluate-coco --checkpoint VV-Field-v0.4.0.pt --root coco --output eval040 --batch-size 8
 volokitin-vision evaluate-coco --checkpoint VV-Field-v0.5.0.pt --root coco --output eval050 --batch-size 1
 ```
 
 The first example uses the default batch size. The second uses the
-v0.5.0 release setting. For a [paired COCO comparison](backend.md#compare-the-two-public-checkpoints-on-coco),
+v0.5.0 release setting. The command turns off TF32 and automatic mixed
+precision and records the precision settings it read and the environment
+in `report.json`. For a [paired COCO comparison](backend.md#compare-the-two-public-checkpoints-on-coco),
 use batch size one for both checkpoints. The command selects Field
 automatically. Omit `--adapter`.
+
+PyTorch precision settings apply to the whole process. Run concurrent
+evaluations in separate CLI processes. In Python, keep unrelated PyTorch
+computations out of the evaluation process while it changes these settings.
 
 | Option | Meaning |
 |---|---|
@@ -235,14 +245,15 @@ The first command downloads v0.4.0. The second selects v0.5.0 explicitly.
 The third verifies and copies a local v0.5.0 file without a network request.
 
 ```sh
-python -m tools.fetch_field --output field.pt
+python -m tools.fetch_field --output VV-Field-v0.4.0.pt
 python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt
 python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --output verified050.pt
 ```
 
-For v0.5.0, `--archive` accepts only the published `.pt`. If you have the
-bundle, extract it first. For v0.4.0, the original ZIP and the `.pt` both
-work. The downloader rejects a digest mismatch. A v0.5.0 request never
+With `--archive`, the published `.pt` and the release ZIP both work for
+v0.4.0 and v0.5.0. A genuine file passed with another `--version` is named
+in the error. Without `--version` the downloader fetches v0.4.0 and says
+so on standard error. The downloader rejects a digest mismatch. A v0.5.0 request never
 falls back to v0.4.0. The `--version` option belongs to the downloader
 here. Select the checkpoint file itself when running `predict`.
 

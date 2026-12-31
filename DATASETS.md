@@ -63,25 +63,43 @@ the exponential moving average of the weights.
 
 The training comparison (E14 in `docs/research/preview.md`) divided 110,607
 COCO train2017 images into 102,415 for fitting, 4,096 for calibration and
-4,096 for checking threshold transfer. The parent model may have seen
-these images. Each fitting image appeared four times at original contrast
+4,096 for checking threshold transfer. All 110,607 images belong to the
+115,753 images used to train v0.4.0. The calibration and transfer panels
+are held out from the v0.5.0 fine-tuning only, not from the parent model,
+so cutoffs fixed on them are probably optimistic. Each fitting image appeared four
+times at original contrast
 and four times at half contrast. The frozen parent on the original image
 supplied additional class and localization targets.
 
 Both released checkpoints were evaluated on the same 5,000 val2017
-images using fixed weights and thresholds. This benchmark has informed
-earlier research. See the [paired comparison](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0-comparison.csv)
+images using fixed weights and thresholds. This benchmark has been scored
+repeatedly in earlier research, including the selection of earlier
+releases, and no untouched test set exists for this comparison. See the
+[paired comparison](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0-comparison.csv)
 and [external checks](#additional-evaluation-data). The v0.5.0 code and
 weights use Apache-2.0. See the [release notice](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/NOTICE) and the original
-[COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
+[COCO terms](https://cocodataset.org/dataset/termsofuse.htm). The
+license covers the author's rights. The terms of ImageNet and COCO,
+described under v0.4.0, apply to this checkpoint in the same way.
 The SHA-256 of `VV-Field-v0.5.0.pt` is
 `86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698`.
 
 ### VV Field v0.4.0
 
 The detector uses [HGNetv2-B1](https://huggingface.co/timm/hgnetv2_b1.ssld_stage2_ft_in1k/tree/ec7014d7f1d0dd1ea2bf3012bc51dc95c5919fd2)
-initialized from ImageNet classification weights. Detection training used 115,753
-[COCO train2017](https://cocodataset.org/#download) images for 100 epochs.
+initialized from classification weights that timm publishes under
+Apache-2.0. The upstream card lists ImageNet-1k and ImageNet-22k.
+According to the [PaddleClas documentation](https://github.com/PaddlePaddle/PaddleClas/blob/release/2.6/docs/zh_CN/models/ImageNet1k/PP-HGNetV2.md),
+the weights were trained with SSLD distillation on ImageNet-1k plus images
+mined from ImageNet-22k and then fine-tuned on ImageNet-1k. The teacher
+is not documented. ImageNet is provided for non-commercial research and
+educational use. Projects such as timm and torchvision advise checking
+whether dataset terms affect your use of pretrained weights.
+
+Detection training used 115,753
+[COCO train2017](https://cocodataset.org/#download) images for 100 epochs
+and no other detection data. COCO annotations are under CC BY 4.0, and the
+images remain under their Flickr terms.
 The [released checkpoint](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/f362238c60880c22f2bf9c29e63ff21e7066fb7a)
 contains the final exponential moving average. Its SHA-256 is
 `04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8`.
@@ -94,7 +112,9 @@ and the [COCO terms](https://cocodataset.org/dataset/termsofuse.htm).
 
 ### E60 and Origin research data
 
-The local E60 preview started from HGNetv2-B2 with ImageNet initialization.
+The local E60 preview started from HGNetv2-B2 with the timm weights
+`hgnetv2_b2.ssld_stage2_ft_in1k`, which have the same ImageNet-1k and
+ImageNet-22k distillation history as the B1 weights above.
 The checkpoint comparison used one 100-epoch COCO run and selected the
 epoch-60 weights after normalization and refinement. The source repository
 identifies the backbone in `NOTICE`. The weight license for
@@ -141,12 +161,21 @@ train2017 images. The release uses the highest-scoring of four continuations
 on val2017. This selection makes the score exploratory.
 Evaluation used the 5,000 val2017 images and original COCO instance annotations.
 
-These earlier models retain their original [weight terms](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/784f196475916919d8131a6404f648b3e171dfcf/README.md). Review the
+No separate license was published for these earlier weights. Their
+[release note](https://huggingface.co/yuravolokitin/vv-field-coco80/blob/784f196475916919d8131a6404f648b3e171dfcf/README.md)
+applies Apache-2.0 to the code and makes no general statement for the
+weights. The Hugging Face repository that hosts them carries a repository-level
+`apache-2.0` tag, and no statement says whether it extends to these weights.
+No license was found at the official VisDrone source. Review the
 [TorchVision weight notice](https://docs.pytorch.org/vision/stable/models.html),
 [VisDrone release](https://github.com/VisDrone/VisDrone-Dataset) and
 [COCO terms](https://cocodataset.org/dataset/termsofuse.htm) for your intended use.
 
 ## Additional evaluation data
+
+The table lists uses and limits. It does not state the license of each
+source, and some sources restrict commercial use. Check the terms at each
+link before you use or redistribute the data.
 
 | Source | Use and limits |
 |---|---|
@@ -157,6 +186,8 @@ These earlier models retain their original [weight terms](https://huggingface.co
 | [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution/tree/9acdfe44b5612d4ec137d6b73c2ba58d1d6ebcfb/8K) | Four native 7680 × 4320 images. Local person labels are preliminary. Two Griffith Observatory frames share people and account for 190 of 192 labels. |
 | [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 updates of the v0.1.0 parent used these data. Retain the original categories and ignore regions for evaluation. |
 | [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | The FloorballGame regression uses RGB frames and v1.1 normalized boxes projected to source pixels. The upstream data are distributed under CC BY 4.0. |
+| PASCAL VOC 2007 | An outside check with a paired bootstrap in the Panther Lake series, `experiments/ptl01` in the source repository. |
+| [D-FINE](https://github.com/Peterande/D-FINE) | D-FINE-S and D-FINE-L serve as a reference detector and a training-only feature target in the same series. Code and COCO weights are under Apache-2.0 by their authors. |
 
 ## Okutama-Action sample audit
 

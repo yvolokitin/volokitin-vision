@@ -29,6 +29,7 @@ def _field(**options):
 
 
 _FACTORIES = {"rfdetr": _rf, "detail": _detail, "spatial": _spatial, "field": _field}
+_EXTRAS = {"rfdetr": "rfdetr", "detail": "detail", "spatial": "detail", "field": "field"}
 
 
 def register_adapter(name, factory):
@@ -48,4 +49,15 @@ def load_model(adapter="rfdetr", *, device="auto", weights=None, checkpoint=None
         if len(entries) != 1:
             raise ValueError(f"Unknown or ambiguous adapter {adapter!r}. Built-ins: {sorted(_FACTORIES)}")
         factory = entries[0].load()
-    return Model(factory(device=device, weights=weights, checkpoint=checkpoint))
+    try:
+        return Model(factory(device=device, weights=weights, checkpoint=checkpoint))
+    except ImportError as exc:
+        extra = _EXTRAS.get(adapter)
+        if extra is not None:
+            # The message stays intact for callers that match it. The note
+            # appears in the traceback.
+            note = f"The {adapter!r} adapter needs the optional '{extra}' dependencies of volokitin-vision."
+            if adapter == "rfdetr" and (weights is not None or checkpoint is not None):
+                note += ' For a VV Field checkpoint call load_model("field", ...).'
+            exc.add_note(note)
+        raise

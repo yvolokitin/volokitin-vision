@@ -42,7 +42,7 @@ Of the four v0.1.0 models, Wide-Rank has the highest overall COCO AP. Wide score
 objects. Base was fastest on the station. These are research weights.
 See [training sources and terms](../DATASETS.md#vv-field-coco-80-model-provenance).
 
-From a current checkout, use Python 3.11–3.13 and a new checkpoint path.
+From a current checkout, use Python 3.11–3.14 and a new checkpoint path.
 The downloader verifies the archive against [cocolab.csv](cocolab.csv)
 and extracts the tensors with local code. It never imports Python from
 the downloaded ZIP. Add `--archive /path/to/VV-COCO-wide-rank.zip` to

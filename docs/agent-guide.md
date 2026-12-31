@@ -18,7 +18,7 @@ still use v0.4.0. E60 is a separate internal detector.
 
 ## Five minutes before proposing new work
 
-From the checkout root, with Python 3.11–3.13, the research search needs
+From the checkout root, with Python 3.11–3.14, the research search needs
 only the standard library. The [index](research/index.md) and its linked
 Markdown chapters are the database.
 
@@ -63,14 +63,21 @@ python -m tools.research find "calibration" --json
 - **Paired val2017 results.** On 5,000 images v0.4.0 scored 40.773 box AP
   and v0.5.0 scored 40.929. Both used one 640 pass, FP32 with TF32 off,
   batch size one and up to 100 detections per image across classes.
-  Eleven of twelve aggregate metrics rose. Small-object AR fell by 0.178
-  points. The 95% paired image bootstrap interval for the AP difference
-  was +0.055 to +0.247 points overall and −0.300 to +0.429 for small objects.
+  Eleven of twelve point estimates rose. Two changes survive a correction
+  for twelve comparisons, AP and large-object AR. The −0.178 for
+  small-object AR is within noise. The 95% paired image bootstrap interval
+  for the AP difference was +0.055 to +0.247 points overall and −0.300 to
+  +0.429 for small objects.
 - **Fixed scores and budgets.** At `score > 0.25` and IoU ≥ 0.50, v0.5.0
   lost 505 previous matches and added 177. False boxes fell by 5,485,
-  and 111 fewer images had a false box. Both models exceeded both
-  transferred budgets. At exactly 500 or 5,000 false boxes v0.5.0 found
-  343 or 230 more objects, while 19 or 46 more images had a false box.
+  and 111 fewer images had a false box. This reflects a lower score scale:
+  v0.4.0 at `score > 0.267653` returns the same 42,533 false boxes with
+  26,451 matches against 26,432, a difference within noise. The matched
+  sets still differ by 302 objects lost and 283 gained. Both models
+  exceeded both transferred budgets, whose cutoffs came from images in
+  the v0.4.0 training set. At exactly 500 or 5,000 false boxes v0.5.0
+  found 343 or 230 more objects. The 46 more images with a false box at
+  5,000 exceed noise. The 19 more at 500 do not.
   These two retrospective counts give no deployable threshold.
 - **Other studies.** [E60](research/preview.md#e01) reached 44.82 AP in
   a separate experiment. The Origin 1.0 goal is 51 AP with one model,
@@ -122,9 +129,11 @@ python -m volokitin_vision predict ../photo.jpg --adapter field --device cpu --c
 ```
 
 For [offline use](package/README.md), take the wheel and checkpoint from
-the release bundle. GitHub's automatic source archives refer to the tag's
-base revision. The source-only downloader accepts an extracted v0.5.0
-`.pt` with `--version 0.5.0 --archive PATH`. Keep the original bytes.
+the release bundle. GitHub's automatic source archives for the release tag
+contain commit `c77f631`, which cannot identify v0.5.0. The wheel matches
+commit `ead3567`. The source-only downloader accepts the v0.5.0 `.pt` or
+the release ZIP with `--version 0.5.0 --archive PATH`. Keep the original
+bytes. Any other file in this format reports the version `custom`.
 The SHA-256 digest distinguishes this checkpoint within the v0.4.0 format.
 Use [evaluate-coco](commands.md#evaluate-coco) with separate new output
 directories to compare full COCO metrics. Single-photo differences alone

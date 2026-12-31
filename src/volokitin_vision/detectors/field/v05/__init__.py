@@ -1,4 +1,8 @@
-"""Local inference for the separate E60 research preview."""
+"""Local inference for the separate E60 research preview.
+
+This directory holds the E60 research model. The published VV Field v0.5.0
+checkpoint is a different, smaller network and runs through ``..v04``.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +18,9 @@ from ..net import load_state
 from .decode import MAX_BOXES_PER_VIEW, PRE_NMS, VIEW_IOU, Match, Strip, adjust, describe, gather, rows
 from .model import FieldNet
 
-VERSION = "0.5.0a1"
+# Named after the checkpoint format. Reports written before package 0.5.1
+# carry the earlier label "0.5.0a1", which never denoted an alpha of v0.5.0.
+VERSION = "e60-research-1"
 FORMAT = "VV-Field-E60/research-1"
 WEIGHTS_SHA256 = "0cd7d5ffaf959d3ec581487ca9e5a412fa1afcfb632720abec9bbaafa1d86b93"
 BN_SHA256 = "bb8dd5d7fb328e4cf4090cd7cd6f84dfdc5a5cdbb3b060ae401d115d62916471"

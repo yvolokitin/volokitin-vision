@@ -25,13 +25,16 @@ print([(c.category_id, c.name) for c in model.categories])
 The [Field loader](../src/volokitin_vision/detectors/field/__init__.py)
 reads and hashes the same file contents. The [v0.5.0 checkpoint](releases/field-0.5.0/MODEL-CARD.md#checkpoint)
 shares the `vv-field-0.4.0` format with v0.4.0. The adapter reports
-`0.5.0` only for the exact published digest. A different file with the
-same name cannot establish that identity. Use the downloader to verify
+`0.5.0` or `0.4.0` only for the exact published digest and `custom` for
+any other file in this format, including fine-tuned and re-saved weights.
+A different file with the same name cannot establish that identity and
+raises a warning. Use the downloader to verify
 release files before loading. Both releases use whole-image inference
 by default, support head fine-tuning and offer experimental tiling.
 
 The [E60 preview](backend.md#local-e60-preview) has a separate checkpoint
-format and reports `0.5.0a1`. Its local adapter supports whole-image
+format and reports `e60-research-1`, formerly `0.5.0a1`. It is a separate
+model and not a pre-release of v0.5.0. Its local adapter supports whole-image
 prediction and evaluation only. The Field downloader defaults to v0.4.0
 and requires `--version 0.5.0` to fetch the newer public checkpoint.
 
@@ -129,9 +132,10 @@ The [training runner](../src/volokitin_vision/training/__init__.py) checks
 the category map, hashes the checkpoint, writes `config.json` and
 `report.json`, then publishes the completed directory. See the
 [Field class transfer code](../src/volokitin_vision/detectors/field/v04/train.py)
-for an implementation. When starting from the v0.5.0 release, the report
-records `parent_version` and `parent_sha256` separately from the trained
-model's `checkpoint_sha256`. The new file keeps the v0.4.0 format.
+for an implementation. The report records `parent_version` (`0.4.0`,
+`0.5.0` or `custom`) and `parent_sha256` separately from the trained
+model's `checkpoint_sha256`. The new file keeps the v0.4.0 format and
+reports the version `custom`.
 
 ## Experimental models
 

@@ -34,7 +34,8 @@ digest check.
 Use the **current checkout** with `tools.fetch_field --version 0.5.0`
 support. For a wheel-only installation use the [release bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)
 and [its instructions](releases/field-0.5.0/RELEASE-NOTES.md). GitHub's
-automatic source archives point to the model tag's base revision.
+automatic source archives for the release tag contain commit `c77f631`,
+which cannot identify v0.5.0.
 
 From the checkout root, use a fresh folder outside Git. Set `$photo`
 to your own picture. These commands create an isolated environment,
@@ -70,7 +71,8 @@ Compare classes, scores and coordinates on the original image. Both commands
 use a single 640 × 640 view and keep scores strictly above 0.25. On 5,000
 COCO val2017 images the [paired AP measurement](releases/field-0.5.0/MODEL-CARD.md)
 rose from 40.773 to 40.929 without applying that cutoff. At 0.25 the new
-checkpoint had [5,485 fewer false boxes and 328 fewer true detections](releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
+checkpoint had [5,485 fewer false boxes and 328 fewer true detections](releases/field-0.5.0/VV-Field-v0.5.0-points.csv),
+because its scores run slightly lower. v0.4.0 at 0.267653 returns the same number of false boxes.
 Evaluate misses and affected frames on representative labeled scenes
 before switching. The comparison does not establish accuracy on tiles,
 after fine-tuning or on native 4K and 8K footage.

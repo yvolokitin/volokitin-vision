@@ -7,6 +7,7 @@ from dataclasses import replace
 from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -93,6 +94,22 @@ class Field04Training(unittest.TestCase):
         )
         self.assertTrue(self.net.training)
 
+    def test_report_names_a_release_parent(self):
+        from volokitin_vision.detectors.field import v04
+
+        self.dataset(crowd=False)
+        self.source()
+        digest = hashlib.sha256(self.parent.read_bytes()).hexdigest()
+        with patch.dict(v04.RELEASES, {digest: "0.5.0"}):
+            source = load_model("field", device="cpu", checkpoint=self.parent)
+            self.assertEqual(source.adapter.version, "0.5.0")
+            run = source.train(self.root, 1, self.root / "out", require_groups=True)
+        report = json.loads(run.report.read_text())
+        self.assertEqual((report["version"], report["parent_version"]), ("custom", "0.5.0"))
+        config = json.loads((run.checkpoint.parent / "config.json").read_text())
+        self.assertEqual((config["version"], config["parent_version"]), ("custom", "0.5.0"))
+        self.assertEqual(run.model.adapter.version, "custom")
+
     def test_fit_and_reload_without_parent_checkpoint(self):
         import torch
 
@@ -108,6 +125,11 @@ class Field04Training(unittest.TestCase):
         )
         self.assertEqual(report["settings"]["lr"], 0.0003)
         self.assertEqual(report["copied_classes"], ["person"])
+        # The trained file is no release, and neither is this parent.
+        self.assertEqual((report["version"], report["parent_version"]), ("custom", "custom"))
+        self.assertEqual(run.model.adapter.version, "custom")
+        config = json.loads((run.checkpoint.parent / "config.json").read_text())
+        self.assertEqual((config["version"], config["parent_version"]), ("custom", "custom"))
         self.assertEqual(report["steps"], 1)
         self.assertGreater(report["history"][0]["valid_loss"], 0)
         packet = torch.load(run.checkpoint, weights_only=True, map_location="cpu")

@@ -6,11 +6,15 @@
 
 **30 December 2026.** The [public v0.5.0 research preview](../releases/field-0.5.0/README.md)
 uses the [compact model from Field51](#e14). It keeps the v0.4.0
-architecture and changes the four prediction heads. At the default
-score cutoff it returned fewer false boxes and missed more objects.
-The Field downloader still selects v0.4.0 by default.
+architecture and changes the four prediction heads. Its scores run
+slightly lower, so at the unchanged default cutoff it returned fewer
+boxes, true and false. v0.4.0 at a cutoff of 0.267653 returns the same
+number of false boxes and 19 more true detections, within noise. The Field
+downloader still selects v0.4.0 by default.
 
-[E60](#e01) is a larger B2 model identified as **0.5.0a1**. Its
+[E60](#e01) is a larger B2 model. Its adapter reports **e60-research-1**.
+Before package 0.5.1 the label was 0.5.0a1, which never denoted an alpha
+of the published v0.5.0. Its
 [implementation](../../src/volokitin_vision/detectors/field/v05/__init__.py)
 is public. Its weights remain internal. Its AP and [speed measurements](#e13)
 apply only to E60. The numbered release trials below are distinct
@@ -52,7 +56,7 @@ scoring for one set of weights. Training variability remains unknown.
 30 December, v0.5.0 gained 0.156 AP over v0.4.0 on all 5,000 val2017
 images. Both ran one 640 × 640 view, batch one, FP32 with TF32 disabled
 on an RTX 3090. The comparison used fixed weights and thresholds.
-Earlier work had used this benchmark. Independent reviewers rescored
+Earlier work had used this benchmark. Separate automated checks rescored
 the predictions with COCOeval and checked matched object IDs separately.
 
 | Field54 | v0.4.0 | v0.5.0 |
@@ -66,9 +70,14 @@ At score > 0.25 and IoU ≥ 0.50 the new model lost 505 previous
 matches and added 177. Matching used one box per target in descending
 score order within each image and class, with same-class crowd handling.
 Among the 806 narrow targets it lost 17 and added one. At matched
-budgets of 500 and 5,000 false boxes it gained 343 and 230 matches,
-while 19 and 46 more images contained a false detection. These are
-retrospective comparisons. Both models exceeded both budgets when
+budgets of 500 and 5,000 false boxes it gained 343 and 230 matches
+(intervals +181 to +679 and +161 to +340), while 19 and 46 more images
+contained a false detection. Only the 46 exceed image-sampling noise.
+Near the default cutoff the totals differ within noise: v0.4.0 at
+score > 0.267653 returns the same 42,533 false boxes with 26,451 matches
+against 26,432. The models still find different objects: 302 lost and 283
+gained, with false boxes on 45 fewer images (interval −66 to −25).
+These are retrospective comparisons. Both models exceeded both budgets when
 using the [frozen calibration thresholds](#e14). At the strict and
 standard settings v0.5.0 produced 966 and 9,037 false boxes respectively,
 versus 953 and 9,176 for v0.4.0. See the
@@ -304,12 +313,28 @@ transfer, background checks and API compatibility. The resource limits
 were 10 million parameters, 45 MB of weights and at least 75% of
 v0.4.0 throughput, with any memory increase explained.
 
-The [compact checkpoint](#e14) improved 11 of 12 metrics. Small-object
-AR fell 0.178 points and AP fell in 27 classes. In 1,000 paired image
+The [compact checkpoint](#e14) improved 11 of 12 point estimates. Two
+changes survive a correction for twelve comparisons. Small-object AR fell
+0.178 points, within noise, and AP fell in 27 classes. In 1,000 paired image
 resamples the 95% intervals for the gains were +0.055 to +0.247 for
 overall AP and −0.300 to +0.429 for small AP. The latter remains
 uncertain. These intervals omit variation across training runs and
 dependence between images of one scene.
+
+| Criterion from the 24 December plan | Outcome |
+|---|---|
+| Higher box AP | Met. +0.156, interval +0.055 to +0.247 from image resampling of one training run |
+| Higher small-object AP | Not established. +0.056, interval −0.300 to +0.429 |
+| Review of 12 metrics and class losses | Eleven point estimates rose. Small-object AR fell 0.178, within noise. AP fell in 27 classes |
+| Threshold transfer | Not met in Field51, on the dev panel in Field52 or on val2017 in Field54 |
+| Background checks | Incomplete. 23 automatically screened images, no human confirmation |
+| API compatibility | Met. Same checkpoint format, adapter, flags and defaults as v0.4.0 |
+| Throughput and memory | Met on an RTX 3090 in Field53. Not measured for the packaged wheel |
+| Outside the plan: tiles and fine-tuning | Not evaluated |
+
+[Field51](#e14) stopped at its primary check on 29 December. Publishing
+the checkpoint as an explicitly selected preview was a separate decision
+on 30 December.
 
 The [model card](../releases/field-0.5.0/MODEL-CARD.md) reports two
 additional checks at 0.25. On 530 Weather images the new model lost
@@ -451,8 +476,8 @@ and localization in C and D.
 | Half the examples at half contrast | B | D |
 
 The trial reserved 102,415 train2017 images for fitting and two sets
-of 4,096 for calibration and transfer. The original weights may have
-seen these photographs. In B and D each training image appeared four
+of 4,096 for calibration and transfer. The original weights were
+trained on these photographs. In B and D each training image appeared four
 times clean and four times at half contrast. The first-epoch screen
 passed across three seeds. All twelve runs reached epoch eight.
 
@@ -472,7 +497,10 @@ share the same images.
 
 **Why Field51 stopped.** D passed eight of twelve checks. It cleared
 the minimum mean gain of 0.10 dev AP over v0.4.0 and preserved small
-AP and clean hits at both budgets. On weakened dev images at 768 FP,
+AP and clean hits at both budgets. For 768 images the standard error of a
+paired AP difference is about 0.13 to 0.14, estimated by resampling 768 val2017
+images for the v0.4.0 and v0.5.0 pair and not on the dev panel, so the
+0.10 gate alone was weak evidence. On weakened dev images at 768 FP,
 it had to beat v0.4.0 and B on average and B in at least two pairs.
 It also beat these two controls on weakened transfer images at the
 standard cutoff. Each model took two fixed cutoffs from 4,096 clean

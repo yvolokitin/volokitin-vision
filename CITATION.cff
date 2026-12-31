@@ -1,14 +1,18 @@
 cff-version: 1.2.0
-message: "Cite this software with the Git revision used in your experiment. For VV Field, also record the model version."
+message: "Cite this software with the Git revision used in your experiment. For VV Field, also record the model version, the checkpoint SHA-256 and the evaluation settings."
 type: software
 title: "Volokitin Vision"
+abstract: "Local object detection, evaluation and fine-tuning with the VV Field COCO-80 research detectors and RF-DETR Small."
 authors:
   - family-names: "Volokitin"
     given-names: "Yura"
 version: "0.5.0"
+date-released: 2026-12-30
 repository-code: "https://github.com/yvolokitin/volokitin-vision"
+url: "https://github.com/yvolokitin/volokitin-vision#readme"
 license: Apache-2.0
 keywords:
   - object detection
-  - high-resolution images
   - computer vision
+  - COCO
+  - research preview

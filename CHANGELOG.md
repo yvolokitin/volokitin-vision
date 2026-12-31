@@ -1,5 +1,61 @@
 # Changelog
 
+## Python package 0.5.1 · unreleased
+
+Changes in the source checkout since the 0.5.0 wheel. The model files are
+the same.
+
+- Identify both published checkpoints by SHA-256. Any other file in the
+  v0.4.0 format now reports `custom` with `verified_release: false`
+  instead of `0.4.0`. A file named after a release that holds other bytes
+  raises a warning. The evaluation report adds `model_version` for the
+  exact v0.4.0 file as well.
+- Fine-tuned checkpoints report `custom`. Their `config.json` and
+  `report.json` carry the same label and always record `parent_version`:
+  `0.4.0`, `0.5.0` or `custom`.
+- Rename the E60 adapter label from `0.5.0a1` to `e60-research-1`. E60 is a
+  separate model and not a pre-release of v0.5.0. Reports written earlier
+  carry the old label.
+- Return no boxes for a view of one exact color in the v0.4.0 and v0.5.0
+  adapter, as the E60 adapter already did. Gray areas inside a frame,
+  such as padding added by the caller, still produce false boxes.
+- Use the contiguous memory layout on Apple Silicon CPUs. On one such
+  machine a forward pass with decoding took 0.22 s instead of 1.57 s on one
+  thread. The order and classes of the boxes were the same and coordinates
+  agreed to within 0.003 px, so `predictions_sha256` from such a CPU
+  differs from one written by package 0.5.0. Other platforms keep the
+  earlier layout and their results are unchanged.
+- `evaluate-coco` runs in FP32. It turns off TF32 and reduced precision in
+  CUDA and oneDNN, suspends automatic mixed precision, and puts every
+  setting back afterwards, so a setting that followed a broader one follows
+  it again. `report.json` records the `precision` (`FP32` or `mixed`) and
+  `tf32` settings read from PyTorch during the run, with the Python,
+  platform and package versions.
+  On PyTorch 2.9 and later, code that reads the older
+  `torch.backends.cudnn.allow_tf32` flag during the evaluation can get an
+  error from PyTorch.
+- `tools.fetch_field` accepts the v0.5.0 release ZIP with `--archive`, names
+  the release when a genuine file meets another `--version`, and prints a
+  notice when it falls back to the v0.4.0 default.
+- The CLI names both install routes when optional dependencies are missing
+  and suggests `--adapter field` when a local file was given. `load_model`
+  adds a shorter note to its exception. With RF-DETR installed, a VV Field
+  file passed to the default adapter via `--checkpoint` is named as such. A damaged, cut,
+  empty or foreign file, a TorchScript archive included, gets a plain
+  message without a traceback and without PyTorch's advice to load it
+  another way.
+- Accept Python 3.14. Describe the package without "high-resolution" until
+  tiled detection is validated for v0.5.0.
+- Add an opt-in test that opens the published weights,
+  `tests/test_field_release_weights.py`.
+- Correct the documentation after an internal audit with automated checks
+  and a second review: the score-scale shift at the default cutoff with the
+  matched cutoffs 0.267653 and 0.232265, the objects exchanged at those
+  cutoffs, significance of the twelve metrics, the per-class observations,
+  the calibration panel, pretraining of the feature extractor, a comparison
+  with other detectors and the status of the fine-tuning trial.
+  See the [errata](docs/releases/field-0.5.0/README.md#errata-since-publication).
+
 ## Python package 0.5.0 · 30 December 2026
 
 - Select VV Field v0.5.0 explicitly with `VV-Field-v0.5.0.pt`. The Field
@@ -13,11 +69,15 @@
 
 - [VV Field v0.5.0 · Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
   reached 40.929 box AP on COCO val2017, up 0.156 points over v0.4.0
-  with the same 5,903,772 parameters. At the default score cutoff of
-  0.25 it returned 5,485 fewer false boxes and 328 fewer true detections.
-  Small-object recall fell by 0.178 points. See the [paired results and
-  limitations](docs/releases/field-0.5.0/README.md). The code and checkpoint
-  use Apache-2.0. Extract the ZIP and install the included wheel.
+  (95% interval +0.06 to +0.25) with the same 5,903,772 parameters. Its
+  scores run slightly lower. At the unchanged default cutoff of 0.25 it
+  returned 5,485 fewer false boxes and 328 fewer true detections. v0.4.0
+  returns the same number of false boxes at a cutoff of 0.267653, with 19
+  more true detections, within noise. The 0.178-point drop in
+  small-object recall is within image-sampling noise. See the [paired
+  results and limitations](docs/releases/field-0.5.0/README.md). The code
+  and checkpoint use Apache-2.0. Extract the ZIP and install the included
+  wheel.
 
 - [VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)
   reached 40.77 box AP on COCO val2017 with 5,903,772 parameters.
@@ -50,6 +110,9 @@ See [installation from source](docs/backend.md#install).
 
 ### 0.5.0a1 · earlier development
 
+0.5.0a1 was the package version of the checkout during this work. Until
+package 0.5.1 the same string also served as the E60 adapter label.
+
 - Added local inference and COCO evaluation for the E60 preview, with
   checkpoint verification and empty output for uniform RGB frames.
   [Preview instructions and limitations](docs/backend.md#local-e60-preview).
@@ -71,6 +134,10 @@ See [installation from source](docs/backend.md#install).
 
 ### Earlier checkout changes
 
+- Since the v0.4.0 tag, `predict` no longer defaults `iou` to 0.5 for every
+  adapter. VV Field v0.4.0, v0.5.0 and E60 use a fixed 0.55 in whole mode
+  and reject another value. Other cases keep 0.5. Fine-tuning takes its
+  default `lr` from the adapter: 0.0003 for VV Field and 0.0001 otherwise.
 - Integrated the v0.4.0 checkpoint with the CLI and Python API. The downloader
   defaults to v0.4.0. Use `--version 0.2.0` or `--version 0.1.0` for prior releases.
   Added head fine-tuning, portable custom weights and `evaluate-coco` for the

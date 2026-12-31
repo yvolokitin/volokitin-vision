@@ -19,7 +19,9 @@ Subtracting those scores tells us nothing about an intervention.
    saves `predictions.jsonl` and `report.json`. Check image IDs, counts,
    per-class scores and the aggregate metrics. [Field54](preview.md#e02)
    used FP32, TF32 disabled, batch one and one 640 × 640 view on an
-   RTX 3090. Its paired AP values were 40.7730 and 40.9294. Earlier
+   RTX 3090. From package 0.5.1 the evaluator turns off TF32 and automatic
+   mixed precision itself and stores the precision settings it read and the
+   environment in `report.json`. Its paired AP values were 40.7730 and 40.9294. Earlier
    v0.4.0 runs varied slightly by backend. Use the complete capped list
    for AP. For the default operating point apply score > 0.25 separately.
 2. **Earlier releases.** Inspect the [COCO Lab design](../../benchmarks/cocolab.md#what-the-experiment-can-establish),
@@ -32,7 +34,7 @@ Subtracting those scores tells us nothing about an intervention.
    Use the historical decoder for historical measurements. The
    [changelog](../../CHANGELOG.md#source-checkout) records changes in
    tiled merging and links the earlier source snapshot.
-3. **Local E60 preview (0.5.0a1).** With the exact checkpoint, follow the
+3. **Local E60 preview (`e60-research-1`, formerly `0.5.0a1`).** With the exact checkpoint, follow the
    [preview instructions](../backend.md#local-e60-preview) and compare
    the results with [E01 and E02](preview.md#e01) on the same backend.
    The package checks the checkpoint digest. The public downloader
@@ -66,7 +68,9 @@ bytes when comparing releases.
 
 The [backbone](../../src/volokitin_vision/detectors/field/v04/backbone.py)
 adapts the timm implementation of PP-HGNetV2. Initialization comes from
-an ImageNet classifier with the classification head removed. See the
+a classifier with the classification head removed. Its weights were
+distilled on ImageNet-1k and images mined from ImageNet-22k, which matters
+when comparing with detectors trained from scratch. See the
 [attribution](../../NOTICE) and [training sources](../../DATASETS.md#vv-field-coco-80-model-provenance).
 The extractor contains [2,197,004 of 5,903,772 parameters](../../README.md#how-the-detector-works).
 The remaining 3,706,768 implement the project's detection network.

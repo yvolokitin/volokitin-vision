@@ -45,7 +45,7 @@ output names in the working directory.
 
 ## First checks in a checkout
 
-Run these commands from the repository root with Python 3.11–3.13.
+Run these commands from the repository root with Python 3.11–3.14.
 The [`tools.research` register reader](../tools/research.py) uses only the standard library.
 It checks the index against the chapter entries and verdict counts. Read
 the linked evidence before deciding what you can reproduce.
@@ -61,8 +61,8 @@ python -m tools.research show O18
   `python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt`.
   For [offline verification](commands.md#fetch-field-weights), specify
   `--version 0.5.0 --archive VV-Field-v0.5.0.pt` and a fresh `--output` path.
-  Extract the v0.5.0 bundle first. With v0.4.0 the original ZIP and
-  checkpoint are both accepted. The v0.2.0 and v0.1.0 ZIP conversions need
+  For both v0.4.0 and v0.5.0, `--archive` accepts the original release ZIP
+  or the published checkpoint. The v0.2.0 and v0.1.0 ZIP conversions need
   PyTorch. Only v0.1.0 has `--variant` choices.
 - Run `python -m unittest discover -s tests -p "test_field050_release.py" -v`
   with the `field` extra for [offline checks](../tests/test_field050_release.py)
