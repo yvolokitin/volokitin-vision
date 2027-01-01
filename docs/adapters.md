@@ -15,7 +15,7 @@ print([(c.category_id, c.name) for c in model.categories])
 
 | Adapter | Model input | How to start |
 |---|---|---|
-| `field` | v0.4.0, v0.5.0 and the unreleased v0.6.0 whole or tiled, earlier releases native, E60 whole only | Supply a trusted local file with `checkpoint` or `weights`. See [Field checkpoint selection](backend.md#choose-the-field-checkpoint). |
+| `field` | v0.4.0, v0.5.0 and v0.6.0 whole or tiled, earlier releases native, E60 whole only | Supply a trusted local file with `checkpoint` or `weights`. See [Field checkpoint selection](backend.md#choose-the-field-checkpoint). |
 | `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
 | `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
 | `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |
@@ -24,7 +24,7 @@ print([(c.category_id, c.name) for c in model.categories])
 
 The [Field loader](../src/volokitin_vision/detectors/field/__init__.py)
 reads and hashes the same file contents. The [v0.5.0 checkpoint](releases/field-0.5.0/MODEL-CARD.md#checkpoint)
-shares the `vv-field-0.4.0` format with v0.4.0 and the unreleased v0.6.0.
+shares the `vv-field-0.4.0` format with v0.4.0 and v0.6.0.
 The adapter reports `0.6.0`, `0.5.0` or `0.4.0` only for the exact digest and `custom` for
 any other file in this format, including fine-tuned and re-saved weights.
 A different file with the same name cannot establish that identity and

@@ -6,8 +6,8 @@ abstract: "Local object detection, evaluation and fine-tuning with the VV Field 
 authors:
   - family-names: "Volokitin"
     given-names: "Yura"
-version: "0.5.0"
-date-released: 2026-12-30
+version: "0.6.0"
+date-released: 2027-01-01
 repository-code: "https://github.com/yvolokitin/volokitin-vision"
 url: "https://github.com/yvolokitin/volokitin-vision#readme"
 license: Apache-2.0

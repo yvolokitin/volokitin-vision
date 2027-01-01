@@ -13,6 +13,13 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from zipfile import BadZipFile, ZipFile
 
+V060 = "0.6.0"
+V060_WEIGHTS = "e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24"
+V060_ZIP = "1fd458aa6fe1ebaec51a69f9c70088e407b9e8966c4b072aced3f3b7d7b0e50c"
+V060_URLS = (
+    "https://github.com/yvolokitin/volokitin-vision/releases/download/"
+    "vv-field-coco80-v0.6.0/VV-Field-v0.6.0.pt",
+)
 V050 = "0.5.0"
 V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
 V050_ZIP = "8ce358ea4f4338f94f21bc05cf60354e8bea620290d837c68e2f4795b1ba9116"
@@ -63,6 +70,8 @@ class _HTTPSRedirect(urllib.request.HTTPRedirectHandler):
 def _releases():
     """Published files by digest. Read at call time so the pins stay in one place."""
     return {
+        V060_WEIGHTS: V060,
+        V060_ZIP: V060,
         V050_WEIGHTS: V050,
         V050_ZIP: V050,
         CURRENT_WEIGHTS: CURRENT,
@@ -99,16 +108,21 @@ def _legacy_digest(variant):
 
 def _archive(variant, archive, version):
     variant_asked = variant is not None
-    if version not in (None, V050, CURRENT, PREVIOUS, LEGACY):
+    if version not in (None, V060, V050, CURRENT, PREVIOUS, LEGACY):
         raise ValueError(f"Unknown VV Field version: {version}")
     if variant is not None and variant not in VARIANTS:
         raise ValueError(f"Unknown VV Field variant: {variant}")
-    if version in (V050, CURRENT, PREVIOUS) and variant is not None:
+    if version in (V060, V050, CURRENT, PREVIOUS) and variant is not None:
         raise ValueError(f"--variant is only available for VV Field {LEGACY}")
     if variant is not None or version == LEGACY:
         variant = variant or "wide-rank"
         expected = {_legacy_digest(variant): (LEGACY, variant)}
         urls = [f"{base.rstrip('/')}/VV-COCO-{variant}.zip" for base in MIRRORS]
+    elif version == V060:
+        expected = {V060_WEIGHTS: (V060, None)}
+        urls = V060_URLS
+        if archive is not None:
+            expected[V060_ZIP] = (V060, None)
     elif version == V050:
         expected = {V050_WEIGHTS: (V050, None)}
         urls = V050_URLS
@@ -179,12 +193,12 @@ def fetch(output, variant=None, archive=None, *, version=None):
         # A PyTorch checkpoint can itself be a ZIP. Match the pinned digest
         # before looking for release-specific members.
         checkpoint_sha = None
-        if source_sha in (V050_WEIGHTS, CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
+        if source_sha in (V060_WEIGHTS, V050_WEIGHTS, CURRENT_WEIGHTS, PREVIOUS_WEIGHTS):
             checkpoint_sha = source_sha
             target.write_bytes(data)
-        elif version in (V050, CURRENT):
-            # Both release bundles carry the checkpoint under its published name.
-            checkpoint_sha = V050_WEIGHTS if version == V050 else CURRENT_WEIGHTS
+        elif version in (V060, V050, CURRENT):
+            # These release bundles carry the checkpoint under its published name.
+            checkpoint_sha = {V060: V060_WEIGHTS, V050: V050_WEIGHTS, CURRENT: CURRENT_WEIGHTS}[version]
             with ZipFile(BytesIO(data)) as bundle:
                 target.write_bytes(bundle.read(f"VV-Field-v{version}.pt"))
         else:
@@ -211,7 +225,7 @@ def main(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--version",
-        choices=(V050, CURRENT, PREVIOUS, LEGACY),
+        choices=(V060, V050, CURRENT, PREVIOUS, LEGACY),
         help=f"VV Field model version (default {CURRENT})",
     )
     parser.add_argument(
@@ -224,10 +238,10 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     if args.version is None and args.variant is None and args.archive is None:
-        # The default predates v0.5.0. Say so, because the README leads with v0.5.0.
+        # The default predates the newer models. Say so, because the README leads with the newest.
         print(
             f"No --version given. Fetching VV Field v{CURRENT}, the default. "
-            f"Pass --version {V050} for the v{V050} research preview.",
+            f"Pass --version {V060} for the most accurate model, v{V060}.",
             file=sys.stderr,
         )
     try:

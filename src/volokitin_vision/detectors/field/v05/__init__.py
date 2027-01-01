@@ -18,7 +18,7 @@ from ..net import load_state
 from .decode import MAX_BOXES_PER_VIEW, PRE_NMS, VIEW_IOU, Match, Strip, adjust, describe, gather, rows
 from .model import FieldNet
 
-# Named after the checkpoint format. Reports written before package 0.5.1
+# Named after the checkpoint format. Reports written before package 0.6.0
 # carry the earlier label "0.5.0a1", which never denoted an alpha of v0.5.0.
 VERSION = "e60-research-1"
 FORMAT = "VV-Field-E60/research-1"

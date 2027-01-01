@@ -52,10 +52,11 @@ selector are separate from the VV Field weights.
 
 ## VV Field COCO-80 model provenance
 
-### VV Field v0.6.0, not released
+### VV Field v0.6.0
 
-The weights continue epoch 60 of the v0.4.0 training described below and
-keep its architecture. They are the average of nine sets: that epoch with
+The weights of the [Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0)
+continue epoch 60 of the v0.4.0 training described below and keep its
+architecture. They are the average of nine sets: that epoch with
 normalization statistics recomputed on 1,024 COCO train2017 images, three
 branches of 6,000 steps and the ends of five cycles of 6,000 steps. All
 parameters were trained, and the normalization statistics stayed fixed.
@@ -74,7 +75,9 @@ The terms of ImageNet and COCO, described under v0.4.0, apply in the same
 way. The unlabeled2017 images are also under their Flickr terms. The
 SHA-256 of `VV-Field-v0.6.0.pt` is
 `e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24`.
-No license has been granted for this file yet.
+The weights are distributed under Apache-2.0, which covers the author's
+rights and does not clear these dataset terms. D-FINE and its COCO
+weights are published by their authors under Apache-2.0.
 
 ### VV Field v0.5.0
 

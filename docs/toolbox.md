@@ -57,20 +57,22 @@ python -m tools.research show O18
 ```
 
 - [`tools.fetch_field`](../tools/fetch_field.py) verifies a checkpoint and
-  saves a new `.pt` file. Downloads default to v0.4.0. Select v0.5.0 with
-  `python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt`.
+  saves a new `.pt` file. Downloads default to v0.4.0. Select v0.6.0 with
+  `python -m tools.fetch_field --version 0.6.0 --output VV-Field-v0.6.0.pt`.
   For [offline verification](commands.md#fetch-field-weights), specify
-  `--version 0.5.0 --archive VV-Field-v0.5.0.pt` and a fresh `--output` path.
-  For both v0.4.0 and v0.5.0, `--archive` accepts the original release ZIP
-  or the published checkpoint. The v0.2.0 and v0.1.0 ZIP conversions need
+  `--version 0.6.0 --archive VV-Field-v0.6.0.pt` and a fresh `--output` path.
+  For v0.4.0, v0.5.0 and v0.6.0, `--archive` accepts the original release
+  ZIP or the published checkpoint. The v0.2.0 and v0.1.0 ZIP conversions need
   PyTorch. Only v0.1.0 has `--variant` choices.
-- Run `python -m unittest discover -s tests -p "test_field050_release.py" -v`
-  with the `field` extra for [offline checks](../tests/test_field050_release.py)
-  of the downloader, digest-based model identity and score filtering.
+- Run `python -m unittest discover -s tests -p "test_field0[56]0_release.py" -v`
+  with the `field` extra for offline checks of
+  [v0.5.0](../tests/test_field050_release.py) and
+  [v0.6.0](../tests/test_field060_release.py): the downloader,
+  digest-based model identity, default cutoffs and score filtering.
   The tests use synthetic inputs and a simulated download.
 - For [`tools.ptl`](../tools/ptl.py), follow the [Windows 11 CPU guide](ptl-windows.md).
   Model runs require the exact v0.4.0 digest. Use the regular
-  [prediction command](commands.md#predict) for v0.5.0.
+  [prediction command](commands.md#predict) for v0.5.0 and v0.6.0.
   Its [`tools.ptl_compare` helper](../tools/ptl_compare.py) measures detection
   stability on original and degraded images with whole-frame and two tiled
   configurations. It has no separate command.
@@ -207,13 +209,14 @@ supplement alone does not provide every pilot archive.
 
 ## Distribution checks
 
-The [v0.5.0 release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
-includes the [wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0-py3-none-any.whl)
-and [Python source distribution](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0.tar.gz).
-Verify published files against [SHA256SUMS](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS).
-GitHub's automatic “Source code” archives capture the earlier repository
-revision at the model tag. Use the attached Python artifacts for version
-0.5.0 and a current checkout for the source tools.
+The [v0.6.0 release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0)
+includes the [wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/volokitin_vision-0.6.0-py3-none-any.whl)
+and [Python source distribution](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/volokitin_vision-0.6.0.tar.gz).
+Verify published files against [SHA256SUMS](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/SHA256SUMS).
+The [v0.5.0 release](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) carries the
+0.5.0 artifacts in the same way. GitHub's automatic “Source code”
+archives of that tag capture an earlier repository revision. Use the
+attached Python artifacts and a current checkout for the source tools.
 
 - [`python -m tools.check_dist dist`](../tools/check_dist.py) checks a directory containing
   exactly the matching wheel and source archive against the checkout

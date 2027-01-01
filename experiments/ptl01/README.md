@@ -32,6 +32,8 @@ per image to 0.41 ms of suppression.
 
 The public weights were also scored on 9,946 images of PASCAL VOC 2007, 20
 classes, with 300 resamples. Images close to COCO training images were removed.
+`voc pair` alone defaults to voting and 1,000 resamples, so name `nms 300`
+to repeat the comparison as released.
 
 | VOC 2007 | AP as released | AP with voting | Voting adds |
 |---|---:|---:|---|

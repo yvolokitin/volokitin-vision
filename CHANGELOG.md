@@ -1,19 +1,20 @@
 # Changelog
 
-## Python package 0.5.1 · unreleased
+## Python package 0.6.0 · 1 January 2027
 
-Changes in the source checkout since the 0.5.0 wheel. The published model
-files are the same.
+Changes since the 0.5.0 wheel. Between the two releases the source
+checkout called itself 0.5.1. No package of that version was published.
 
-- Recognize the weights of VV Field v0.6.0 by SHA-256. The file is not
-  released and `tools.fetch_field` does not offer it.
+- Recognize the weights of VV Field v0.6.0 by SHA-256. `tools.fetch_field`
+  downloads them with `--version 0.6.0` and accepts the release ZIP or the
+  `.pt` with `--archive`. The default download stays v0.4.0.
 - Give each model its own default score cutoff: 0.283 for the exact v0.6.0
   file and 0.25 for everything else, models fine-tuned from it included.
   The defaults of `--score` in `predict` and `evaluate` and of `score=` in
   Python are now empty and resolve to that value. An explicit score works
   as before, and results of earlier models do not change. An adapter can
   set `default_score` to use its own.
-- Identify both published checkpoints by SHA-256. Any other file in the
+- Identify the v0.4.0 and v0.5.0 checkpoints by SHA-256 too. Any other file in the
   v0.4.0 format now reports `custom` with `verified_release: false`
   instead of `0.4.0`. A file named after a release that holds other bytes
   raises a warning. The evaluation report adds `model_version` for the
@@ -24,8 +25,8 @@ files are the same.
 - Rename the E60 adapter label from `0.5.0a1` to `e60-research-1`. E60 is a
   separate model and not a pre-release of v0.5.0. Reports written earlier
   carry the old label.
-- Return no boxes for a view of one exact color in the v0.4.0 and v0.5.0
-  adapter, as the E60 adapter already did. Gray areas inside a frame,
+- Return no boxes for a view of one exact color in the adapter shared by
+  v0.4.0, v0.5.0 and v0.6.0, as the E60 adapter already did. Gray areas inside a frame,
   such as padding added by the caller, still produce false boxes.
 - Use the contiguous memory layout on Apple Silicon CPUs. On one such
   machine a forward pass with decoding took 0.22 s instead of 1.57 s on one
@@ -75,12 +76,16 @@ files are the same.
 
 ## Model releases
 
-- **VV Field v0.6.0 · not released.** 43.810 box AP on COCO val2017 with
-  the same 5,903,772 parameters, 2.881 points above v0.5.0 measured on the
-  same computer (95% interval +2.464 to +3.278). It also gained on PASCAL
-  VOC 2007 and VisDrone. On images without objects it returned more false
-  boxes than v0.5.0. Part of its training boxes came from D-FINE-L.
-  [Measurements and limits](README.md#vv-field-v060-not-released).
+- [VV Field v0.6.0 · Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0)
+  reached 43.810 box AP on COCO val2017 with the same 5,903,772
+  parameters, 2.881 points above v0.5.0 measured on the same computer
+  (95% interval +2.464 to +3.278). It also gained on PASCAL VOC 2007 and
+  VisDrone. Its default cutoff is 0.283, which package 0.6.0 applies. On
+  images without objects it returned more false boxes than v0.5.0. Part
+  of its training boxes came from D-FINE-L. See the [results and
+  limits](README.md#vv-field-v060-results) and the [release
+  files](docs/releases/field-0.6.0/README.md). The code and checkpoint use
+  Apache-2.0. Extract the ZIP and install the included wheel.
 
 - [VV Field v0.5.0 · Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
   reached 40.929 box AP on COCO val2017, up 0.156 points over v0.4.0
@@ -115,6 +120,14 @@ files are the same.
 The Python package version is independent of the selected checkpoint.
 See [installation from source](docs/backend.md#install).
 
+### 0.6.0 · 1 January 2027
+
+- Added the [v0.6.0 quick start](README.md#quick-start), its
+  [release files](docs/releases/field-0.6.0/README.md) and the
+  [training tools](experiments/ptl01/README.md) behind the weights.
+  The comparison of v0.5.0 with v0.4.0 moved under
+  [COCO results](README.md#coco-results).
+
 ### 0.5.0 · 30 December 2026
 
 - Added the [v0.5.0 quick start](README.md#quick-start), the
@@ -126,7 +139,7 @@ See [installation from source](docs/backend.md#install).
 ### 0.5.0a1 · earlier development
 
 0.5.0a1 was the package version of the checkout during this work. Until
-package 0.5.1 the same string also served as the E60 adapter label.
+package 0.6.0 the same string also served as the E60 adapter label.
 
 - Added local inference and COCO evaluation for the E60 preview, with
   checkpoint verification and empty output for uniform RGB frames.

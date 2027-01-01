@@ -4,6 +4,7 @@ usage: python -m experiments.ptl01.soup OUT.pt A.pt B.pt ...      one input only
 
 All inputs must continue one starting point with frozen BatchNorm statistics. Weights with
 other statistics are refused, because their average would need a refresh first.
+Weights with other tensor shapes are refused too.
 """
 import sys
 from pathlib import Path
@@ -16,6 +17,8 @@ from . import lab
 def blend(files):
     states = [lab.state(f) for f in files]
     for f, s in zip(files, states, strict=True):
+        if s.keys() != states[0].keys() or any(s[k].shape != v.shape for k, v in states[0].items()):
+            raise ValueError(f"Other tensors in {f}")
         if any(not torch.equal(s[k], v) for k, v in states[0].items() if "running_" in k and k in s):
             raise ValueError(f"Other BatchNorm statistics in {f}")
     out = lab.mix(dict.fromkeys(map(str, files), 1))

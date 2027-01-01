@@ -103,6 +103,9 @@ class Weights(unittest.TestCase):
             self.assertEqual(got["n.num"], 7)
             with self.assertRaises(ValueError):
                 self.soup.blend(files)
+            torch.save(one | {"a.weight": torch.tensor([1.0, 2.0, 3.0])}, files[2])
+            with self.assertRaisesRegex(ValueError, "Other tensors"):
+                self.soup.blend([files[0], files[2]])
 
     def test_weights_select_their_backbone(self):
         from volokitin_vision.detectors.field.v04.model import FieldNet as B1
@@ -395,15 +398,50 @@ class Cache(unittest.TestCase):
         from experiments.ptl01 import lab, validate
 
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(lab, "CACHE", Path(folder)):
-            np.save(Path(folder) / "A-holdout-f32.npy", np.ones(3))
+            np.save(Path(folder) / "A-holdout-f32.npy", np.ones((2, 800, 6)))
+            digest = lab.sha(Path(folder) / "A-holdout-f32.npy")
             with mock.patch.object(lab, "identity", return_value={"weights": "a"}):
                 with self.assertRaises(SystemExit):
                     validate.proposals("A", "a.pt", "torch", "holdout", "letterbox")
-                (Path(folder) / "A-holdout-f32.json").write_text(json.dumps({"key": {"weights": "a"}, "seconds": 2.5}))
+                note = {"key": {"weights": "a"}, "seconds": 2.5, "sha256": digest}
+                (Path(folder) / "A-holdout-f32.json").write_text(json.dumps(note))
                 tops, cached, seconds = validate.proposals("A", "a.pt", "torch", "holdout", "letterbox")
-                self.assertEqual((tops.sum(), cached, seconds), (3, True, 2.5))
+                self.assertEqual((tops.sum(), cached, seconds), (9600, True, 2.5))
+                # The array changed after the note was written, or it has another shape.
+                np.save(Path(folder) / "A-holdout-f32.npy", np.zeros((2, 800, 6)))
+                with self.assertRaisesRegex(SystemExit, "changed"):
+                    validate.proposals("A", "a.pt", "torch", "holdout", "letterbox")
+                np.save(Path(folder) / "A-holdout-f32.npy", np.ones(3))
+                note["sha256"] = lab.sha(Path(folder) / "A-holdout-f32.npy")
+                (Path(folder) / "A-holdout-f32.json").write_text(json.dumps(note))
+                with self.assertRaisesRegex(SystemExit, "shape"):
+                    validate.proposals("A", "a.pt", "torch", "holdout", "letterbox")
+                np.save(Path(folder) / "A-holdout-f32.npy", np.ones((2, 800, 6)))
+                note["sha256"] = digest
+                (Path(folder) / "A-holdout-f32.json").write_text(json.dumps(note))
             with mock.patch.object(lab, "identity", return_value={"weights": "b"}), self.assertRaises(SystemExit):
                 validate.proposals("A", "a.pt", "torch", "holdout", "letterbox")
+
+
+class Voc(unittest.TestCase):
+    def test_score_reads_a_release_checkpoint(self):
+        try:
+            from experiments.ptl01 import fast, lab, voc
+        except ImportError as error:
+            self.skipTest(f"Missing dependency: {error}")
+        seen = []
+        with tempfile.TemporaryDirectory() as folder:
+            torch.save({"format": "vv-field-0.4.0", "state": {"w": torch.ones(2)}}, Path(folder) / "release.pt")
+            with (
+                mock.patch.object(voc, "DATA", Path(folder)),
+                mock.patch.object(lab, "CACHE", Path(folder)),
+                mock.patch.object(fast, "convert", side_effect=lambda state, slim: seen.append(state)),
+                mock.patch.object(fast, "compiled"),
+                mock.patch.object(fast, "proposals", return_value=np.zeros((1, 800, 6), np.float32)),
+            ):
+                voc.score(["R=release.pt"])
+            self.assertTrue((Path(folder) / "R-voc-f32.npy").exists())
+        self.assertEqual(list(seen[0]), ["w"])
 
 
 if __name__ == "__main__":

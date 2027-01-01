@@ -3,6 +3,7 @@
 usage: python -m experiments.ptl01.compare SPLIT FILE_A:nms|vote FILE_B:nms|vote [...pairs]     SPLIT val2017|holdout|search|check
 
 Append `:stretch` to a file that `validate` made with --stretch, for example Q2A-holdout-f32:vote:stretch.
+Every pair uses 300 resamples. The suppression is named per file, there is no default.
 """
 import sys
 

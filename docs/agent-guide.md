@@ -11,9 +11,10 @@ kits, review archives, private splits, unreleased checkpoints and machine
 access stay with the coordinator. You can reconstruct a decision from a
 summary. Reproducing a measurement requires the inputs named in it.
 
-The [v0.5.0 research preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
-is an explicit whole-image option. [Read the paired comparison](releases/field-0.5.0/MODEL-CARD.md)
-before switching. The default Field download and the [Windows PTL lab](ptl-windows.md)
+The [v0.6.0 research preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0)
+is the most accurate public checkpoint and an explicit whole-image
+option. Read its [model card](releases/field-0.6.0/MODEL-CARD.md) before
+switching. For v0.5.0 see the [paired comparison](releases/field-0.5.0/MODEL-CARD.md). The default Field download and the [Windows PTL lab](ptl-windows.md)
 still use v0.4.0. E60 is a separate internal detector.
 
 ## Five minutes before proposing new work

@@ -9,7 +9,7 @@ SPLIT      val2017 or holdout. File names are relative to VV_DATA
 
 Caches NAME-SPLIT-f32.npy for `compare`, with NAME-SPLIT-f32.json beside it. The second file records the
 weights, the image list, the graph, the code, the device and the versions. A cache made from anything else,
-or without this file, is refused: give another NAME. `cached` in the log tells whether the network ran.
+without this file, changed since it was written or of another shape is refused: give another NAME. `cached` in the log tells whether the network ran.
 `network_s` is the time of that pass with decoding on the host, without conversion. It is no latency.
 """
 import hashlib
@@ -47,7 +47,12 @@ def proposals(name, file, engine, part, shape):
         other = [k for k in key if old.get("key", {}).get(k) != key[k]]
         if other:
             raise SystemExit(f"{path.name} was made from something else ({', '.join(other)}). Give another NAME")
-        return np.load(path), True, old["seconds"]
+        if old.get("sha256") != lab.sha(path):
+            raise SystemExit(f"{path.name} changed after it was written. Give another NAME")
+        tops = np.load(path)
+        if tops.ndim != 3 or tops.shape[1:] != (800, 6) or tops.shape[0] != key.get("images", tops.shape[0]):
+            raise SystemExit(f"{path.name} has the shape {tops.shape}. Give another NAME")
+        return tops, True, old["seconds"]
     if model is None:
         net = lab.network(lab.state(file))
         t = time.perf_counter()

@@ -10,14 +10,16 @@ selects Field automatically.
 
 ## Install
 
-Use Python 3.11–3.13 in a virtual environment. The source checkout also
-accepts 3.14. The package is not on PyPI. For prediction without a
-checkout, extract the [v0.5.0 bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)
+Use Python 3.11–3.14 in a virtual environment. The package is not on
+PyPI. For prediction without a checkout, extract the
+[v0.6.0 bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.zip)
 and install the wheel from the directory containing the extracted files.
+The SHA-256 of the ZIP is
+`1fd458aa6fe1ebaec51a69f9c70088e407b9e8966c4b072aced3f3b7d7b0e50c`.
 
 ```bash
-python -m pip install "./volokitin_vision-0.5.0-py3-none-any.whl[field]"
-volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --json result.json
+python -m pip install "./volokitin_vision-0.6.0-py3-none-any.whl[field]"
+volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.6.0.pt --json result.json
 ```
 
 Supply your own `photo.jpg`. For [offline installation](package/README.md),
@@ -46,7 +48,7 @@ volokitin-vision doctor
 
 Use `python -m volokitin_vision` as an alternative to `volokitin-vision`.
 Run `volokitin-vision --version` to check the installed package version.
-This checkout builds `0.5.1` (unreleased). The Field adapter reads the model type
+The current package is `0.6.0`. The Field adapter reads the model type
 from the checkpoint. Installing the package leaves your weights unchanged.
 On Linux with NVIDIA hardware, install compatible [PyTorch and torchvision
 builds](https://pytorch.org/get-started/locally/) before the extras.
@@ -56,7 +58,15 @@ pass `--device cuda`, `--device mps` or `--device cpu` to the model command.
 ### Choose the Field checkpoint
 
 The [source downloader](../tools/fetch_field.py) defaults to **v0.4.0**.
-Choose **v0.5.0** explicitly to try the updated detection heads. In the
+Choose **v0.6.0** explicitly for the most accurate weights. In its
+[validation](releases/field-0.6.0/MODEL-CARD.md#validation) it gained
+2.88 box AP over v0.5.0 on COCO val2017 and also gained on PASCAL VOC
+2007 and VisDrone. Its scores run higher, and the package applies a
+cutoff of 0.283 to that exact file when you give none. Every other
+checkpoint keeps 0.25. On images without objects it returned more false
+boxes than v0.5.0. See its [results and limits](../README.md#vv-field-v060-results).
+
+**v0.5.0** updated the detection heads of v0.4.0. In the
 [paired COCO comparison](releases/field-0.5.0/MODEL-CARD.md), v0.5.0
 improved box AP. Its scores run slightly lower, so the unchanged default
 cutoff keeps fewer boxes, true and false. On COCO val2017 a v0.5.0 cutoff
@@ -64,40 +74,39 @@ of 0.232265 matched the false-box count of v0.4.0 at 0.25, while the two
 models detected different objects. Use it as a reference and validate the
 cutoff on your own scenes before migrating.
 
-The checkout also recognizes **v0.6.0**, which is not released and cannot be
-downloaded. Its scores run higher, and the package applies a cutoff of
-0.283 to that exact file when you give none. Every other checkpoint keeps
-0.25. See its [measurements and limits](../README.md#vv-field-v060-not-released).
-
-Run either command below, or both to compare checkpoints. Each requires
+Run any command below, or all three to compare checkpoints. Each requires
 a fresh output path. The downloader verifies the SHA-256 before saving.
 
 ```bash
 python -m tools.fetch_field --output VV-Field-v0.4.0.pt
 python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt
+python -m tools.fetch_field --version 0.6.0 --output VV-Field-v0.6.0.pt
 ```
 
 | Model | Online source | Accepted local input to `--archive` |
 |---|---|---|
 | [v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0) | GitHub, then a pinned Hugging Face revision | The original v0.4.0 standalone ZIP or its published `.pt` |
 | [v0.5.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) | [GitHub checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt) only | The published `.pt` or the original release ZIP. Specify `--version 0.5.0` |
+| [v0.6.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0) | [GitHub checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.pt) only | The published `.pt` or the original release ZIP. Specify `--version 0.6.0` |
 
 If you already have the checkpoint, pass it directly to the adapter.
 To verify and copy it offline from a checkout, use the matching command.
 
 ```bash
+python -m tools.fetch_field --version 0.6.0 --archive VV-Field-v0.6.0.zip --output verified060.pt
 python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --output verified050.pt
 python -m tools.fetch_field --version 0.4.0 --archive VV-Field-v0.4.0.zip --output verified040.pt
 ```
 
 For earlier releases use `--version 0.2.0` or `--version 0.1.0`.
-Load only trusted files. See the [v0.5.0 checksums](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS)
+Load only trusted files. See the checksums of [v0.6.0](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/SHA256SUMS)
+and [v0.5.0](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS)
 and [distribution checks](toolbox.md#distribution-checks).
 
 ## Detect without training
 
 The remaining examples use `VV-Field-v0.4.0.pt` from the default download.
-To use v0.5.0, substitute `VV-Field-v0.5.0.pt`. Every file name carries its
+To use v0.5.0 or v0.6.0, substitute its file. Every file name carries its
 version, so two checkpoints cannot be confused in a comparison.
 Replace `photo.jpg` with an 8-bit image. Omit `--classes` for all classes,
 or list names exactly as reported by `classes`. Quote multi-word names.
@@ -304,7 +313,7 @@ Treat `model_version` as optional when reading reports for other models.
 Use a trusted local `VV-E60-research.pt` checkpoint with SHA-256
 `0cd7d5ffaf959d3ec581487ca9e5a412fa1afcfb632720abec9bbaafa1d86b93`.
 The adapter checks the exact file and its COCO-80 label order. It reports
-the model version `e60-research-1`. Before package 0.5.1 the label was
+the model version `e60-research-1`. Before package 0.6.0 the label was
 `0.5.0a1`, which never denoted an alpha of the published v0.5.0 model.
 The [public v0.5.0 weights](#choose-the-field-checkpoint)
 use a different architecture and have separate results.
@@ -348,11 +357,13 @@ ownership error for the batch. The released adapter can retain duplicates.
 The [CPU regression study](research/preview.md#e09) describes the
 reproduction and the limits of testing on real photographs.
 
-### Compare the two public checkpoints on COCO
+### Compare the public checkpoints on COCO
 
-Use the [two downloads](#choose-the-field-checkpoint) above and identical
-settings for both runs. The [release comparison](releases/field-0.5.0/MODEL-CARD.md#validation)
-used batch size one, FP32 and TF32 disabled. From package 0.5.1 the
+Use the [downloads](#choose-the-field-checkpoint) above and identical
+settings for all runs. The [v0.5.0 release comparison](releases/field-0.5.0/MODEL-CARD.md#validation)
+used batch size one, FP32 and TF32 disabled on an RTX 3090. The
+[v0.6.0 release](releases/field-0.6.0/README.md#evaluation-protocol) ran
+the command on a CPU with batch size 8. From package 0.6.0 the
 command turns off TF32 and automatic mixed precision itself and writes the
 precision settings it read, the device and the software versions to
 `report.json`. The 0.5.0 wheel leaves PyTorch's defaults, which allow
@@ -363,11 +374,14 @@ guide.
 python -m pip install -e '.[field,coco]'
 volokitin-vision evaluate-coco --checkpoint VV-Field-v0.4.0.pt --root coco --batch-size 1 --output eval040
 volokitin-vision evaluate-coco --checkpoint VV-Field-v0.5.0.pt --root coco --batch-size 1 --output eval050
+volokitin-vision evaluate-coco --checkpoint VV-Field-v0.6.0.pt --root coco --batch-size 1 --output eval060
 ```
 
 Verify `version`, `weights_sha256` and `frames` in each `report.json`.
 The COCO evaluator ranks the full capped list without a 0.25 score filter.
-For the separate threshold comparison, see the [operating points](releases/field-0.5.0/VV-Field-v0.5.0-points.csv).
+For the separate threshold comparisons, see the operating points of
+[v0.5.0](releases/field-0.5.0/VV-Field-v0.5.0-points.csv) and
+[v0.6.0](releases/field-0.6.0/VV-Field-v0.6.0-points.csv).
 
 ### Reproduce VV Field v0.4.0 on COCO val2017
 

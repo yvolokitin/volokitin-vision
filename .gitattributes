@@ -3,6 +3,7 @@
 *.sh text eol=lf
 *.md text eol=lf
 /PTL.cmd text eol=crlf
+/docs/releases/field-0.6.0/* text eol=lf
 /papers/paper01/SHA256SUMS text eol=lf
 /papers/paper01/data/songdo-paper01-inputs.zip binary
 /papers/paper01/weights/selector.pt binary

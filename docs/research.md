@@ -10,15 +10,21 @@ detector from scratch. Our two main tests ask how accurately one model
 can detect 80 categories in a single pass and how well it can find a
 person just 24 pixels tall in aerial imagery.
 
+The [Field v0.6.0 research preview](releases/field-0.6.0/README.md) is
+the most accurate public checkpoint. On 5,000 validation images it
+scored 43.810 AP, 2.881 above v0.5.0, with the same network. It has its
+own default cutoff of 0.283 and returned more false boxes on empty
+scenes. Part of its training boxes came from D-FINE-L.
+
 The [Field v0.5.0 research preview](releases/field-0.5.0/README.md)
-is available for explicit selection. On 5,000 validation images it
+is available for explicit selection. On the same images it
 gained 0.156 AP over v0.4.0. Its scores run slightly lower, so at the
 unchanged score > 0.25 it produced 5,485 fewer false boxes and 328 fewer
 true detections. v0.4.0 at score > 0.267653 returns the same number of
 false boxes and 19 more true detections, within noise.
-The Field downloader still selects v0.4.0 by default. Both models cost
-20.7 GFLOPs at 640 × 640, and [other detectors of this size](../README.md#how-vv-field-compares)
-report higher AP.
+The Field downloader still selects v0.4.0 by default. All three models
+cost 20.7 GFLOPs at 640 × 640, and [other detectors at this compute
+cost](../README.md#how-vv-field-compares) report higher AP.
 
 New to the project? The [agent guide](agent-guide.md) maps questions to
 source code, controls and reproducible checks. Search all 295 entries
@@ -35,12 +41,15 @@ Training and smaller development studies have their own tables.
 |---|---:|---:|---|
 | [VV Field v0.4.0](../README.md#how-the-detector-works) | 40.773 | 5,903,772 | Default download, one 640 × 640 pass |
 | [VV Field v0.5.0](releases/field-0.5.0/README.md) | 40.929 | 5,903,772 | Optional research preview, same architecture and input |
+| [VV Field v0.6.0](releases/field-0.6.0/README.md) | 43.810 | 5,903,772 | Optional research preview, same architecture and input. Also trained on unlabeled images with boxes from D-FINE-L |
 | [M68](research/foundations.md#f11) | 43.90 | 5,960,575 | Internal, one pass with partial stretch, voting and two refinement heads |
 | [S313](research/transfer.md#t18) | 44.18 | 6,096,624 | Internal, repeats early layers and fine heads |
 | [E60](research/preview.md#e01) | **44.82** | 9,959,669 | Separate, larger research model and not a pre-release of v0.5.0. One 640 × 640 pass, weights unavailable publicly |
 
-The public rows come from [Field54](research/preview.md#e02), a paired
-comparison on one RTX 3090. In an earlier CUDA comparison E60 gained
+The rows of v0.4.0 and v0.5.0 come from [Field54](research/preview.md#e02),
+a paired comparison on one RTX 3090. The v0.6.0 row was measured on the
+[Panther Lake computer](../experiments/ptl01/README.md), where v0.5.0
+reads 40.930. In an earlier CUDA comparison E60 gained
 **4.05 AP** over v0.4.0 and **0.92 AP** over M68.
 It remains **6.18 AP** short of the 1.0 target. S313 uses
 [3.40 times M68's dense arithmetic](research/transfer.md#t19), so it
@@ -125,6 +134,9 @@ recall at a fixed false-positive budget. A square 1,024 input has
 
 ## Goals and evidence required
 
+- **Field v0.6.0** is the most accurate public checkpoint. Its
+  [model card](releases/field-0.6.0/MODEL-CARD.md#limitations) leaves empty
+  scenes, a CUDA run, native 4K and 8K frames and fine-tuning open.
 - **Field v0.5.0** is an explicit whole-frame option alongside v0.4.0.
   The [release decision](research/preview.md#decision-for-v05) leaves
   calibration on new scenes, verified empty backgrounds, tiled accuracy
@@ -137,7 +149,7 @@ recall at a fixed false-positive budget. A square 1,024 input has
   original 4K or 8K frame. Report height, both sides and COCO small
   separately under the [drone protocol](research/protocol.md#drone-detection).
 - **2.0** is a long-term ambition and not a plan with a date: to lead
-  general object detection at 65–70 AP. The released model scores 40.9.
+  general object detection at 65–70 AP. The best released model scores 43.8.
   Leadership would require a current
   [matched comparison](research/protocol.md#comparing-detectors)
   and an independent test.

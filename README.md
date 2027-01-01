@@ -2,53 +2,46 @@
 
 *Cover illustration, not model output.*
 
-# Volokitin Vision · VV Field v0.5.0
+# Volokitin Vision · VV Field v0.6.0
 
-**COCO-80 Research Preview · 40.93 box AP · 5.90 million parameters · 20.7 GFLOPs · Apache-2.0**
+**COCO-80 Research Preview · 43.81 box AP · 5.90 million parameters · 20.7 GFLOPs · Apache-2.0**
 
 VV Field detects people, vehicles and other objects in photographs. It runs
 locally, returns boxes in the original image coordinates and supports
 fine-tuning on your own classes. It is a small research detector, and
-[more accurate models of its size exist](#how-vv-field-compares).
+[more accurate models exist at its compute cost](#how-vv-field-compares).
 
-**[Download v0.5.0 · 22.4 MB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)** ·
-[Weights](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt) ·
-[Release and checksums](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0) ·
-[Model card](docs/releases/field-0.5.0/MODEL-CARD.md) ·
-[Инструкция на русском](docs/releases/field-0.5.0/README-RU.md)
+**[Download v0.6.0 · 22.5 MB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.zip)** ·
+[Weights](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.pt) ·
+[Release and checksums](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.6.0) ·
+[Model card](docs/releases/field-0.6.0/MODEL-CARD.md) ·
+[Инструкция на русском](docs/releases/field-0.6.0/README-RU.md)
 
-**Should you switch?** On 5,000 COCO validation images v0.5.0 raised box
-AP by 0.156 points (95% paired bootstrap interval +0.06 to +0.25, one
-training run). Between cutoffs of about 0.1 and 0.6 its scores run
-0.01–0.02 lower, so the unchanged default cutoff keeps fewer boxes: at
-`score > 0.25` it returned 5,485 fewer false boxes and 328 fewer true
-detections. Near the default cutoff the totals of true and false boxes
-behave like a shift of the score scale: v0.4.0 at `score > 0.267653`
-returns the same number of false boxes and 19 more true detections, a
-difference within noise (v0.5.0 minus v0.4.0: −19, interval −66 to +26).
-The two models still detect different objects. At these cutoffs v0.5.0
-missed 302 objects that v0.4.0 found and found 283 others. The measured
-gain is at strict false-box budgets, with the cutoff set separately for
-each model: at 500 false boxes v0.5.0 found 343 more objects (interval
-+181 to +679). At one common cutoff, checked from 0.01 to 0.99 in steps of
-0.01, it kept more true detections from 0.70 to 0.92 and fewer from 0.03
-to 0.69 and from 0.93 to 0.99. At 0.01 and 0.02 the small increases
-fall within image-sampling noise.
-The Field downloader still defaults to v0.4.0.
+**Should you switch?** On 5,000 COCO validation images v0.6.0 scored 43.81
+box AP against 40.93 for v0.5.0, a gain of 2.88 points (95% paired
+bootstrap interval +2.46 to +3.28, one training run). The network, its
+size and the post-processing are unchanged. The gain also shows on PASCAL
+VOC 2007 and on VisDrone drone images, which took no part in training.
+Three things differ in use:
 
-**Next: v0.6.0, not released yet.** This checkout already recognizes its
-weights. They scored 43.81 AP with the same architecture and size, and
-they cannot be downloaded yet.
-[Measurements and limits](#vv-field-v060-not-released).
+- **Install package 0.6.0.** It gives this file its own default score
+  cutoff of 0.283. The 0.5.0 wheel labels the file `0.4.0` and applies
+  0.25, which returns 33% more false boxes than v0.5.0.
+- **Empty scenes got worse than in v0.5.0.** On 108 images without
+  annotated objects v0.6.0 returned 174 false boxes against 139.
+- **Part of its training boxes came from another detector,** D-FINE-L.
 
-[Quick start](#quick-start) · [Compare results](#coco-results) ·
-[Other detectors](#how-vv-field-compares) ·
+See the [results and limits](#vv-field-v060-results). The Field downloader
+still defaults to v0.4.0.
+
+[Quick start](#quick-start) · [v0.6.0 results](#vv-field-v060-results) ·
+[Earlier versions](#coco-results) · [Other detectors](#how-vv-field-compares) ·
 [4K and 8K](#people-in-4k-and-8k-images) · [Training](#train-on-your-own-classes) ·
 [Research](#research-in-the-current-checkout) · [Songdo paper](papers/paper01/README.md)
 
 ## Quick start
 
-Use a fresh Python 3.11–3.13 environment and your own `photo.jpg`. Choose
+Use a fresh Python 3.11–3.14 environment and your own `photo.jpg`. Choose
 one installation path. Both give you the same Field checkpoint. The package
 is not on PyPI. Install it from the release files or from this checkout.
 
@@ -66,23 +59,23 @@ activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or
 to run the script, use the Command Prompt. After activation the `python`
 command in the steps below is the one from `.venv`.
 
-### From the v0.5.0 bundle
+### From the v0.6.0 bundle
 
-Extract the [release ZIP](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip)
+Extract the [release ZIP](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.zip)
 and create the environment above in the extracted folder. The ZIP contains the wheel,
 source distribution, weights, measurements and instructions. Pip installs
 dependencies such as PyTorch and torchvision. If you already have the
 dependency wheels in `wheels/`, add `--no-index --find-links wheels` to
-the pip command. The SHA-256 of the ZIP is
-`8ce358ea4f4338f94f21bc05cf60354e8bea620290d837c68e2f4795b1ba9116`.
+the pip command. The SHA-256 of the ZIP is listed in the
+[checksums of the release](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/SHA256SUMS).
 
 ```bash
 shasum -a 256 -c SHA256SUMS
-python -m pip install "./volokitin_vision-0.5.0-py3-none-any.whl[field]"
+python -m pip install "./volokitin_vision-0.6.0-py3-none-any.whl[field]"
 ```
 
 The first command checks the extracted files on macOS and Linux. In
-PowerShell, compare `(Get-FileHash .\VV-Field-v0.5.0.pt -Algorithm SHA256).Hash`
+PowerShell, compare `(Get-FileHash .\VV-Field-v0.6.0.pt -Algorithm SHA256).Hash`
 with the checkpoint line of `SHA256SUMS`.
 
 ### From the repository
@@ -94,24 +87,16 @@ editable checkout to refresh the package metadata.
 
 ```bash
 python -m pip install -e ".[field]"
-python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt
+python -m tools.fetch_field --version 0.6.0 --output VV-Field-v0.6.0.pt
 ```
 
-GitHub's automatic **Source code** downloads for the model tag contain
-commit `c77f631`. That source predates v0.5.0 support: it builds package
-0.5.0a1 and labels the v0.5.0 file as 0.4.0. The Python modules of the
-released 0.5.0 wheel are identical to commit `ead3567`. Use the named
-bundle above or the [wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0-py3-none-any.whl)
-with the [checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt).
-
-This checkout is package 0.5.1, which is not released yet. It also accepts
-Python 3.14. The [changelog](CHANGELOG.md) lists what differs from the
-0.5.0 wheel. The published model files are the same.
+Package 0.6.0 is the first that recognizes the v0.6.0 file. The
+[changelog](CHANGELOG.md) lists what else differs from the 0.5.0 wheel.
 
 ### Predict
 
 ```bash
-volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --json result.json --overlay result.jpg
+volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.6.0.pt --json result.json --overlay result.jpg
 ```
 
 Open `result.jpg` to see the detections. Use fresh output filenames.
@@ -130,8 +115,8 @@ rounded here:
 ```python
 from volokitin_vision import load_model
 
-model = load_model("field", device="cpu", checkpoint="VV-Field-v0.5.0.pt")
-assert model.adapter.version == "0.5.0"
+model = load_model("field", device="cpu", checkpoint="VV-Field-v0.6.0.pt")
+assert model.adapter.version == "0.6.0"
 people = model.predict("photo.jpg", classes=["person"])
 people.save_overlay("people.jpg")
 people.save_coco("people.coco.json", image_id=1)
@@ -143,7 +128,7 @@ cannot tell them apart.
 
 | File | SHA-256 | Reported version |
 |---|---|---|
-| `VV-Field-v0.6.0.pt`, not released | `e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24` | `0.6.0` |
+| `VV-Field-v0.6.0.pt` | `e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24` | `0.6.0` |
 | `VV-Field-v0.5.0.pt` | `86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698` | `0.5.0` |
 | `VV-Field-v0.4.0.pt` | `04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8` | `0.4.0` |
 | Any other file in this format | — | `custom` |
@@ -151,14 +136,14 @@ cannot tell them apart.
 A fine-tuned, re-saved or otherwise altered file reports `custom`, and a
 file that carries a release name with other bytes raises a warning. Saved
 JSON repeats the check as `stats.verified_release`. The 0.5.0 wheel
-labels every such file `0.4.0`. Checkpoints are read with PyTorch's
+labels every such file `0.4.0`, the v0.6.0 file included. Checkpoints are read with PyTorch's
 `weights_only=True`, which accepts tensors, numbers, strings and plain
 containers and refuses other Python objects. Treat this as a safeguard and
 not as a guarantee: load files from sources you trust and compare the
 SHA-256 of a release file with the table above.
 `volokitin-vision --version` reports the installed Python package version.
 
-Without `--score` or `score=` this checkout applies the cutoff of the
+Without `--score` or `score=` package 0.6.0 applies the cutoff of the
 loaded model: 0.283 for the exact v0.6.0 file and 0.25 for every other
 one. `stats.score` records the value used.
 
@@ -167,41 +152,52 @@ For more examples, see the [API guide](docs/backend.md) and
 
 The [photo example](examples/people.py) and [training example](examples/train.py)
 read `field.pt`. Everywhere else in the documentation the file name carries
-the version. To run these two scripts with v0.5.0, make a verified copy
+the version. To run these two scripts with v0.6.0, make a verified copy
 in the repository root under a fresh output name.
 
 ```bash
-python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --output field.pt
+python -m tools.fetch_field --version 0.6.0 --archive VV-Field-v0.6.0.pt --output field.pt
 ```
 
 ## Which model should I use?
 
 | Model | Choose it for | Availability |
 |---|---|---|
-| **[VV Field v0.5.0](docs/releases/field-0.5.0/README.md)** | Slightly better ranking of confident detections: +0.16 AP and 1–4% more matches at 500 to 5,000 false boxes. Near the default cutoff the totals match v0.4.0 within noise on a lower score scale, and the two models find different objects. | Explicit `--version 0.5.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
+| **[VV Field v0.6.0](docs/releases/field-0.6.0/README.md)** | The most accurate of the three: 43.81 AP, 2.88 above v0.5.0, with gains on PASCAL VOC 2007 and VisDrone. It needs package 0.6.0, which applies its cutoff of 0.283. It returned more false boxes on empty scenes than v0.5.0. | Explicit `--version 0.6.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
+| **[VV Field v0.5.0](docs/releases/field-0.5.0/README.md)** | Fewer false boxes on empty scenes than v0.6.0. Against v0.4.0, slightly better ranking of confident detections: +0.16 AP and 1–4% more matches at 500 to 5,000 false boxes. Near the default cutoff the totals match v0.4.0 within noise on a lower score scale, and the two models find different objects. | Explicit `--version 0.5.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
 | **[VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)** | Existing workflows, a reference for migration, the runnable ZIP, or an exported format | Default Field download. ONNX, Core ML and TFLite exports on [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80). |
 
-Three more models appear in the notes. None of them can be downloaded.
+Two more models appear in the notes. Neither can be downloaded.
 
 | Model | What it is |
 |---|---|
-| [VV Field v0.6.0](#vv-field-v060-not-released) | The next checkpoint of the same architecture, 43.81 AP. Recognized by this checkout and not released. |
-| [E60](docs/backend.md#local-e60-preview) | A separate, larger network on HGNetv2-B2: 9.96 million parameters and 44.82 AP in an internal run, with different speed and recall trade-offs. **It is not VV Field v0.5.0 and not a pre-release of it.** Its adapter reports `e60-research-1`. Before package 0.5.1 the label was `0.5.0a1`. |
+| [E60](docs/backend.md#local-e60-preview) | A separate, larger network on HGNetv2-B2: 9.96 million parameters and 44.82 AP in an internal run, with different speed and recall trade-offs. **It is not VV Field v0.5.0 and not a pre-release of it.** Its adapter reports `e60-research-1`. Before package 0.6.0 the label was `0.5.0a1`. |
 | [VV Origin](docs/research/origin.md) | Experiments on training from scratch |
 
-### Select the v0.5.0 checkpoint
+### Compare with earlier checkpoints
 
 For a direct comparison, keep the files side by side. From the repository
-root, get v0.4.0 with `python -m tools.fetch_field --output VV-Field-v0.4.0.pt`.
-Switch the path passed to `--checkpoint`. The [quick start](#quick-start)
-uses v0.5.0 explicitly. The [browser demo](https://yuravolokitin-vv-field.static.hf.space/)
-runs the ONNX export `VV-Field-v0.4.0-w8.onnx` of **v0.4.0**. No v0.5.0 demo exists.
+root, get v0.5.0 with `python -m tools.fetch_field --version 0.5.0 --output VV-Field-v0.5.0.pt`
+and v0.4.0 with `python -m tools.fetch_field --output VV-Field-v0.4.0.pt`.
+Switch the path passed to `--checkpoint`. Without `--score` each file runs
+at its own default cutoff. The [quick start](#quick-start)
+uses v0.6.0 explicitly. The [browser demo](https://yuravolokitin-vv-field.static.hf.space/)
+runs the ONNX export `VV-Field-v0.4.0-w8.onnx` of **v0.4.0**. No demo of
+v0.5.0 or v0.6.0 exists.
+
+Package 0.6.0 runs all three files. The v0.5.0 bundle carries the 0.5.0
+wheel instead. GitHub's automatic **Source code** downloads for the v0.5.0
+model tag contain commit `c77f631`. That source predates v0.5.0 support: it
+builds package 0.5.0a1 and labels the v0.5.0 file as 0.4.0. The Python
+modules of the released 0.5.0 wheel are identical to commit `ead3567`. To
+reproduce that release, use its [wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0-py3-none-any.whl)
+with the [checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt).
 
 ### Standalone ZIP
 
 The older [v0.4.0 app and weights](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.zip)
 run directly from the ZIP with compatible dependencies installed. The
-v0.5.0 bundle uses the extract-and-install steps above.
+v0.5.0 and v0.6.0 bundles use the extract-and-install steps above.
 
 ```bash
 python -m pip install "torch>=2.6" "torchvision>=0.21" "Pillow>=10.1,<14" "numpy>=1.26,<3"
@@ -214,7 +210,99 @@ before running the app. It writes `overlay.jpg`, `predictions.json` and
 `summary.json` to a new directory. [v0.4.0 weights](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0.pt)
 are also available on [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80/tree/f362238c60880c22f2bf9c29e63ff21e7066fb7a).
 
+## VV Field v0.6.0 results
+
+The architecture, input size, file format and post-processing are those of
+v0.5.0. Only the weights differ.
+
+| Box AP | Images | v0.4.0 | v0.5.0 | v0.6.0 | v0.6.0 minus v0.5.0, 95% interval |
+|:--|--:|--:|--:|--:|:--|
+| COCO val2017 | 5,000 | 40.773 | 40.930 | **43.810** | +2.881 (+2.464 to +3.278) |
+| PASCAL VOC 2007, 20 classes | 9,946 | 62.319 | 62.775 | **66.350** | +3.575 (+3.245 to +3.835) |
+| The same at 0.35 contrast | 9,946 | 60.015 | 60.510 | **64.386** | +3.876 (+3.511 to +4.174) |
+| VisDrone val, whole image | 548 | 9.647 | 9.670 | **11.171** | +1.501 (+1.167 to +1.899) |
+| VisDrone val, 640-pixel tiles | 548 | 17.006 | 17.091 | **19.339** | +2.248 (+1.770 to +2.648) |
+
+| COCO val2017 | AP50 | AP75 | Small | Medium | Large |
+|:--|--:|--:|--:|--:|--:|
+| v0.6.0 | 62.888 | 46.429 | 24.474 | 47.331 | 60.035 |
+| v0.5.0 | 59.137 | 43.384 | 20.856 | 44.479 | 57.498 |
+
+Everything in this section was measured in FP32 on one Windows computer
+with an Intel CPU and integrated GPU. There v0.5.0 reads 40.930 instead of
+the published 40.929. The intervals are paired image bootstraps with 1,000
+resamples on val2017 and 300 elsewhere. They describe the choice of images
+and not the spread between trainings. AP rose for 79 of 80 COCO classes.
+Hair drier fell by 6.75 points. No intervals were computed per class.
+
+**The default cutoff is 0.283.** Scores of v0.6.0 run higher. The cutoff
+was chosen on 1,250 images held out from training to match the false-box
+count of v0.5.0 at 0.25 and was then checked on 1,250 others. At 0.25
+v0.6.0 returns 56,604 false boxes on val2017, 33% more than v0.5.0.
+
+| True detections and false boxes, IoU ≥ 0.50 | v0.5.0 at 0.25 | v0.6.0 at 0.283 |
+|:--|--:|--:|
+| COCO val2017 | 26,432 and 42,533 | 27,711 and 43,329 |
+| PASCAL VOC 2007 | 22,893 and 42,344 | 23,275 and 42,144 |
+| VisDrone val, whole image | 14,942 and 23,317 | 15,750 and 20,398 |
+| VisDrone val, tiles | 23,006 and 51,362 | 23,324 and 39,154 |
+
+Limits:
+
+- **Empty scenes got worse than in v0.5.0.** On 108 COCO images without
+  annotated objects v0.6.0 returned 174 boxes and v0.5.0 returned 139, a
+  difference of +35 (+9 to +64). On the 48 of them from val2017 it missed
+  the limit of +10% set in advance. The other 60 are train2017 images that
+  the additional training of v0.6.0 did not use. v0.4.0 returned 166, which
+  is not measurably different. If your camera mostly sees empty scenes,
+  choose the cutoff on your own images.
+- Cutoffs tuned for v0.4.0 or v0.5.0 do not carry over.
+- val2017 was used throughout the development of this project, and VOC 2007
+  served as the second check when these weights were selected. Neither was
+  used for training. 17 VOC images close to training images were removed.
+  VisDrone was first scored after the weights and the cutoff were fixed.
+- CUDA, macOS, night scenes, 4K and 8K frames, speed and fine-tuning were
+  not tested with this file.
+
+The weights are the plain average of nine sets that continue epoch 60 of
+the v0.4.0 training: that epoch with recomputed normalization statistics,
+three short branches and the ends of five learning-rate cycles. All
+parameters were trained. The cycles mixed 110,633 labeled COCO train2017
+images with 96,000 images of COCO unlabeled2017. **The boxes on the
+unlabeled images were produced by another detector,**
+[D-FINE-L](https://github.com/Peterande/D-FINE), and one of the branches
+also followed its feature maps. See the
+[model card](docs/releases/field-0.6.0/MODEL-CARD.md),
+[model provenance](DATASETS.md#vv-field-v060) and the
+[training tools](experiments/ptl01/README.md#tools).
+
+[Release files and protocol](docs/releases/field-0.6.0/README.md) ·
+[12 metrics](docs/releases/field-0.6.0/VV-Field-v0.6.0-comparison.csv) ·
+[80 classes](docs/releases/field-0.6.0/VV-Field-v0.6.0-classes.csv) ·
+[Operating points](docs/releases/field-0.6.0/VV-Field-v0.6.0-points.csv)
+
 ## COCO results
+
+This section compares v0.5.0 with v0.4.0, as published with v0.5.0. For
+v0.6.0 see [its results](#vv-field-v060-results).
+
+**From v0.4.0 to v0.5.0.** On 5,000 COCO validation images v0.5.0 raised box
+AP by 0.156 points (95% paired bootstrap interval +0.06 to +0.25, one
+training run). Between cutoffs of about 0.1 and 0.6 its scores run
+0.01–0.02 lower, so the unchanged default cutoff keeps fewer boxes: at
+`score > 0.25` it returned 5,485 fewer false boxes and 328 fewer true
+detections. Near the default cutoff the totals of true and false boxes
+behave like a shift of the score scale: v0.4.0 at `score > 0.267653`
+returns the same number of false boxes and 19 more true detections, a
+difference within noise (v0.5.0 minus v0.4.0: −19, interval −66 to +26).
+The two models still detect different objects. At these cutoffs v0.5.0
+missed 302 objects that v0.4.0 found and found 283 others. The measured
+gain is at strict false-box budgets, with the cutoff set separately for
+each model: at 500 false boxes v0.5.0 found 343 more objects (interval
++181 to +679). At one common cutoff, checked from 0.01 to 0.99 in steps of
+0.01, it kept more true detections from 0.70 to 0.92 and fewer from 0.03
+to 0.69 and from 0.93 to 0.99. At 0.01 and 0.02 the small increases
+fall within image-sampling noise.
 
 Both checkpoints ran on the **same 5,000 COCO val2017 images** on an RTX
 3090. Each image supplied one 640 × 640 view, with up to 100 detections
@@ -356,77 +444,15 @@ the new paired run. Use the baseline within each table.
 
 </details>
 
-## VV Field v0.6.0, not released
-
-This checkout recognizes one more weight file, `VV-Field-v0.6.0.pt`. It is
-not published and the downloader cannot fetch it. The architecture, input
-size, file format and post-processing are those of v0.5.0.
-
-| Box AP | Images | v0.4.0 | v0.5.0 | v0.6.0 | v0.6.0 minus v0.5.0, 95% interval |
-|:--|--:|--:|--:|--:|:--|
-| COCO val2017 | 5,000 | 40.773 | 40.930 | **43.810** | +2.881 (+2.464 to +3.278) |
-| PASCAL VOC 2007, 20 classes | 9,946 | 62.319 | 62.775 | **66.350** | +3.575 (+3.245 to +3.835) |
-| The same at 0.35 contrast | 9,946 | 60.015 | 60.510 | **64.386** | +3.876 (+3.511 to +4.174) |
-| VisDrone val, whole image | 548 | 9.647 | 9.670 | **11.171** | +1.501 (+1.167 to +1.899) |
-| VisDrone val, 640-pixel tiles | 548 | 17.006 | 17.091 | **19.339** | +2.248 (+1.770 to +2.648) |
-
-| COCO val2017 | AP50 | AP75 | Small | Medium | Large |
-|:--|--:|--:|--:|--:|--:|
-| v0.6.0 | 62.888 | 46.429 | 24.474 | 47.331 | 60.035 |
-| v0.5.0 | 59.137 | 43.384 | 20.856 | 44.479 | 57.498 |
-
-Everything in this section was measured in FP32 on one Windows computer
-with an Intel CPU and integrated GPU. There v0.5.0 reads 40.930 instead of
-the published 40.929. The intervals are paired image bootstraps with 1,000
-resamples on val2017 and 300 elsewhere. They describe the choice of images
-and not the spread between trainings. AP rose for 79 of 80 COCO classes.
-Hair drier fell by 6.75 points. No intervals were computed per class.
-
-**The default cutoff is 0.283.** Scores of v0.6.0 run higher. The cutoff
-was chosen on 1,250 images held out from training to match the false-box
-count of v0.5.0 at 0.25 and was then checked on 1,250 others. At 0.25
-v0.6.0 returns 56,604 false boxes on val2017, 33% more than v0.5.0.
-
-| True detections and false boxes, IoU ≥ 0.50 | v0.5.0 at 0.25 | v0.6.0 at 0.283 |
-|:--|--:|--:|
-| COCO val2017 | 26,432 and 42,533 | 27,711 and 43,329 |
-| PASCAL VOC 2007 | 22,893 and 42,344 | 23,275 and 42,144 |
-| VisDrone val, whole image | 14,942 and 23,317 | 15,750 and 20,398 |
-| VisDrone val, tiles | 23,006 and 51,362 | 23,324 and 39,154 |
-
-Limits found so far:
-
-- **Empty scenes got worse than in v0.5.0.** On 108 COCO images without
-  annotated objects v0.6.0 returned 174 boxes and v0.5.0 returned 139, a
-  difference of +35 (+9 to +64). On the 48 of them from val2017 it missed
-  the limit of +10% set in advance. v0.4.0 returned 166, which is not
-  measurably different. If your camera mostly sees empty scenes, choose the
-  cutoff on your own images.
-- Cutoffs tuned for v0.4.0 or v0.5.0 do not carry over.
-- val2017 was used throughout the development of this project, and VOC 2007
-  served as the second check when these weights were selected. Neither was
-  used for training. 17 VOC images close to training images were removed.
-  VisDrone was first scored after the weights and the cutoff were fixed.
-- CUDA, macOS, night scenes, 4K and 8K frames, speed and fine-tuning were
-  not tested with this file.
-
-The weights are the plain average of nine sets that continue epoch 60 of
-the v0.4.0 training: that epoch with recomputed normalization statistics,
-three short branches and the ends of five learning-rate cycles. All
-parameters were trained. The cycles mixed 110,633 labeled COCO train2017
-images with 96,000 images of COCO unlabeled2017. **The boxes on the
-unlabeled images were produced by another detector,**
-[D-FINE-L](https://github.com/Peterande/D-FINE), and one of the branches
-also followed its feature maps. See
-[model provenance](DATASETS.md#vv-field-v060-not-released) and the
-[training tools](experiments/ptl01/README.md#tools).
-
 ## How VV Field compares
 
 VV Field is a small research detector. It is not the most accurate model
-for its size or its compute. At a similar compute cost YOLOv10-S and
-YOLOv13-S report 46 to 48 AP, and D-FINE-N reports 42.8 AP at about a
-third of the compute.
+for its compute. At a similar compute cost YOLOv10-S and YOLOv13-S report
+46 to 48 AP, and D-FINE-N reports 42.8 AP at about a third of the
+compute. By parameter count alone, the 43.81 AP of v0.6.0 is above what
+the detectors of up to 6 million parameters in the second table report.
+Most of them need about a third of the compute, and v0.6.0 also learned
+from unlabeled images with boxes from a larger detector.
 
 Measured in this project on the same val2017 images, with one 640 × 640
 view and at most 100 boxes per image. The row for v0.5.0 as released comes
@@ -435,8 +461,8 @@ from the comparison on an RTX 3090 and the other rows from the
 
 | Detector | Parameters | GFLOPs | Box AP | Small AP |
 |:--|--:|--:|--:|--:|
-| VV Field v0.6.0, not released | 5.90M | 20.7 | 43.810 | 24.474 |
-| **VV Field v0.5.0** | 5.90M | 20.7 | 40.929 | 20.855 |
+| **VV Field v0.6.0** | 5.90M | 20.7 | **43.810** | **24.474** |
+| VV Field v0.5.0 | 5.90M | 20.7 | 40.929 | 20.855 |
 | VV Field v0.4.0 | 5.90M | 20.7 | 40.773 | 20.800 |
 | v0.5.0 with coordinate voting, no training | 5.90M | not measured | 41.169 | 21.010 |
 | v0.4.0 with coordinate voting, no training | 5.90M | not measured | 41.045 | 21.031 |
@@ -488,15 +514,18 @@ Read the table with these differences in mind.
   exists for VV Field. On an Intel Core Ultra 9 386H the v0.4.0 network
   alone took 18.6 ms on the integrated GPU and 17.6 ms on the NPU in FP16.
   D-FINE-S took 8.6 ms and 88 ms. No convolutional YOLO was measured on
-  that NPU, and v0.5.0 was not timed there.
+  that NPU. v0.5.0 and v0.6.0 use the same network and were not timed
+  separately.
 
 What the published versions offer today: Apache-2.0 code and weights,
-detection training on COCO alone, four runtime dependencies (Pillow, NumPy, PyTorch
-and torchvision), and published losses, intervals and limits.
+four runtime dependencies (Pillow, NumPy, PyTorch and torchvision), and
+published losses, intervals and limits. Detection training of v0.4.0 and
+v0.5.0 used COCO train2017 alone. v0.6.0 also used unlabeled COCO images
+with boxes from D-FINE-L.
 
 ### How the detector works
 
-The two releases share four feature maps at strides of 4, 8, 16 and 32
+The three releases share four feature maps at strides of 4, 8, 16 and 32
 pixels. A local RGB contrast path feeds the finest map. The
 [feature maps](src/volokitin_vision/detectors/field/v04/model.py) exchange
 information in both directions. Each detection head predicts class scores
@@ -519,6 +548,13 @@ decision. See [E14](docs/research/preview.md#e14). The training code for
 this update and the raw predictions behind the paired analysis are not
 published. See [model provenance](DATASETS.md#vv-field-v050).
 
+The v0.6.0 weights continue epoch 60 of the v0.4.0 training with all
+parameters trained. They average nine weight sets from learning-rate
+cycles on labeled COCO images and on unlabeled COCO images with boxes
+from D-FINE-L. The [training tools](experiments/ptl01/README.md#tools)
+are published. The intermediate weights and the raw predictions are not.
+See [model provenance](DATASETS.md#vv-field-v060).
+
 ## People in 4K and 8K images
 
 A 24-pixel person in a 3,840-pixel-wide frame shrinks to 4 pixels at
@@ -529,19 +565,23 @@ input size. Field's public adapter keeps a 640-pixel canvas when you
 change the source crop. [How views affect detection](docs/research/views.md).
 
 ```bash
-volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --classes person --mode tiled --score 0.65 --overlay tiles.jpg --json tiles.json
+volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint VV-Field-v0.6.0.pt --classes person --mode tiled --score 0.65 --overlay tiles.jpg --json tiles.json
 ```
 
-**Tiled quality for v0.5.0 is unverified.** The 0.65 value illustrates how
-to set a cutoff. Validate it on your own images. From package 0.5.1 a
+**Tiled quality on 4K and 8K frames is unverified for v0.5.0 and v0.6.0.**
+The one tiled measurement of v0.6.0 is on VisDrone drone images, which are
+at most 2,000 pixels wide: 19.34 AP against 17.09 for v0.5.0 over the
+classes shared with COCO. The 0.65 value illustrates how
+to set a cutoff. Validate it on your own images. From package 0.6.0 a
 view filled with one exact color returns no boxes. A nearly uniform view,
 such as a plain gray frame with a single changed pixel, can still return
 dozens of boxes, some scored above 0.5. The 0.5.0 wheel does the same for
 an exactly uniform gray frame. Gray areas inside a frame are not covered
 either. Three validation photos padded to a square with gray bars returned
-100 boxes each for both checkpoints, 76 to 97 of them inside the bars,
+100 boxes each for v0.4.0 and v0.5.0, 76 to 97 of them inside the bars,
 with scores up to 0.77 for v0.5.0 and 0.80 for v0.4.0. Black or white bars
-added none. Pass the original image without padding.
+added none. v0.6.0 was not tested this way. Pass the original image
+without padding.
 
 In the [earlier 4K and 8K study](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.4.0/VV-Field-v0.4.0-hires.json),
 tiled person AP fell from 19.84 for v0.2.0 to 16.88 for v0.4.0. At 0.25,
@@ -559,38 +599,45 @@ and names in both splits. Keep related scenes in one split.
 See the [annotation example](docs/backend.md#train-on-your-own-classes).
 
 ```bash
-volokitin-vision train --adapter field --device cpu --checkpoint VV-Field-v0.5.0.pt --dataset my_dataset --epochs 1 --output-dir trained
+volokitin-vision train --adapter field --device cpu --checkpoint VV-Field-v0.6.0.pt --dataset my_dataset --epochs 1 --output-dir trained
 volokitin-vision predict photo.jpg --adapter field --device cpu --checkpoint trained/model.pt --json custom.json --overlay custom.jpg
 ```
 
 This updates the four detection heads on CPU or CUDA. One epoch checks
 the workflow. Your new checkpoint needs [its own evaluation](docs/backend.md#evaluate)
-on separate images. The adapter reports the version `custom`, and `config.json`
-beside it records the version and SHA-256 of the checkpoint it started from.
+on separate images. The adapter reports the version `custom` and applies
+the default cutoff 0.25 again. `config.json` beside the checkpoint records
+the version and SHA-256 of the checkpoint it started from.
 Fine-tuning has only been smoke-tested. No accuracy benchmark for
-fine-tuned models is published for either checkpoint.
+fine-tuned models is published for any checkpoint.
 
 ## Reproduce the COCO evaluation
 
 Place the original images in `/path/to/coco/val2017/` and the annotations
 in `/path/to/coco/annotations/instances_val2017.json`. Install the COCO
 extra from this checkout. From the extracted bundle, use
-`python -m pip install "./volokitin_vision-0.5.0-py3-none-any.whl[field,coco]"`
+`python -m pip install "./volokitin_vision-0.6.0-py3-none-any.whl[field,coco]"`
 instead of the first command.
 
 ```bash
 python -m pip install -e ".[field,coco]"
-volokitin-vision evaluate-coco --checkpoint VV-Field-v0.5.0.pt --root /path/to/coco --batch-size 1 --output evaluation-050
+volokitin-vision evaluate-coco --checkpoint VV-Field-v0.6.0.pt --root /path/to/coco --batch-size 8 --device cpu --output evaluation-060
 ```
 
 The [evaluator](src/volokitin_vision/detectors/field/v04/coco.py) writes
 `report.json` and `predictions.jsonl` to a new output directory. To compare
-v0.4.0, use its checkpoint and a second directory. Keep the hardware,
-precision and batch size fixed. The [release protocol](docs/releases/field-0.5.0/README.md#evaluation-protocol)
-explains the separate threshold analysis.
+an earlier version, use its checkpoint and a second directory. Keep the
+hardware, precision and batch size fixed. The release protocols of
+[v0.6.0](docs/releases/field-0.6.0/README.md#evaluation-protocol) and
+[v0.5.0](docs/releases/field-0.5.0/README.md#evaluation-protocol)
+explain the separate threshold analyses.
 
-The published values used FP32 with TF32 disabled on an RTX 3090. From
-package 0.5.1 the evaluator turns off TF32 and automatic mixed precision
+This command gave 43.810 AP for v0.6.0 on the CPU of an Intel Core Ultra 9
+386H. The run was not repeated on CUDA or macOS.
+
+The published values of v0.4.0 and v0.5.0 used FP32 with TF32 disabled and
+batch size one on an RTX 3090. From
+package 0.6.0 the evaluator turns off TF32 and automatic mixed precision
 itself and records the precision and TF32 settings it read during the run
 and the environment in `report.json`. The 0.5.0 wheel leaves PyTorch's defaults,
 which allow TF32 in CUDA convolutions. An earlier CUDA run of v0.4.0
@@ -620,11 +667,13 @@ uses VV-CarMap and saved RF-DETR Small detections.
 
 ## License and citation
 
-The code and VV Field v0.4.0 and v0.5.0 weights use [Apache-2.0](LICENSE).
+The code and the VV Field v0.4.0, v0.5.0 and v0.6.0 weights use [Apache-2.0](LICENSE).
 The license covers the author's rights. It does not clear the terms of
 third-party datasets: the feature extractor was pretrained on ImageNet
 data, which is provided for non-commercial research and education, and
-the detector was trained on COCO. Read [NOTICE](NOTICE) and
+the detector was trained on COCO. Part of the training boxes of v0.6.0
+were predicted by D-FINE-L, which its authors publish under Apache-2.0.
+Read [NOTICE](NOTICE) and
 [data sources and terms](DATASETS.md) before commercial use.
 
 No separate license was published for the v0.1.0 and v0.2.0 weights.

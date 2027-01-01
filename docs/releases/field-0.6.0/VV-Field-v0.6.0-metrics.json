@@ -1,0 +1,428 @@
+{
+  "model": "VV Field",
+  "version": "0.6.0",
+  "comparison": [
+    "0.5.0",
+    "0.4.0"
+  ],
+  "weights_sha256": "e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24",
+  "reference_sha256": {
+    "0.5.0": "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698",
+    "0.4.0": "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8"
+  },
+  "parameters": 5903772,
+  "bytes": 24078798,
+  "license": "Apache-2.0",
+  "default_score_exclusive": 0.283,
+  "benchmark": {
+    "dataset": "COCO val2017",
+    "annotations_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "images": 5000,
+    "classes": 80,
+    "gt_excluding_crowd": 36335,
+    "input_size": 640,
+    "views": 1,
+    "global_max_detections": 100,
+    "precision": "float32",
+    "hardware": "Intel Core Ultra 9 386H with its integrated GPU, Windows 11",
+    "runtime": "OpenVINO 2026.5.1, FP32. v0.4.0 and v0.5.0 on the CPU device, v0.6.0 on the GPU device. Decoding, NMS and scoring are shared.",
+    "packages": {
+      "openvino": "2026.5.1",
+      "torch": "2.16.0+xpu",
+      "torchvision": "0.29.2+xpu",
+      "numpy": "2.5.5",
+      "Pillow": "13.0.0",
+      "pycocotools": "2.0.11"
+    },
+    "evaluator": "pycocotools 2.0.11",
+    "task": "bbox",
+    "metrics": [
+      {
+        "metric": "AP",
+        "v040": 40.77304428847406,
+        "v050": 40.929519274818894,
+        "v060": 43.81004585568194,
+        "delta_v060_v050_pp": 2.880526580863048
+      },
+      {
+        "metric": "AP50",
+        "v040": 58.934338204636006,
+        "v050": 59.13702557490517,
+        "v060": 62.88835064147328,
+        "delta_v060_v050_pp": 3.751325066568114
+      },
+      {
+        "metric": "AP75",
+        "v040": 43.1652440344817,
+        "v050": 43.384326617605886,
+        "v060": 46.42933738883019,
+        "delta_v060_v050_pp": 3.0450107712243053
+      },
+      {
+        "metric": "AP_S",
+        "v040": 20.7995839601385,
+        "v050": 20.85570252181799,
+        "v060": 24.473722163929548,
+        "delta_v060_v050_pp": 3.618019642111559
+      },
+      {
+        "metric": "AP_M",
+        "v040": 44.35772521553766,
+        "v050": 44.478535611072786,
+        "v060": 47.33148426339725,
+        "delta_v060_v050_pp": 2.8529486523244643
+      },
+      {
+        "metric": "AP_L",
+        "v040": 57.14338221342835,
+        "v050": 57.49778667558347,
+        "v060": 60.03518856350474,
+        "delta_v060_v050_pp": 2.53740188792127
+      },
+      {
+        "metric": "AR1",
+        "v040": 33.13159026811735,
+        "v050": 33.21080944607454,
+        "v060": 34.65758570274412,
+        "delta_v060_v050_pp": 1.4467762566695797
+      },
+      {
+        "metric": "AR10",
+        "v040": 52.696840927664866,
+        "v050": 52.85856146705602,
+        "v060": 55.88290945704762,
+        "delta_v060_v050_pp": 3.024347989991597
+      },
+      {
+        "metric": "AR100",
+        "v040": 56.395929084799945,
+        "v050": 56.53843800889094,
+        "v060": 59.631247135635014,
+        "delta_v060_v050_pp": 3.092809126744072
+      },
+      {
+        "metric": "AR_S",
+        "v040": 35.67994126813303,
+        "v050": 35.50213914770003,
+        "v060": 38.69098176196621,
+        "delta_v060_v050_pp": 3.1888426142661856
+      },
+      {
+        "metric": "AR_M",
+        "v040": 60.64012020597268,
+        "v050": 60.7077121015334,
+        "v060": 63.984264131170136,
+        "delta_v060_v050_pp": 3.2765520296367328
+      },
+      {
+        "metric": "AR_L",
+        "v040": 72.80792478943016,
+        "v050": 73.36536083667981,
+        "v060": 76.38600789949072,
+        "delta_v060_v050_pp": 3.020647062810909
+      }
+    ],
+    "classes_up_down_against_v050": [
+      79,
+      1
+    ],
+    "paired_bootstrap_v060_minus_v050": {
+      "delta": 2.881,
+      "low": 2.464,
+      "high": 3.278,
+      "draws": 1000,
+      "unit": "images",
+      "interval": "95% percentile"
+    }
+  },
+  "package_evaluator": {
+    "command": "volokitin-vision evaluate-coco --batch-size 8 --device cpu",
+    "device": "cpu",
+    "batch_size": 8,
+    "precision": "FP32",
+    "tf32": false,
+    "detections": 499352,
+    "predictions_sha256": "64c54065ed4cc4066715978d42384a7ee3197b9a6c327cafeacf15ce4d2e927c",
+    "metrics": {
+      "AP": 43.81004923093403,
+      "AP50": 62.888353272708606,
+      "AP75": 46.429339562703014,
+      "AP_S": 24.473723800593017,
+      "AP_M": 47.33148248005574,
+      "AP_L": 60.035188729367015,
+      "AR1": 34.65758570274412,
+      "AR10": 55.88290945704762,
+      "AR100": 59.631247135635014,
+      "AR_S": 38.69098176196621,
+      "AR_M": 63.984264131170136,
+      "AR_L": 76.38600789949072
+    }
+  },
+  "outside_checks": {
+    "note": "AP 0-100, paired image bootstrap against v0.5.0, 300 draws. Neither dataset was used in training.",
+    "runtime": "PyTorch 2.16.0 on the integrated GPU, FP32, the same for the three checkpoints.",
+    "voc2007": {
+      "images": 9946,
+      "v060": {
+        "v050": 62.775,
+        "other": 66.35,
+        "delta_pp": 3.575,
+        "low": 3.245,
+        "high": 3.835,
+        "draws": 300
+      },
+      "v040": {
+        "v050": 62.775,
+        "other": 62.319,
+        "delta_pp": -0.457,
+        "low": -0.551,
+        "high": -0.383,
+        "draws": 300
+      }
+    },
+    "voc2007_contrast_0.35": {
+      "images": 9946,
+      "v060": {
+        "v050": 60.51,
+        "other": 64.386,
+        "delta_pp": 3.876,
+        "low": 3.511,
+        "high": 4.174,
+        "draws": 300
+      },
+      "v040": {
+        "v050": 60.51,
+        "other": 60.015,
+        "delta_pp": -0.495,
+        "low": -0.583,
+        "high": -0.414,
+        "draws": 300
+      }
+    },
+    "visdrone_val_whole": {
+      "images": 548,
+      "v060": {
+        "v050": 9.67,
+        "other": 11.171,
+        "delta_pp": 1.501,
+        "low": 1.167,
+        "high": 1.899,
+        "draws": 300
+      },
+      "v040": {
+        "v050": 9.67,
+        "other": 9.647,
+        "delta_pp": -0.023,
+        "low": -0.117,
+        "high": 0.09,
+        "draws": 300
+      }
+    },
+    "visdrone_val_tiled_640": {
+      "images": 548,
+      "v060": {
+        "v050": 17.091,
+        "other": 19.339,
+        "delta_pp": 2.248,
+        "low": 1.77,
+        "high": 2.648,
+        "draws": 300
+      },
+      "v040": {
+        "v050": 17.091,
+        "other": 17.006,
+        "delta_pp": -0.085,
+        "low": -0.194,
+        "high": 0.037,
+        "draws": 300
+      }
+    }
+  },
+  "operating_points": [
+    {
+      "data": "COCO val2017",
+      "model": "v0.4.0",
+      "score": 0.25,
+      "tp": 26760,
+      "fp": 48019,
+      "ignored": 15173,
+      "alarm_frames": 4138,
+      "tp20_30": 514
+    },
+    {
+      "data": "COCO val2017",
+      "model": "v0.5.0",
+      "score": 0.25,
+      "tp": 26432,
+      "fp": 42533,
+      "ignored": 14795,
+      "alarm_frames": 4027,
+      "tp20_30": 498
+    },
+    {
+      "data": "COCO val2017",
+      "model": "v0.6.0",
+      "score": 0.25,
+      "tp": 28353,
+      "fp": 56604,
+      "ignored": 13159,
+      "alarm_frames": 4306,
+      "tp20_30": 552
+    },
+    {
+      "data": "COCO val2017",
+      "model": "v0.6.0",
+      "score": 0.283,
+      "tp": 27711,
+      "fp": 43329,
+      "ignored": 11933,
+      "alarm_frames": 4162,
+      "tp20_30": 525
+    },
+    {
+      "data": "PASCAL VOC 2007",
+      "model": "v0.4.0",
+      "score": 0.25,
+      "tp": 22897,
+      "fp": 47844,
+      "ignored": 8385,
+      "alarm_frames": 7232,
+      "tp20_30": 150
+    },
+    {
+      "data": "PASCAL VOC 2007",
+      "model": "v0.5.0",
+      "score": 0.25,
+      "tp": 22893,
+      "fp": 42344,
+      "ignored": 7991,
+      "alarm_frames": 7016,
+      "tp20_30": 149
+    },
+    {
+      "data": "PASCAL VOC 2007",
+      "model": "v0.6.0",
+      "score": 0.283,
+      "tp": 23275,
+      "fp": 42144,
+      "ignored": 7954,
+      "alarm_frames": 7252,
+      "tp20_30": 150
+    },
+    {
+      "data": "PASCAL VOC 2007 at 0.35 contrast",
+      "model": "v0.4.0",
+      "score": 0.25,
+      "tp": 22434,
+      "fp": 40919,
+      "ignored": 7540,
+      "alarm_frames": 7171,
+      "tp20_30": 146
+    },
+    {
+      "data": "PASCAL VOC 2007 at 0.35 contrast",
+      "model": "v0.5.0",
+      "score": 0.25,
+      "tp": 22395,
+      "fp": 35764,
+      "ignored": 7195,
+      "alarm_frames": 6899,
+      "tp20_30": 144
+    },
+    {
+      "data": "PASCAL VOC 2007 at 0.35 contrast",
+      "model": "v0.6.0",
+      "score": 0.283,
+      "tp": 22874,
+      "fp": 34270,
+      "ignored": 7058,
+      "alarm_frames": 7044,
+      "tp20_30": 143
+    },
+    {
+      "data": "VisDrone val, whole image",
+      "model": "v0.4.0",
+      "score": 0.25,
+      "tp": 14978,
+      "fp": 23961,
+      "ignored": 3512,
+      "alarm_frames": 539,
+      "tp20_30": 1125
+    },
+    {
+      "data": "VisDrone val, whole image",
+      "model": "v0.5.0",
+      "score": 0.25,
+      "tp": 14942,
+      "fp": 23317,
+      "ignored": 3449,
+      "alarm_frames": 538,
+      "tp20_30": 1128
+    },
+    {
+      "data": "VisDrone val, whole image",
+      "model": "v0.6.0",
+      "score": 0.283,
+      "tp": 15750,
+      "fp": 20398,
+      "ignored": 2979,
+      "alarm_frames": 542,
+      "tp20_30": 1149
+    },
+    {
+      "data": "VisDrone val, 640 px tiles",
+      "model": "v0.4.0",
+      "score": 0.25,
+      "tp": 23210,
+      "fp": 53966,
+      "ignored": 10914,
+      "alarm_frames": 548,
+      "tp20_30": 1550
+    },
+    {
+      "data": "VisDrone val, 640 px tiles",
+      "model": "v0.5.0",
+      "score": 0.25,
+      "tp": 23006,
+      "fp": 51362,
+      "ignored": 10601,
+      "alarm_frames": 546,
+      "tp20_30": 1532
+    },
+    {
+      "data": "VisDrone val, 640 px tiles",
+      "model": "v0.6.0",
+      "score": 0.283,
+      "tp": 23324,
+      "fp": 39154,
+      "ignored": 7567,
+      "alarm_frames": 546,
+      "tp20_30": 1574
+    }
+  ],
+  "empty_scenes": {
+    "note": "False boxes on COCO images without annotated objects. v0.4.0 and v0.5.0 at 0.25, v0.6.0 at 0.283.",
+    "val2017_images": 48,
+    "val2017_boxes": {
+      "v040": 98,
+      "v050": 76,
+      "v060": 93
+    },
+    "all_images": 108,
+    "all_boxes": {
+      "v040": 166,
+      "v050": 139,
+      "v060": 174
+    },
+    "v060_minus_v050": {
+      "delta": 35,
+      "low": 9.0,
+      "high": 64.0
+    },
+    "v060_minus_v040": {
+      "delta": 8,
+      "low": -20.0,
+      "high": 37.0
+    }
+  }
+}

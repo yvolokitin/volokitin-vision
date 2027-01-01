@@ -5,6 +5,8 @@
 [Инструкция на русском](README-RU.md) · [Model card](MODEL-CARD.md) ·
 [Release notes](RELEASE-NOTES.md)
 
+A more accurate checkpoint followed on 1 January 2027: [VV Field v0.6.0](../field-0.6.0/README.md).
+
 **v0.5.0 ranks confident detections slightly better. Its score scale is
 lower, so an unchanged cutoff of 0.25 keeps fewer boxes, true and false.**
 On the same 5,000 COCO validation images, box AP rose from 40.773 to
@@ -31,7 +33,7 @@ See the [errata](#errata-since-publication).
 
 | File | When to use it |
 |---|---|
-| [Bundle · 22.4 MB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip) | Start here. Extract it and follow the [installation steps](../../../README.md#from-the-v050-bundle). |
+| [Bundle · 22.4 MB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.zip) | Start here. Extract it and follow the [installation steps](RELEASE-NOTES.md#quick-start). |
 | [Checkpoint · 24.1 MB](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/VV-Field-v0.5.0.pt) | Use the original `.pt` file with an existing installation. The adapter identifies the release by its exact bytes. |
 | [Wheel](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0-py3-none-any.whl) · [Source distribution](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/volokitin_vision-0.5.0.tar.gz) | Install or inspect the Python package. Download weights separately. |
 | [SHA256SUMS](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.5.0/SHA256SUMS) | Verify the named files on the [release page](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0). A [copy](SHA256SUMS) is kept beside this page. |
@@ -263,8 +265,8 @@ of 30 December.
 | Matched budgets | More images contained a false detection | True at 5,000 false boxes. Within noise at 500. Reversed near the default cutoff, with 45 and 47 fewer images |
 | Pretraining | ImageNet initialization | SSLD-distilled timm weights trained on ImageNet-1k and images mined from ImageNet-22k |
 | Trial status | Not stated | The fine-tuning trial stopped at its primary check. See [E14](../../research/preview.md#e14) |
-| Model identity | Re-saving can break identification | The 0.5.0 wheel labels any unrecognised file 0.4.0. Package 0.5.1 reports `custom` |
-| TF32 | Disabled in the published run | The 0.5.0 wheel's `evaluate-coco` does not disable it. Package 0.5.1 does |
+| Model identity | Re-saving can break identification | The 0.5.0 wheel labels any unrecognised file 0.4.0. Package 0.6.0 reports `custom` |
+| TF32 | Disabled in the published run | The 0.5.0 wheel's `evaluate-coco` does not disable it. Package 0.6.0 does |
 | Source archives | Contain the base revision | They contain commit `c77f631`, which cannot identify v0.5.0. The wheel matches `ead3567` |
 | Source distribution | — | Its `README.md` and `CHANGELOG.md` are drafts that describe v0.4.0 |
 | Bundle | — | It carries Russian instructions and release notes but no English README. Use this page |
@@ -272,5 +274,5 @@ of 30 December.
 | Advice on recall | Start with v0.4.0 if recall at an unchanged cutoff matters | On val2017 v0.5.0 at 0.232265 returns the false-box count of v0.4.0 at 0.25, with 318 objects lost and 307 others gained. Treat it as a record of this comparison and validate the cutoff on representative images |
 | License and dataset terms | Apache-2.0, see NOTICE | The license covers the author's rights. ImageNet and COCO terms may affect your use. See [NOTICE](NOTICE) |
 | Benchmark reuse | Used in prior development | val2017 was scored repeatedly, including the selection of earlier releases. No untouched test set exists |
-| Uniform frames | Not stated | A plain gray frame can fill the output with boxes, and so can gray padding added by the caller. Package 0.5.1 returns none for a view of one exact color only |
+| Uniform frames | Not stated | A plain gray frame can fill the output with boxes, and so can gray padding added by the caller. Package 0.6.0 returns none for a view of one exact color only |
 | Other detectors | Not stated | More accurate detectors of this size exist. See [the comparison](../../../README.md#how-vv-field-compares) |
