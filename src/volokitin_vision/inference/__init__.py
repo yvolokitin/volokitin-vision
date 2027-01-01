@@ -34,7 +34,7 @@ def _classes(categories, names):
 
 
 def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mode=None,
-            tile_size=None, overlap=None, batch_size=4, score=0.25, iou=None,
+            tile_size=None, overlap=None, batch_size=4, score=None, iou=None,
             input_size=None, planner=None, merger=None):
     """Tile only batch adapters. A native detector owns its own scheduling.
 
@@ -42,6 +42,8 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     threshold and, for context, the overview. The stats identify both. If
     only the extra overview runs out of memory we keep the local result,
     warn, and report the effective mode so benchmarks can reject it.
+
+    Without a score the detector's own cutoff applies, 0.25 unless it sets one.
     """
     selected = _classes(adapter.categories, classes)
     native = hasattr(adapter, "predict_frame")
@@ -53,6 +55,8 @@ def predict(adapter: BatchDetector | FrameDetector, source, *, classes=None, mod
     fixed_iou = getattr(adapter, "whole_iou", None) if mode == "whole" and merger is None else None
     if iou is None:
         iou = 0.5 if fixed_iou is None else fixed_iou
+    if score is None:
+        score = getattr(adapter, "default_score", 0.25)
     if fixed_iou is not None and iou != fixed_iou:
         raise ValueError(f"{adapter.backend} uses fixed IoU {fixed_iou} in whole mode")
     if type(batch_size) is not int or batch_size < 1 or not (0 <= score <= 1 and 0 <= iou <= 1):

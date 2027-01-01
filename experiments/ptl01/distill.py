@@ -122,8 +122,11 @@ def view(rgb, rng):
     return np.asarray(im), move, valid
 
 
-def example(key, boxes, teacher, seed, name="fit"):
-    """One canvas, its release targets and up to TEACHER transformed teacher boxes."""
+def example(key, boxes, teacher, seed, name="fit", whole=False):
+    """One canvas, its release targets and up to TEACHER transformed teacher boxes.
+
+    `whole` adds the padded annotation matrix the targets were made from.
+    """
     rng = random.Random(seed)
     with Image.open(image_path(name, key)) as im:
         rgb = im.convert("RGB")
@@ -143,37 +146,39 @@ def example(key, boxes, teacher, seed, name="fit"):
         rows = np.column_stack([out, teacher[:, 0], teacher[:, 5]])[good][:TEACHER]
         t[: len(rows)] = rows
     mask, pos = assign(y, SIDE)
-    return pixels, mask, pos, t
+    return (pixels, mask, pos, t, y) if whole else (pixels, mask, pos, t)
 
 
 def collate(parts):
-    pixels, mask, pos, teacher = zip(*parts, strict=True)
+    pixels, mask, pos, teacher, *whole = zip(*parts, strict=True)
     size = max(32, ((max(map(len, pos)) + 31) // 32) * 32)
     rows = np.zeros((len(pos), size, 8), np.float32)
     for i, p in enumerate(pos):
         rows[i, : len(p)] = p
-    return [torch.from_numpy(np.stack(a)) for a in (pixels, mask, rows, teacher)]
+    return [torch.from_numpy(np.stack(a)) for a in (pixels, mask, rows, teacher, *whole)]
 
 
-def stream(ids, boxes, teacher, batch, steps, seed, workers=10, ahead=6, first=0, extra=()):
+def stream(ids, boxes, teacher, batch, steps, seed, workers=10, ahead=6, first=0, extra=(), whole=False, rank=0, world=1):
     """Deterministic batches from step `first`. A view depends on the seed and position alone.
 
-    Images whose number is in `extra` are read from the split of that name.
+    Images whose number is in `extra` are read from the split of that name. With several
+    processes each one receives its own slice of the same global order.
     """
     order = []
     epoch = 0
-    while len(order) < batch * steps:
+    while len(order) < batch * steps * world:
         part = list(ids)
         random.Random(seed * 1000 + epoch).shuffle(part)
         order += part
         epoch += 1
 
     def make(step):
-        keys = order[step * batch : (step + 1) * batch]
+        start = (step * world + rank) * batch
+        keys = order[start : start + batch]
         return collate(
             [
-                example(k, boxes[k], None if teacher is None else teacher[k], (seed << 32) + step * batch + j,
-                        "extra" if k in extra else "fit")
+                example(k, boxes[k], None if teacher is None else teacher[k], (seed << 32) + start + j,
+                        "extra" if k in extra else "fit", whole)
                 for j, k in enumerate(keys)
             ]
         )

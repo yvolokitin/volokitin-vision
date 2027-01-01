@@ -2,9 +2,17 @@
 
 ## Python package 0.5.1 · unreleased
 
-Changes in the source checkout since the 0.5.0 wheel. The model files are
-the same.
+Changes in the source checkout since the 0.5.0 wheel. The published model
+files are the same.
 
+- Recognize the weights of VV Field v0.6.0 by SHA-256. The file is not
+  released and `tools.fetch_field` does not offer it.
+- Give each model its own default score cutoff: 0.283 for the exact v0.6.0
+  file and 0.25 for everything else, models fine-tuned from it included.
+  The defaults of `--score` in `predict` and `evaluate` and of `score=` in
+  Python are now empty and resolve to that value. An explicit score works
+  as before, and results of earlier models do not change. An adapter can
+  set `default_score` to use its own.
 - Identify both published checkpoints by SHA-256. Any other file in the
   v0.4.0 format now reports `custom` with `verified_release: false`
   instead of `0.4.0`. A file named after a release that holds other bytes
@@ -66,6 +74,13 @@ the same.
   false alarms independently before deploying v0.5.0.
 
 ## Model releases
+
+- **VV Field v0.6.0 · not released.** 43.810 box AP on COCO val2017 with
+  the same 5,903,772 parameters, 2.881 points above v0.5.0 measured on the
+  same computer (95% interval +2.464 to +3.278). It also gained on PASCAL
+  VOC 2007 and VisDrone. On images without objects it returned more false
+  boxes than v0.5.0. Part of its training boxes came from D-FINE-L.
+  [Measurements and limits](README.md#vv-field-v060-not-released).
 
 - [VV Field v0.5.0 · Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
   reached 40.929 box AP on COCO val2017, up 0.156 points over v0.4.0

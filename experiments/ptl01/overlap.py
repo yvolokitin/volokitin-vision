@@ -39,9 +39,9 @@ def near(fresh, known):
     b, flip, bt = tables(known)
     flat = bt.reshape(-1, 32, 32)[:, :, ::-1].reshape(len(bt), -1)
     found = []
-    for i in range(0, len(a), 256):
+    for i in range(0, len(a), 64):
         for bits, thumbs in ((b, bt), (flip, flat)):
-            far = np.bitwise_count(a[i : i + 256, None] ^ bits[None]).sum(-1, dtype=np.int32)
+            far = np.bitwise_count(a[i : i + 64, None] ^ bits[None]).sum(-1, dtype=np.int32)
             for u, v in zip(*np.nonzero(far <= 60), strict=True):
                 r = float(at[i + u] @ thumbs[v])
                 if r > 0.95:

@@ -52,6 +52,30 @@ selector are separate from the VV Field weights.
 
 ## VV Field COCO-80 model provenance
 
+### VV Field v0.6.0, not released
+
+The weights continue epoch 60 of the v0.4.0 training described below and
+keep its architecture. They are the average of nine sets: that epoch with
+normalization statistics recomputed on 1,024 COCO train2017 images, three
+branches of 6,000 steps and the ends of five cycles of 6,000 steps. All
+parameters were trained, and the normalization statistics stayed fixed.
+
+- The five cycles mixed 110,633 labeled COCO train2017 images with 96,000
+  images of COCO unlabeled2017. Two of the branches used 48,000 labeled
+  images and the third 48,000 unlabeled ones.
+- D-FINE-L, trained by its authors on COCO, predicted the boxes for the
+  unlabeled images. One branch also followed its feature maps. These
+  weights therefore depend on another detector, unlike v0.4.0 and v0.5.0.
+- Near copies of evaluation images were removed from the unlabeled images of
+  the cycles. The unlabeled branch came earlier, and four of its images are
+  near copies of val2017 images.
+
+The terms of ImageNet and COCO, described under v0.4.0, apply in the same
+way. The unlabeled2017 images are also under their Flickr terms. The
+SHA-256 of `VV-Field-v0.6.0.pt` is
+`e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24`.
+No license has been granted for this file yet.
+
 ### VV Field v0.5.0
 
 The [Research Preview](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.5.0)
@@ -184,10 +208,10 @@ link before you use or redistribute the data.
 | [UAVid](https://uavid.nl/) and [SAR-Tiny boxes](https://github.com/MingshuoXu/SAR-Tiny/tree/3adad0a42999bde360b9b668c6b9f5642361b2a5) | Two validation locations, 32 frames. Of 406 small boxes, 179 lack supporting human-mask pixels. Review disagreements before interpreting errors. |
 | [SeaDronesSee OD v2](https://github.com/Ben93kie/SeaDronesSee) and [mirror](https://huggingface.co/datasets/dronefreak/SeaDronesSee/tree/234db521d5be5f2509f55bf67a1200885f4cb103) | Swimmers serve as a proxy for people on 45 frames. Other people can remain unlabeled. Check the original terms before redistributing. |
 | [Overlai 8K](https://huggingface.co/datasets/Overlaiai/8K-Resolution/tree/9acdfe44b5612d4ec137d6b73c2ba58d1d6ebcfb/8K) | Four native 7680 × 4320 images. Local person labels are preliminary. Two Griffith Observatory frames share people and account for 190 of 192 labels. |
-| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 updates of the v0.1.0 parent used these data. Retain the original categories and ignore regions for evaluation. |
+| [VisDrone2019-DET](https://github.com/VisDrone/VisDrone-Dataset) | The first 32,000 updates of the v0.1.0 parent used these data. The 548 validation images served as an outside check of v0.4.0, v0.5.0 and v0.6.0, which did not train on VisDrone. Retain the original categories and ignore regions for evaluation. |
 | [UVG-VCM](https://ultravideo.fi/UVG-VCM/index.html), Tampere University | The FloorballGame regression uses RGB frames and v1.1 normalized boxes projected to source pixels. The upstream data are distributed under CC BY 4.0. |
 | PASCAL VOC 2007 | An outside check with a paired bootstrap in the Panther Lake series, `experiments/ptl01` in the source repository. |
-| [D-FINE](https://github.com/Peterande/D-FINE) | D-FINE-S and D-FINE-L serve as a reference detector and a training-only feature target in the same series. Code and COCO weights are under Apache-2.0 by their authors. |
+| [D-FINE](https://github.com/Peterande/D-FINE) | D-FINE-S serves as a reference detector in the same series. D-FINE-L supplied boxes for unlabeled images and a training-only feature target, also for v0.6.0. Code and COCO weights are under Apache-2.0 by their authors. |
 
 ## Okutama-Action sample audit
 

@@ -1,6 +1,8 @@
 """Paired image bootstrap between cached proposal files.
 
-usage: python -m experiments.ptl01.compare SPLIT FILE_A:nms|vote FILE_B:nms|vote [...pairs]     SPLIT val2017|search|check
+usage: python -m experiments.ptl01.compare SPLIT FILE_A:nms|vote FILE_B:nms|vote [...pairs]     SPLIT val2017|holdout|search|check
+
+Append `:stretch` to a file that `validate` made with --stretch, for example Q2A-holdout-f32:vote:stretch.
 """
 import sys
 
@@ -16,9 +18,9 @@ if __name__ == "__main__":
 
     def ev(item):
         if item not in done:
-            file, post = item.split(":")
-            rows = lab.detections(np.load(lab.CACHE / f"{file}.npy"), name, post=lab.vote if post == "vote" else lab.suppress)
-            done[item] = lab.evaluate(rows, name, None if part == "val2017" else split(part))
+            file, post, *shape = item.split(":")
+            rows = lab.detections(np.load(lab.CACHE / f"{file}.npy"), name, *shape, post=lab.vote if post == "vote" else lab.suppress)
+            done[item] = lab.evaluate(rows, name, None if part in ("val2017", "holdout") else split(part))
         return done[item]
 
     for a, b in zip(sys.argv[2::2], sys.argv[3::2]):

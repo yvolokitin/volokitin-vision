@@ -64,7 +64,8 @@ class Slim(Flat):
     """Select the first 800 location-class pairs inside the graph.
 
     A pair among the best 800 always sits in one of the 800 cells with the highest
-    class maximum, so two small selections replace one over 2.7 million scores. The
+    class maximum, so two small selections replace one over 2.7 million scores. Pairs
+    with the same score as the last place can differ from the release decoder. The
     outputs are cell, class, score logit and the 68 raw distance logits per pair.
     Boxes are decoded by the host in FP32, because FP16 pixels are too coarse.
     """
@@ -84,7 +85,9 @@ class Slim(Flat):
         best = raw.amax(-1).masked_fill(~valid, -100.0)
         cell = best.topk(self.limit, sorted=False).indices
         c = raw.shape[-1]
-        rows = raw.gather(1, cell[..., None].expand(-1, -1, c)).flatten(1)
+        rows = raw.gather(1, cell[..., None].expand(-1, -1, c))
+        # With fewer valid cells than places the first selection also returns padding.
+        rows = rows.masked_fill(~valid.gather(1, cell)[..., None], -100.0).flatten(1)
         score, pair = rows.topk(self.limit)
         where = cell.gather(1, pair // c)
         geo = box.gather(1, where[..., None].expand(-1, -1, box.shape[-1]))
@@ -111,7 +114,7 @@ def convert(weights, batch=1, side=640, slim=False, build=None):
     x = torch.zeros(batch, side, side, 3, dtype=torch.uint8)
     args = (x, torch.full((batch, 2), float(side))) if slim else (x,)
     with torch.no_grad():
-        model = ov.convert_model(torch.export.export((Slim if slim else Flat)(net), args))
+        model = ov.convert_model(torch.export.export(Slim(net, side) if slim else Flat(net), args))
     shapes = [[batch, side, side, 3], [batch, 2]]
     model.reshape({i: ov.PartialShape(s) for i, s in enumerate(shapes[: len(args)])})
     return model

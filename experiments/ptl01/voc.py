@@ -1,10 +1,12 @@
 """An outside check on PASCAL VOC 2007: photographs that no training list contains.
 
 python -m experiments.ptl01.voc prepare                 build COCO-style labels from the XML files
-python -m experiments.ptl01.voc copies FILE.npz ...     list VOC images close to the images in FILE
+python -m experiments.ptl01.voc copies ITEM ...         VOC images close to training images. ITEM is a list
+                                                        such as fit or extra:96000, or a teacher file
 python -m experiments.ptl01.voc score NAME=weights.pt [...]    one FP32 pass per set of weights
 python -m experiments.ptl01.voc pair FIRST SECOND [nms|vote]   paired bootstrap, copies left out
 
+NAME:stretch uses the input shape of E60, in both commands. That pass runs in PyTorch, the others in OpenVINO.
 All 20 classes exist in COCO. Objects marked `difficult` are ignored, neither hit nor miss.
 """
 
@@ -49,8 +51,11 @@ def copies(files):
 
     known = []
     for f in files:
-        ids = np.load(lab.CACHE / f)["ids"].tolist()
-        known += [("extra" if "extra" in f else "fit", k) for k in ids]
+        name, _, count = f.partition(":")
+        if name in ("fit", "bn", "scores", "extra"):
+            known += [(name, k) for k in split(name)[: int(count or 0) or None]]
+        else:
+            known += [("extra" if "extra" in f else "fit", k) for k in np.load(lab.CACHE / f)["ids"].tolist()]
     found = near([("voc", k) for k in split("voc")], known)
     (lab.CACHE / "overlap-voc.json").write_text(json.dumps(dict(files=files, count=len(known), pairs=found)))
     print(len(known), "training images,", len({q[0] for q in found}), "VOC images are near copies", found[:12])
@@ -59,11 +64,20 @@ def copies(files):
 def score(items):
     for item in items:
         name, file = item.split("=")
-        path = lab.CACHE / f"{name}-voc-f32.npy"
+        path = cache(name)
         if not path.exists():
             state = torch.load(DATA / file, map_location="cpu", weights_only=True)
-            np.save(path, fast.proposals(fast.compiled(fast.convert(state, slim=True), "GPU", "f32"), "voc"))
+            if name.endswith(":stretch"):
+                tops = lab.proposals(lab.network(state), "voc", "stretch")
+            else:
+                tops = fast.proposals(fast.compiled(fast.convert(state, slim=True), "GPU", "f32"), "voc")
+            np.save(path, tops)
         print(name, "done", flush=True)
+
+
+def cache(name):
+    """The shape is part of the file name, so one set of weights can hold both."""
+    return lab.CACHE / f"{name.replace(':', '-')}-voc-f32.npy"
 
 
 def pair(first, second, post="vote", draws=1000):
@@ -71,8 +85,9 @@ def pair(first, second, post="vote", draws=1000):
     ids = sorted(set(split("voc")) - {q[0] for q in known["pairs"]})
     out = []
     for name in (first, second):
-        tops = np.load(lab.CACHE / f"{name}-voc-f32.npy")
-        out.append(lab.evaluate(lab.detections(tops, "voc", post=lab.vote if post == "vote" else lab.suppress), "voc", ids))
+        shape = "stretch" if name.endswith(":stretch") else "letterbox"
+        rows = lab.detections(np.load(cache(name)), "voc", shape, lab.vote if post == "vote" else lab.suppress)
+        out.append(lab.evaluate(rows, "voc", ids))
     (m, x), (n, y) = out
     r = stats.paired(x, y, draws=draws, workers=6)
     lab.record("voc", first=first, second=second, post=post, images=len(ids),

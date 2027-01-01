@@ -86,12 +86,12 @@ From a source checkout
     device_help = "Default auto tries CUDA, MPS, then CPU"
     coco = subs.add_parser(
         "evaluate-coco", allow_abbrev=False,
-        help="Evaluate VV Field v0.4.0/v0.5.0 or E60 on COCO val2017",
+        help="Evaluate VV Field v0.4.0/v0.5.0/v0.6.0 or E60 on COCO val2017",
         description="Measure box AP and AR on the 0-100 scale with pycocotools. "
                     "Use original val2017 files and a COCO-80 Field checkpoint.",
     )
     coco.add_argument("--checkpoint", "--weights", required=True, type=Path,
-                      help="Trusted local Field v0.4.0/v0.5.0 or E60 file")
+                      help="Trusted local Field v0.4.0/v0.5.0/v0.6.0 or E60 file")
     coco.add_argument("--root", required=True, type=Path,
                       help="COCO root with val2017/ and annotations/instances_val2017.json")
     coco.add_argument("--output", required=True, type=Path, help="New directory for report.json and predictions.jsonl")
@@ -104,10 +104,10 @@ From a source checkout
          "For Field use --adapter field --checkpoint with your Field file.")),
         ("train", "Train on local COCO-format train/valid splits",
          ("Write model.pt, config.json and report.json to a new directory. "
-         "Field v0.4.0/v0.5.0 updates the detection heads on whole images. Omit crop settings. "
+         "Field v0.4.0/v0.5.0/v0.6.0 updates the detection heads on whole images. Omit crop settings. "
          "The E60 preview supports inference only.")),
         ("predict", "Detect objects in one image",
-         ("Return JSON in original upright image coordinates. For Field v0.4.0/v0.5.0 use whole or tiled mode. "
+         ("Return JSON in original upright image coordinates. For Field v0.4.0/v0.5.0/v0.6.0 use whole or tiled mode. "
          "E60 accepts whole mode only. Use fresh filenames for all exports.")),
         ("evaluate", "Score full validation images on a local dataset",
          ("Check train/valid splits and score valid images. Use --ap for additional ranked metrics "
@@ -126,15 +126,15 @@ From a source checkout
             continue
         sub.add_argument("--tile-size", type=int, default=1024 if action == "train" else None,
                          help="Training crop side in pixels (default %(default)s)" if action == "train"
-                         else "Source crop side in pixels (Field v0.4.0/v0.5.0 tiled mode uses 640 or 448)")
+                         else "Source crop side in pixels (Field v0.4.0/v0.5.0/v0.6.0 tiled mode uses 640 or 448)")
         sub.add_argument("--overlap", type=int, default=192 if action == "train" else None,
                          help="Minimum overlap in source pixels (default %(default)s)" if action == "train"
-                         else "Minimum overlap in source pixels (Field v0.4.0/v0.5.0 uses 256 at 640 or 192 at 448)")
+                         else "Minimum overlap in source pixels (Field v0.4.0/v0.5.0/v0.6.0 uses 256 at 640 or 192 at 448)")
         sub.add_argument("--batch-size", type=int, default=2 if action == "train" else 4,
                          help="Training batch (default %(default)s)" if action == "train"
-                         else "Windows per batch (default %(default)s, Field v0.4.0/v0.5.0 and E60 allow 1-8)")
+                         else "Windows per batch (default %(default)s, Field v0.4.0/v0.5.0/v0.6.0 and E60 allow 1-8)")
         sub.add_argument("--input-size", type=int,
-                         help="Network input side in pixels where supported (Field v0.4.0/v0.5.0 and E60 use 640)")
+                         help="Network input side in pixels where supported (Field v0.4.0/v0.5.0/v0.6.0 and E60 use 640)")
         if action in ("train", "evaluate"):
             sub.add_argument("--require-groups", action="store_true", help="Require a common group key on every frame")
             sub.add_argument("--dataset", type=Path, required=True,
@@ -146,14 +146,15 @@ From a source checkout
                              help="Minimum fraction of a box visible in a crop (default %(default)s)")
             sub.add_argument("--epochs", type=int, default=1, help="Training epochs (default %(default)s)")
             sub.add_argument("--output-dir", type=Path, required=True, help="New directory for the training run")
-            sub.add_argument("--lr", type=float, help="Learning rate (VV Field v0.4.0/v0.5.0 defaults to 0.0003, others to 0.0001)")
+            sub.add_argument("--lr", type=float, help="Learning rate (VV Field v0.4.0/v0.5.0/v0.6.0 defaults to 0.0003, others to 0.0001)")
             sub.add_argument("--seed", type=int, default=42, help="Training seed (default %(default)s)")
             continue
         sub.add_argument("--mode", choices=["whole", "tiled", "context", "native"],
-                         help="VV Field v0.4.0/v0.5.0 and E60 default to whole, earlier releases to native. RF-DETR defaults to tiled.")
-        sub.add_argument("--score", type=float, default=0.25,
-                         help="Exclusive operating threshold (default 0.25). AP always uses scores above zero.")
-        sub.add_argument("--iou", type=float, help="Merge IoU (default 0.5, VV Field v0.4.0/v0.5.0 and E60 use fixed 0.55 in whole mode)")
+                         help="VV Field v0.4.0/v0.5.0/v0.6.0 and E60 default to whole, earlier releases to native. RF-DETR defaults to tiled.")
+        sub.add_argument("--score", type=float,
+                         help="Exclusive operating threshold (default 0.283 for Field v0.6.0, otherwise 0.25). "
+                              "AP always uses scores above zero.")
+        sub.add_argument("--iou", type=float, help="Merge IoU (default 0.5, VV Field v0.4.0/v0.5.0/v0.6.0 and E60 use fixed 0.55 in whole mode)")
         sub.add_argument("--json", type=lambda s: None if s == "-" else Path(s),
                          help="Output file, or - for stdout (default)")
         if action == "predict":

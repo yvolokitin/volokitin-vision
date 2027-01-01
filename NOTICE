@@ -7,6 +7,10 @@ They are arm D, seed 510501, epoch 8 of the E14 fine-tuning trial.
 SHA-256: 86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698
 See LICENSE. The weight license applies only to these two model releases.
 
+VV Field v0.6.0 is recognized by the source code and not released.
+SHA-256: e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24
+Its weights are not distributed and no license is granted for them yet.
+
 src/volokitin_vision/detectors/field/v04/backbone.py adapts the HGNetv2-B1 architecture for feature extraction.
 Original PP-HGNetV2 copyright (c) 2023 PaddlePaddle Authors, Apache-2.0.
 PyTorch implementation by Ross Wightman and timm contributors, Apache-2.0.
@@ -25,7 +29,15 @@ distillation teacher is not documented upstream.
 https://huggingface.co/timm/hgnetv2_b1.ssld_stage2_ft_in1k/tree/ec7014d7f1d0dd1ea2bf3012bc51dc95c5919fd2
 https://github.com/PaddlePaddle/PaddleClas/blob/release/2.6/docs/zh_CN/models/ImageNet1k/PP-HGNetV2.md
 
-Detection training and fine-tuning used COCO train2017 only.
+Detection training and fine-tuning of v0.4.0 and v0.5.0 used COCO
+train2017 only. Training of v0.6.0 also used COCO unlabeled2017 images
+with boxes predicted by D-FINE-L, and one of its branches followed the
+feature maps of that model. D-FINE is by Yansong Peng, Hebei Li, Peixi
+Wu, Yueyi Zhang, Xiaoyan Sun and Feng Wu, Apache-2.0. The COCO weights
+used were published in the Transformers format under Apache-2.0. No
+D-FINE code or weights are included.
+https://github.com/Peterande/D-FINE
+https://arxiv.org/abs/2410.13842
 COCO annotations are provided by the COCO Consortium under CC BY 4.0.
 The COCO images remain under their Flickr terms.
 https://cocodataset.org/dataset/termsofuse.htm

@@ -63,7 +63,10 @@ class Field050ReleaseTests(unittest.TestCase):
 
         self.assertEqual(v04.V050_WEIGHTS, PIN)
         self.assertEqual(v04.V040_WEIGHTS, fetch_field.CURRENT_WEIGHTS)
-        self.assertEqual(v04.RELEASES, {PIN: "0.5.0", fetch_field.CURRENT_WEIGHTS: "0.4.0"})
+        self.assertEqual(
+            v04.RELEASES,
+            {PIN: "0.5.0", fetch_field.CURRENT_WEIGHTS: "0.4.0", v04.V060_WEIGHTS: "0.6.0"},
+        )
         # The E60 label must not read as a pre-release of the public v0.5.0.
         self.assertEqual(v05.VERSION, "e60-research-1")
         record = dict(format="vv-field-0.4.0", version="0.4.0", categories=[(1, "person")], state={})

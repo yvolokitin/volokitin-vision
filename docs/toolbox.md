@@ -31,7 +31,7 @@ call the [same parser](../src/volokitin_vision/cli.py). See
 | Inspect the environment or class names | [`doctor`](commands.md#doctor) reports dependencies and devices. [`classes`](commands.md#classes) with no options prints the built-in COCO list without weights. |
 | Detect objects | [`predict`](commands.md#predict) takes one image. The default adapter is RF-DETR Small and may download weights. Choose `--adapter field` and a trusted local checkpoint for Field. |
 | Train or measure a local model | [`train`](commands.md#train) and [`evaluate`](commands.md#evaluate) read both dataset splits. Training writes a new run. Local `--ap` reports fractions. |
-| Measure Field on the original 5,000 val2017 images | [`evaluate-coco`](commands.md#evaluate-coco) takes COCO-80 Field v0.4.0, v0.5.0 or a local E60 checkpoint, JPEGs and original annotations. It reports AP and AR in points out of 100. |
+| Measure Field on the original 5,000 val2017 images | [`evaluate-coco`](commands.md#evaluate-coco) takes COCO-80 Field v0.4.0, v0.5.0, v0.6.0 or a local E60 checkpoint, JPEGs and original annotations. It reports AP and AR in points out of 100. |
 
 In Python, [`load_model`](../src/volokitin_vision/registry.py) returns a
 [`Model`](../src/volokitin_vision/models/hires/__init__.py) with
@@ -125,7 +125,7 @@ Check the report format before trying the bootstrap. Its reader accepts
 
 These modules document the training and evaluation path for older Field
 checkpoints. The `native` frame adapter belongs to v0.1.0 and v0.2.0.
-For v0.4.0, v0.5.0 and E60 use the [current COCO evaluator](commands.md#evaluate-coco).
+For v0.4.0, v0.5.0, v0.6.0 and E60 use the [current COCO evaluator](commands.md#evaluate-coco).
 
 | Module under `benchmarks/` | Role and prerequisites |
 |---|---|

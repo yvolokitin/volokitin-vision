@@ -64,6 +64,11 @@ of 0.232265 matched the false-box count of v0.4.0 at 0.25, while the two
 models detected different objects. Use it as a reference and validate the
 cutoff on your own scenes before migrating.
 
+The checkout also recognizes **v0.6.0**, which is not released and cannot be
+downloaded. Its scores run higher, and the package applies a cutoff of
+0.283 to that exact file when you give none. Every other checkpoint keeps
+0.25. See its [measurements and limits](../README.md#vv-field-v060-not-released).
+
 Run either command below, or both to compare checkpoints. Each requires
 a fresh output path. The downloader verifies the SHA-256 before saving.
 
@@ -114,7 +119,7 @@ result.save_overlay("people.jpg")
 result.save_coco("people.coco.json", image_id=8)
 ```
 
-VV Field v0.4.0 and v0.5.0 default to `--mode whole`. Each scales the longer side to
+VV Field v0.4.0, v0.5.0 and v0.6.0 default to `--mode whole`. Each scales the longer side to
 640 pixels, pads the bottom or right and maps detections to the original
 photo. Each view retains up to 100 detections after class-wise NMS at
 IoU 0.55. Filtering by class happens after this limit.
@@ -141,8 +146,8 @@ separately for each model and mode, including on empty scenes.
 
 The tile size specifies a region of the source photograph. Both sizes
 feed the same 640 × 640 network. The [640–1280 resolution study](research/controls.md#a07)
-used an experimental evaluation path. The v0.4.0, v0.5.0 and E60 adapters
-reject `--input-size 1024`.
+used an experimental evaluation path. The v0.4.0, v0.5.0, v0.6.0 and E60
+adapters reject `--input-size 1024`.
 
 VV Field v0.1.0, v0.2.0 and custom dense checkpoints use `native` mode.
 They manage their own windows, batching and duplicate suppression. Leave
@@ -222,8 +227,8 @@ volokitin-vision predict unseen.jpg --adapter field \
   --checkpoint trained/model.pt --json predictions.json
 ```
 
-The trainer for v0.4.0 and v0.5.0 accepts 1–512 classes and at most
-256 annotations per frame.
+The trainer for v0.4.0, v0.5.0 and v0.6.0 accepts 1–512 classes and at most
+256 annotations per frame. It has not been tried on v0.6.0.
 It resizes the full frame to the same padded 640-pixel square used for
 inference. It masks targets with a side below two pixels after resizing.
 For tiny targets, split by scene before cropping. Use tighter source
@@ -231,7 +236,7 @@ crops so each target fills more of the input, then remap the annotations.
 Omit tiling and visibility options for this trainer.
 
 Both `config.json` and `report.json` record `parent_version` (`0.4.0`,
-`0.5.0` or `custom`) and `parent_sha256`. Your custom weights retain the
+`0.5.0`, `0.6.0` or `custom`) and `parent_sha256`. Your custom weights retain the
 v0.4.0 format, report the version `custom` and do not inherit a release
 identifier.
 
@@ -278,8 +283,8 @@ volokitin-vision evaluate --adapter field --checkpoint trained/model.pt \
 
 The evaluator validates both splits and scores the full `valid` images.
 Category IDs and names must match the model. Write results outside the
-dataset splits. When evaluating an exact published release, v0.4.0 or
-v0.5.0, the local report adds `model_version` to `package_version` and
+dataset splits. When evaluating the exact file of v0.4.0, v0.5.0 or
+v0.6.0, the local report adds `model_version` to `package_version` and
 `weights_sha256`.
 Treat `model_version` as optional when reading reports for other models.
 

@@ -36,6 +36,11 @@ to 0.69 and from 0.93 to 0.99. At 0.01 and 0.02 the small increases
 fall within image-sampling noise.
 The Field downloader still defaults to v0.4.0.
 
+**Next: v0.6.0, not released yet.** This checkout already recognizes its
+weights. They scored 43.81 AP with the same architecture and size, and
+they cannot be downloaded yet.
+[Measurements and limits](#vv-field-v060-not-released).
+
 [Quick start](#quick-start) · [Compare results](#coco-results) ·
 [Other detectors](#how-vv-field-compares) ·
 [4K and 8K](#people-in-4k-and-8k-images) · [Training](#train-on-your-own-classes) ·
@@ -101,7 +106,7 @@ with the [checkpoint](https://github.com/yvolokitin/volokitin-vision/releases/do
 
 This checkout is package 0.5.1, which is not released yet. It also accepts
 Python 3.14. The [changelog](CHANGELOG.md) lists what differs from the
-0.5.0 wheel. The model files are the same.
+0.5.0 wheel. The published model files are the same.
 
 ### Predict
 
@@ -133,11 +138,12 @@ people.save_coco("people.coco.json", image_id=1)
 ```
 
 The adapter identifies each published checkpoint by the SHA-256 of the
-file. Both releases share one file format, so the name and the contents
+file. They all share one file format, so the name and the contents
 cannot tell them apart.
 
 | File | SHA-256 | Reported version |
 |---|---|---|
+| `VV-Field-v0.6.0.pt`, not released | `e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24` | `0.6.0` |
 | `VV-Field-v0.5.0.pt` | `86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698` | `0.5.0` |
 | `VV-Field-v0.4.0.pt` | `04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8` | `0.4.0` |
 | Any other file in this format | — | `custom` |
@@ -151,6 +157,11 @@ containers and refuses other Python objects. Treat this as a safeguard and
 not as a guarantee: load files from sources you trust and compare the
 SHA-256 of a release file with the table above.
 `volokitin-vision --version` reports the installed Python package version.
+
+Without `--score` or `score=` this checkout applies the cutoff of the
+loaded model: 0.283 for the exact v0.6.0 file and 0.25 for every other
+one. `stats.score` records the value used.
+
 For more examples, see the [API guide](docs/backend.md) and
 [command reference](docs/commands.md).
 
@@ -170,10 +181,11 @@ python -m tools.fetch_field --version 0.5.0 --archive VV-Field-v0.5.0.pt --outpu
 | **[VV Field v0.5.0](docs/releases/field-0.5.0/README.md)** | Slightly better ranking of confident detections: +0.16 AP and 1–4% more matches at 500 to 5,000 false boxes. Near the default cutoff the totals match v0.4.0 within noise on a lower score scale, and the two models find different objects. | Explicit `--version 0.5.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
 | **[VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)** | Existing workflows, a reference for migration, the runnable ZIP, or an exported format | Default Field download. ONNX, Core ML and TFLite exports on [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80). |
 
-Two research models appear in the notes. Neither can be downloaded.
+Three more models appear in the notes. None of them can be downloaded.
 
-| Research model | What it is |
+| Model | What it is |
 |---|---|
+| [VV Field v0.6.0](#vv-field-v060-not-released) | The next checkpoint of the same architecture, 43.81 AP. Recognized by this checkout and not released. |
 | [E60](docs/backend.md#local-e60-preview) | A separate, larger network on HGNetv2-B2: 9.96 million parameters and 44.82 AP in an internal run, with different speed and recall trade-offs. **It is not VV Field v0.5.0 and not a pre-release of it.** Its adapter reports `e60-research-1`. Before package 0.5.1 the label was `0.5.0a1`. |
 | [VV Origin](docs/research/origin.md) | Experiments on training from scratch |
 
@@ -344,6 +356,71 @@ the new paired run. Use the baseline within each table.
 
 </details>
 
+## VV Field v0.6.0, not released
+
+This checkout recognizes one more weight file, `VV-Field-v0.6.0.pt`. It is
+not published and the downloader cannot fetch it. The architecture, input
+size, file format and post-processing are those of v0.5.0.
+
+| Box AP | Images | v0.4.0 | v0.5.0 | v0.6.0 | v0.6.0 minus v0.5.0, 95% interval |
+|:--|--:|--:|--:|--:|:--|
+| COCO val2017 | 5,000 | 40.773 | 40.930 | **43.810** | +2.881 (+2.464 to +3.278) |
+| PASCAL VOC 2007, 20 classes | 9,946 | 62.319 | 62.775 | **66.350** | +3.575 (+3.245 to +3.835) |
+| The same at 0.35 contrast | 9,946 | 60.015 | 60.510 | **64.386** | +3.876 (+3.511 to +4.174) |
+| VisDrone val, whole image | 548 | 9.647 | 9.670 | **11.171** | +1.501 (+1.167 to +1.899) |
+| VisDrone val, 640-pixel tiles | 548 | 17.006 | 17.091 | **19.339** | +2.248 (+1.770 to +2.648) |
+
+| COCO val2017 | AP50 | AP75 | Small | Medium | Large |
+|:--|--:|--:|--:|--:|--:|
+| v0.6.0 | 62.888 | 46.429 | 24.474 | 47.331 | 60.035 |
+| v0.5.0 | 59.137 | 43.384 | 20.856 | 44.479 | 57.498 |
+
+Everything in this section was measured in FP32 on one Windows computer
+with an Intel CPU and integrated GPU. There v0.5.0 reads 40.930 instead of
+the published 40.929. The intervals are paired image bootstraps with 1,000
+resamples on val2017 and 300 elsewhere. They describe the choice of images
+and not the spread between trainings. AP rose for 79 of 80 COCO classes.
+Hair drier fell by 6.75 points. No intervals were computed per class.
+
+**The default cutoff is 0.283.** Scores of v0.6.0 run higher. The cutoff
+was chosen on 1,250 images held out from training to match the false-box
+count of v0.5.0 at 0.25 and was then checked on 1,250 others. At 0.25
+v0.6.0 returns 56,604 false boxes on val2017, 33% more than v0.5.0.
+
+| True detections and false boxes, IoU ≥ 0.50 | v0.5.0 at 0.25 | v0.6.0 at 0.283 |
+|:--|--:|--:|
+| COCO val2017 | 26,432 and 42,533 | 27,711 and 43,329 |
+| PASCAL VOC 2007 | 22,893 and 42,344 | 23,275 and 42,144 |
+| VisDrone val, whole image | 14,942 and 23,317 | 15,750 and 20,398 |
+| VisDrone val, tiles | 23,006 and 51,362 | 23,324 and 39,154 |
+
+Limits found so far:
+
+- **Empty scenes got worse than in v0.5.0.** On 108 COCO images without
+  annotated objects v0.6.0 returned 174 boxes and v0.5.0 returned 139, a
+  difference of +35 (+9 to +64). On the 48 of them from val2017 it missed
+  the limit of +10% set in advance. v0.4.0 returned 166, which is not
+  measurably different. If your camera mostly sees empty scenes, choose the
+  cutoff on your own images.
+- Cutoffs tuned for v0.4.0 or v0.5.0 do not carry over.
+- val2017 was used throughout the development of this project, and VOC 2007
+  served as the second check when these weights were selected. Neither was
+  used for training. 17 VOC images close to training images were removed.
+  VisDrone was first scored after the weights and the cutoff were fixed.
+- CUDA, macOS, night scenes, 4K and 8K frames, speed and fine-tuning were
+  not tested with this file.
+
+The weights are the plain average of nine sets that continue epoch 60 of
+the v0.4.0 training: that epoch with recomputed normalization statistics,
+three short branches and the ends of five learning-rate cycles. All
+parameters were trained. The cycles mixed 110,633 labeled COCO train2017
+images with 96,000 images of COCO unlabeled2017. **The boxes on the
+unlabeled images were produced by another detector,**
+[D-FINE-L](https://github.com/Peterande/D-FINE), and one of the branches
+also followed its feature maps. See
+[model provenance](DATASETS.md#vv-field-v060-not-released) and the
+[training tools](experiments/ptl01/README.md#tools).
+
 ## How VV Field compares
 
 VV Field is a small research detector. It is not the most accurate model
@@ -352,21 +429,25 @@ YOLOv13-S report 46 to 48 AP, and D-FINE-N reports 42.8 AP at about a
 third of the compute.
 
 Measured in this project on the same val2017 images, with one 640 × 640
-view and at most 100 boxes per image. The v0.5.0 row comes from the release
-comparison on an RTX 3090 and the other rows from the
-[Panther Lake series](experiments/ptl01/README.md):
+view and at most 100 boxes per image. The row for v0.5.0 as released comes
+from the comparison on an RTX 3090 and the other rows from the
+[Panther Lake computer](experiments/ptl01/README.md):
 
 | Detector | Parameters | GFLOPs | Box AP | Small AP |
 |:--|--:|--:|--:|--:|
+| VV Field v0.6.0, not released | 5.90M | 20.7 | 43.810 | 24.474 |
 | **VV Field v0.5.0** | 5.90M | 20.7 | 40.929 | 20.855 |
 | VV Field v0.4.0 | 5.90M | 20.7 | 40.773 | 20.800 |
+| v0.5.0 with coordinate voting, no training | 5.90M | not measured | 41.169 | 21.010 |
 | v0.4.0 with coordinate voting, no training | 5.90M | not measured | 41.045 | 21.031 |
 | D-FINE-S, COCO only | 10M | 25 | 48.300 | 28.956 |
 
-Coordinate voting is a change to post-processing only. Its point estimate
-of +0.272 AP on v0.4.0 is larger than the +0.156 of the v0.5.0 fine-tuning.
-No interval was computed for it, its cost in time is not reported and it
-was not tried on v0.5.0. The 20.7 GFLOPs come from
+Coordinate voting is a change to post-processing only. In 1,000 paired
+image resamples it added 0.272 AP to v0.4.0 (95% interval 0.197 to 0.346)
+and 0.239 AP to v0.5.0 (0.175 to 0.301). Both point estimates are larger
+than the +0.156 of the v0.5.0 fine-tuning. It added a median of 0.75 ms
+per image on the CPU. The package does not include it. The 20.7 GFLOPs
+come from
 PyTorch's `FlopCounterMode` at 640 × 640, which counts two operations per
 multiply-add and gives 8.2 for ResNet-50 at 224 × 224. The D-FINE-S
 parameters and GFLOPs are its authors' figures.
@@ -409,8 +490,8 @@ Read the table with these differences in mind.
   D-FINE-S took 8.6 ms and 88 ms. No convolutional YOLO was measured on
   that NPU, and v0.5.0 was not timed there.
 
-What VV Field offers today: Apache-2.0 code and weights, detection
-training on COCO alone, four runtime dependencies (Pillow, NumPy, PyTorch
+What the published versions offer today: Apache-2.0 code and weights,
+detection training on COCO alone, four runtime dependencies (Pillow, NumPy, PyTorch
 and torchvision), and published losses, intervals and limits.
 
 ### How the detector works

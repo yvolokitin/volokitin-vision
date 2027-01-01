@@ -102,10 +102,10 @@ def fit(source, dataset, output_dir, settings):
         settings["min_side"],
         settings["min_visibility"],
     ) != (1024, 192, 1.0, 0.25):
-        raise ValueError("VV Field v0.4.0 and v0.5.0 checkpoints train on whole images. Omit tiling options")
+        raise ValueError("VV Field v0.4.0, v0.5.0 and v0.6.0 checkpoints train on whole images. Omit tiling options")
     side = settings["input_size"]
     if side is not None and (type(side) is not int or side != SIDE):
-        raise ValueError(f"VV Field v0.4.0 and v0.5.0 checkpoints require input_size={SIDE}")
+        raise ValueError(f"VV Field v0.4.0, v0.5.0 and v0.6.0 checkpoints require input_size={SIDE}")
     if not 1 <= len(dataset.categories) <= 512:
         raise ValueError("Expected 1 to 512 categories")
 

@@ -1,27 +1,77 @@
-"""One val2017 pass of frozen weights in FP32 through the bit-exact slim graph.
+"""One FP32 pass of frozen weights over a scored list, then COCO scores with NMS and with the vote.
 
-usage: python -m experiments.ptl01.validate DEVICE NAME=weights.pt ...    Caches NAME-val2017-f32.npy, then scores NMS and vote.
+usage: python -m experiments.ptl01.validate ENGINE SPLIT NAME=weights.pt ... [--stretch]
+
+ENGINE     GPU, CPU or NPU run the bit-exact slim graph in OpenVINO. `torch` uses CUDA, XPU or the CPU
+           and also accepts the dense B2 network of E60
+SPLIT      val2017 or holdout. File names are relative to VV_DATA
+--stretch  the input shape of E60 instead of the one of v0.4.0, `torch` only
+
+Caches NAME-SPLIT-f32.npy for `compare`, with NAME-SPLIT-f32.json beside it. The second file records the
+weights, the image list, the graph, the code, the device and the versions. A cache made from anything else,
+or without this file, is refused: give another NAME. `cached` in the log tells whether the network ran.
+`network_s` is the time of that pass with decoding on the host, without conversion. It is no latency.
 """
+import hashlib
+import json
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import numpy as np
-import torch
 
-from . import fast, lab
+from . import lab
+
+
+def digest(model):
+    """SHA-256 of an OpenVINO graph with its weights."""
+    import openvino as ov
+
+    with tempfile.TemporaryDirectory() as folder:
+        ov.serialize(model, f"{folder}/g.xml", f"{folder}/g.bin")
+        return hashlib.sha256((Path(folder) / "g.xml").read_bytes() + (Path(folder) / "g.bin").read_bytes()).hexdigest()
+
+
+def proposals(name, file, engine, part, shape):
+    """Cached first 800 pairs of every image, whether they came from the cache, and the seconds of the pass."""
+    path, note = (lab.CACHE / f"{name}-{part}-f32.{end}" for end in ("npy", "json"))
+    model = None
+    if engine != "torch":
+        from . import fast
+
+        model = fast.convert(lab.state(file), slim=True)
+    key = lab.identity(file, part, shape, engine, "f32", "eager" if model is None else digest(model))
+    if path.exists():
+        old = json.loads(note.read_text()) if note.exists() else {}
+        other = [k for k in key if old.get("key", {}).get(k) != key[k]]
+        if other:
+            raise SystemExit(f"{path.name} was made from something else ({', '.join(other)}). Give another NAME")
+        return np.load(path), True, old["seconds"]
+    if model is None:
+        net = lab.network(lab.state(file))
+        t = time.perf_counter()
+        tops = lab.proposals(net, part, shape)
+    else:
+        program = fast.compiled(model, engine, "f32")
+        t = time.perf_counter()
+        tops = fast.proposals(program, part)
+    seconds = round(time.perf_counter() - t, 1)
+    np.save(path, tops)
+    note.write_text(json.dumps(dict(key=key, seconds=seconds, sha256=lab.sha(path)), indent=1))
+    return tops, False, seconds
+
 
 if __name__ == "__main__":
-    device = sys.argv[1]
-    for item in sys.argv[2:]:
+    items = [v for v in sys.argv[1:] if v != "--stretch"]
+    shape = "stretch" if "--stretch" in sys.argv else "letterbox"
+    engine, part = items[:2]
+    if part not in ("val2017", "holdout") or shape == "stretch" and engine != "torch":
+        raise SystemExit(__doc__)
+    for item in items[2:]:
         name, file = item.split("=")
-        path = lab.CACHE / f"{name}-val2017-f32.npy"
-        t = time.time()
-        if not path.exists():
-            model = fast.convert(torch.load(lab.DATA / file, map_location="cpu", weights_only=True), slim=True)
-            tops = fast.proposals(fast.compiled(model, device, "f32"), "val2017")
-            np.save(path, tops)
-        tops = np.load(path)
+        tops, cached, seconds = proposals(name, lab.DATA / file, engine, part, shape)
         for post in (lab.suppress, lab.vote):
-            m, _ = lab.evaluate(lab.detections(tops, "val2017", post=post), "val2017")
-            lab.record("V", split="val2017", case=name, post=post.__name__, device=device, precision="f32",
-                       seconds=round(time.time() - t), metrics=m)
+            m, _ = lab.evaluate(lab.detections(tops, part, shape, post), part)
+            lab.record("V", split=part, case=name, post=post.__name__, device=engine, precision="f32", geometry=shape,
+                       cached=cached, network_s=seconds, metrics=m)

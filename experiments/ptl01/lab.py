@@ -8,20 +8,25 @@ import contextlib
 import hashlib
 import io
 import json
+import platform
 import time
 from concurrent.futures import ThreadPoolExecutor
+from importlib.metadata import version
+from pathlib import Path
 
 import numpy as np
 import torch
 from PIL import Image
 from torchvision.ops import batched_nms
 
+from volokitin_vision.detectors import field
 from volokitin_vision.detectors.field.net import load_state
 from volokitin_vision.detectors.field.v04 import prepare as letterbox
 from volokitin_vision.detectors.field.v04.learn import decode
 from volokitin_vision.detectors.field.v04.model import FieldNet
 from volokitin_vision.detectors.field.v05 import prepare as stretched
 from volokitin_vision.detectors.field.v05.decode import _refine
+from volokitin_vision.detectors.field.v05.model import FieldNet as FieldNetB2
 
 from .splits import DATA, PRIVATE, image_path, labels, split
 
@@ -33,7 +38,7 @@ GEOMETRY = {"letterbox": letterbox, "stretch": stretched}
 CHECKPOINTS = {"v040": DATA / "dl" / "weights" / "VV-Field-v0.4.0.pt"}
 if (DATA / "checkpoints.json").exists():
     CHECKPOINTS |= {k: PRIVATE / v for k, v in json.loads((DATA / "checkpoints.json").read_text()).items()}
-DEVICE = "xpu" if torch.xpu.is_available() else "cpu"
+DEVICE = next((d for d in ("cuda", "xpu") if getattr(torch, d).is_available()), "cpu")
 
 
 def sha(path):
@@ -67,17 +72,40 @@ def inputs(name, geometry="letterbox"):
     return np.load(path, mmap_mode="r"), np.array(info["sizes"]), ids
 
 
+def driver(engine):
+    """Hardware and driver behind an engine name of `validate`."""
+    if engine in ("CPU", "cpu") or engine == "torch" and DEVICE == "cpu":
+        return platform.processor()
+    kind = getattr(torch, DEVICE if DEVICE != "cpu" else "cuda")
+    if not kind.is_available():
+        return "unknown"
+    info = kind.get_device_properties(0)
+    return f"{info.name}, driver {getattr(info, 'driver_version', torch.version.cuda)}"
+
+
+def identity(file, part, geometry, engine, precision, graph="eager"):
+    """Everything a proposal cache depends on. `graph` is the digest of an exported graph."""
+    code = hashlib.sha256()
+    package = Path(field.__file__).parent
+    for path in (*sorted(package.rglob("*.py")), *(Path(__file__).with_name(f"{k}.py") for k in ("lab", "fast", "splits"))):
+        code.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    listed = hashlib.sha256(json.dumps(split(part)).encode()).hexdigest()
+    return dict(weights=sha(file), images=len(split(part)), image_list=listed, geometry=geometry, graph=graph, code=code.hexdigest(),
+                engine=engine, precision=precision, device=driver(engine),
+                versions={k: version(k) for k in ("torch", "torchvision", "openvino", "numpy", "pillow")})
+
+
 def state(name):
-    """CPU state_dict of an EMA checkpoint, whatever container it came in."""
-    row = torch.load(CHECKPOINTS[name], map_location="cpu", weights_only=True)
+    """CPU state_dict of a named checkpoint or of a file, whatever container it came in."""
+    row = torch.load(CHECKPOINTS.get(name, name), map_location="cpu", weights_only=True)
     for key in ("state", "ema", "model"):
         if key in row and isinstance(row[key], dict):
             row = row[key]
             if "state" in row and isinstance(row["state"], dict):
                 row = row["state"]
             break
-    else:
-        raise ValueError(f"No weights in {CHECKPOINTS[name]}: {list(row)}")
+    if not row or not all(map(torch.is_tensor, row.values())):
+        raise ValueError(f"No weights in {name}: {list(row)[:5]}")
     return {k: v.clone() for k, v in row.items()}
 
 
@@ -86,6 +114,8 @@ def mix(weights):
     total = sum(weights.values())
     states = {k: state(k) if isinstance(k, str) else k for k in weights}
     first = next(iter(states.values()))
+    if any(s.keys() != first.keys() for s in states.values()):
+        raise ValueError("Different networks cannot be averaged")
     out = {}
     for key, ref in first.items():
         if ref.is_floating_point():
@@ -97,7 +127,9 @@ def mix(weights):
 
 
 def network(weights, device=DEVICE):
-    net = load_state(FieldNet(80), weights).eval().requires_grad_(False)
+    """The dense detector the weights belong to. B1 of v0.4.0 and B2 of E60 differ in the first projection."""
+    kind = FieldNet if weights["project.0.0.0.weight"].shape[1] == 80 else FieldNetB2
+    net = load_state(kind(80), weights).eval().requires_grad_(False)
     return net.to(device, memory_format=torch.channels_last)
 
 

@@ -55,6 +55,11 @@ v0.4.0 scores. On COCO val2017 a v0.5.0 cutoff of 0.232265 matched the
 false-box count of v0.4.0 at the default 0.25, while the two models
 detected different objects. Validate the cutoff on your own images.
 
+This package also recognizes VV Field v0.6.0, which is not released. It
+applies a cutoff of 0.283 to that exact file and 0.25 to every other one
+when you give no score. The digest of `VV-Field-v0.6.0.pt` is
+`e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24`.
+
 ## Limits
 
 Field uses a single 640 × 640 view by default and returns at most 100

@@ -2,6 +2,8 @@
 
 usage: python -m experiments.ptl01.train ARM STEPS START.pt OUT [--images N] [--amp f16|bf16|none] [--lr 4e-5] [--seed 1]
 ARM is `label` or `teacher`. Both arms read the same teacher file, so the I/O path is equal.
+Without a teacher file `label` trains on the whole `fit` list. Works on one XPU or CUDA device,
+with the B1 network of v0.4.0 and the dense B2 network of E60. The weights decide which.
 `extra` trains on unlabeled2017 images with the teacher's boxes as labels and the release loss.
 `both` mixes them with the labeled `fit` images, whose own labels stay unchanged.
 `feature` keeps the labels and adds a pull toward the encoder maps of D-FINE-L, see feature.py.
@@ -23,7 +25,7 @@ p.add_argument("arm", choices=("label", "teacher", "extra", "both", "feature"))
 p.add_argument("steps", type=int)
 p.add_argument("start")
 p.add_argument("out")
-p.add_argument("--teacher", required=True)
+p.add_argument("--teacher", default="")
 p.add_argument("--images", type=int, default=0)
 p.add_argument("--batch", type=int, default=8)
 p.add_argument("--amp", default="f16")
@@ -37,6 +39,9 @@ p.add_argument("--cycles", type=int, default=1, help="repeat the learning rate c
 a = p.parse_args()
 if a.keep % a.save_every or a.steps % a.cycles:
     p.error("--keep must be a multiple of --save-every and STEPS a multiple of --cycles")
+if not a.teacher and a.arm != "label":
+    p.error("This arm needs --teacher")
+device = lab.DEVICE
 
 out = lab.DATA / "runs" / "ptl01" / a.out
 out.mkdir(parents=True, exist_ok=True)
@@ -44,10 +49,14 @@ saved = out / "resume.pt"
 if (out / "ema.pt").exists():
     raise SystemExit("This arm is finished")
 (out / "args.json").write_text(json.dumps(vars(a)))
-packs = [np.load(f) for f in a.teacher.split(",")]
-ids = np.concatenate([q["ids"] for q in packs]).tolist()[: a.images or None]
-found = np.concatenate([q["rows"] for q in packs])[: len(ids)]
-rows, extra = dict(zip(ids, found, strict=True)), frozenset()
+rows, extra = None, frozenset()
+if a.teacher:
+    packs = [np.load(f) for f in a.teacher.split(",")]
+    ids = np.concatenate([q["ids"] for q in packs]).tolist()[: a.images or None]
+    found = np.concatenate([q["rows"] for q in packs])[: len(ids)]
+    rows = dict(zip(ids, found, strict=True))
+else:
+    ids = list(split("fit")[: a.images or None])
 boxes = distill.annotations()
 if a.arm in ("extra", "both"):
     cut = distill.cuts(found)
@@ -68,7 +77,7 @@ if a.arm in ("extra", "both"):
         ids = [k for k in ids if k not in copies] + list(split("fit"))
         print("dropped", len(extra & copies), "near copies,", len(ids), "images in one epoch", flush=True)
 torch.manual_seed(a.seed)
-net = lab.network(torch.load(a.start, weights_only=True)).requires_grad_(True).eval()
+net = lab.network(lab.state(a.start), device).requires_grad_(True).eval()
 trunk = [q for k, q in net.named_parameters() if k.startswith("trunk")]
 rest = [q for k, q in net.named_parameters() if not k.startswith("trunk")]
 groups = []
@@ -77,21 +86,21 @@ for part, scale in ((trunk, 0.35), (rest, 1.0)):
     groups.append(dict(params=[q for q in part if q.ndim <= 1], scale=scale, weight_decay=0.0))
 layers, teacher, pull = None, None, 0.0
 if a.arm == "feature":
-    layers, teacher = feature.adapters().to("xpu"), feature.Teacher()
+    layers, teacher = feature.adapters().to(device), feature.Teacher(device)
     groups.append(dict(params=list(layers.parameters()), scale=1e-3 / a.lr, weight_decay=0.0))
 opt = torch.optim.AdamW(groups, lr=a.lr, fused=True)
 ema = distill.Average(net)
-points = distill.anchors("xpu")
+points = distill.anchors(device)
 dtype = {"f16": torch.float16, "bf16": torch.bfloat16}.get(a.amp)
-scaler = torch.amp.GradScaler("xpu", enabled=a.amp == "f16", init_scale=1024.0, growth_interval=2000)
+scaler = torch.amp.GradScaler(device, enabled=a.amp == "f16", init_scale=1024.0, growth_interval=2000)
 first = 0
 if a.arm == "feature" and not saved.exists():
     # The translators learn first on another image order, then the weight is fixed once.
     solo, sums = torch.optim.AdamW(layers.parameters(), lr=1e-3, weight_decay=0.0), [0.0, 0.0]
     for step, parts in enumerate(distill.stream(ids, boxes, rows, a.batch, 340, a.seed + 100)):
-        px, mask, pos, _ = [v.to("xpu", non_blocking=True) for v in parts]
+        px, mask, pos, _ = [v.to(device, non_blocking=True) for v in parts]
         pixels = px.permute(0, 3, 1, 2).float().contiguous(memory_format=torch.channels_last)
-        with torch.no_grad(), torch.autocast("xpu", dtype or torch.float16, enabled=dtype is not None):
+        with torch.no_grad(), torch.autocast(device, dtype or torch.float16, enabled=dtype is not None):
             maps = net.features(pixels)
         maps = [m.float().requires_grad_() for m in maps]
         value = feature.cost(maps, layers, teacher(pixels))
@@ -129,9 +138,9 @@ for step, parts in enumerate(distill.stream(ids, boxes, rows, a.batch, a.steps, 
     lr = distill.pace(step, a.steps, a.lr, a.cycles)
     for g in opt.param_groups:
         g["lr"] = lr * g["scale"]
-    px, mask, pos, teach = [v.to("xpu", non_blocking=True) for v in parts]
+    px, mask, pos, teach = [v.to(device, non_blocking=True) for v in parts]
     pixels = px.permute(0, 3, 1, 2).float().contiguous(memory_format=torch.channels_last)
-    with torch.autocast("xpu", dtype or torch.float16, enabled=dtype is not None):
+    with torch.autocast(device, dtype or torch.float16, enabled=dtype is not None):
         maps = net.features(pixels)
         y = [head(m) for head, m in zip(net.heads, maps, strict=True)]
     value, (c, r) = distill.loss(y, mask, pos, teach if a.arm == "teacher" else None, points, blend=a.blend)

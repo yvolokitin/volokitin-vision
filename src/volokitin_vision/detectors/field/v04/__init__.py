@@ -1,4 +1,4 @@
-"""Portable VV Field v0.4.0 and v0.5.0 checkpoints, full-image inference and detail crops."""
+"""Portable VV Field v0.4.0, v0.5.0 and v0.6.0 checkpoints, full-image inference and detail crops."""
 
 from __future__ import annotations
 
@@ -18,11 +18,16 @@ from .model import FieldNet
 
 VERSION = "0.4.0"
 FORMAT = "vv-field-" + VERSION
-# Both public releases share the v0.4.0 checkpoint schema, so the file content
+# All of these releases share the v0.4.0 checkpoint schema, so the file content
 # says nothing about the release. Only the exact bytes identify one.
 V040_WEIGHTS = "04769bcb49dfffccb0081fcc6a8f95f6abd0e635fd5ff35c2c791886eb8b0ec8"
 V050_WEIGHTS = "86e751d89fc54ffe83d65a54ec24b325b9c6f99ab525f95edd2bb942afe68698"
-RELEASES = {V040_WEIGHTS: "0.4.0", V050_WEIGHTS: "0.5.0"}
+V060_WEIGHTS = "e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24"
+RELEASES = {V040_WEIGHTS: "0.4.0", V050_WEIGHTS: "0.5.0", V060_WEIGHTS: "0.6.0"}
+# Scores of v0.6.0 run higher. Its cutoff was fixed on held-out images to match
+# the false-box count of v0.5.0 at 0.25. Custom files keep the common default.
+SCORE = 0.25
+CUTOFFS = {V060_WEIGHTS: 0.283}
 # Fine-tuned, re-saved or modified weights in the same format.
 CUSTOM = "custom"
 SIDE = 640
@@ -147,6 +152,7 @@ class FieldDetector:
         # in this format, including a re-saved release, reports "custom".
         self._vv_field_release = RELEASES.get(sha256)
         self.version = self._vv_field_release or CUSTOM
+        self.default_score = CUTOFFS.get(sha256, SCORE)
         self.info = dict(
             version=self.version,
             verified_release=self._vv_field_release is not None,
@@ -204,7 +210,7 @@ class FieldDetector:
 
     def predict_batch(self, images, score, *, input_size=None):
         if input_size not in (None, SIDE):
-            raise ValueError("VV Field v0.4.0 and v0.5.0 checkpoints require input size 640")
+            raise ValueError("VV Field v0.4.0, v0.5.0 and v0.6.0 checkpoints require input size 640")
         return [
             [Prediction(int(c), conf, (u * x, v * y, u * r, v * b)) for x, y, r, b, c, conf in rows]
             for u, v, rows in self._decoded(images)

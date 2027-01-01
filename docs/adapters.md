@@ -15,7 +15,7 @@ print([(c.category_id, c.name) for c in model.categories])
 
 | Adapter | Model input | How to start |
 |---|---|---|
-| `field` | v0.4.0 and v0.5.0 whole or tiled, earlier releases native, E60 whole only | Supply a trusted local file with `checkpoint` or `weights`. See [Field checkpoint selection](backend.md#choose-the-field-checkpoint). |
+| `field` | v0.4.0, v0.5.0 and the unreleased v0.6.0 whole or tiled, earlier releases native, E60 whole only | Supply a trusted local file with `checkpoint` or `weights`. See [Field checkpoint selection](backend.md#choose-the-field-checkpoint). |
 | `rfdetr` | Crops or a whole image | Use official COCO weights, a local `weights` file, or a trained VV checkpoint for inference. This is the default adapter. |
 | `spatial` | Full image | Train from scratch or transfer a local Spatial checkpoint. Experimental. |
 | `detail` | Full image | Train from scratch and supply a local checkpoint for prediction. Experimental. |
@@ -24,8 +24,8 @@ print([(c.category_id, c.name) for c in model.categories])
 
 The [Field loader](../src/volokitin_vision/detectors/field/__init__.py)
 reads and hashes the same file contents. The [v0.5.0 checkpoint](releases/field-0.5.0/MODEL-CARD.md#checkpoint)
-shares the `vv-field-0.4.0` format with v0.4.0. The adapter reports
-`0.5.0` or `0.4.0` only for the exact published digest and `custom` for
+shares the `vv-field-0.4.0` format with v0.4.0 and the unreleased v0.6.0.
+The adapter reports `0.6.0`, `0.5.0` or `0.4.0` only for the exact digest and `custom` for
 any other file in this format, including fine-tuned and re-saved weights.
 A different file with the same name cannot establish that identity and
 raises a warning. Use the downloader to verify
@@ -69,6 +69,8 @@ Expose `categories` as a tuple of immutable
 to the dataset. The head index selects a model output and may differ from
 that ID. Provide `backend`, `version`, `device` and `synchronize()`. Include
 `weights_sha256`, `dtype`, `runtime` and `max_detections` when available.
+An optional `default_score` sets the cutoff used when the caller gives no
+score. Without it the cutoff is 0.25.
 
 Return `Prediction(head_index, score, xyxy)` records with scores in [0, 1]
 and half-open pixel edges in the supplied image. The
@@ -99,7 +101,7 @@ A batch adapter can specify `default_mode`, `supported_modes`, `max_batch_size`
 and a fixed `whole_iou`. Its optional `view_policy(mode, tile_size, overlap)`
 returns a planner and merger for a single call. Passing a custom merger
 keeps the adapter's plan. Passing a custom planner replaces the paired
-policy. See the [shared v0.4.0 and v0.5.0 adapter](../src/volokitin_vision/detectors/field/v04/__init__.py).
+policy. See the [shared adapter of v0.4.0 to v0.6.0](../src/volokitin_vision/detectors/field/v04/__init__.py).
 
 To restore training geometry, expose an optional `settings` mapping with
 integer `tile_size`, `overlap` and `input_size` entries. Explicit overrides
@@ -133,7 +135,7 @@ the category map, hashes the checkpoint, writes `config.json` and
 `report.json`, then publishes the completed directory. See the
 [Field class transfer code](../src/volokitin_vision/detectors/field/v04/train.py)
 for an implementation. The report records `parent_version` (`0.4.0`,
-`0.5.0` or `custom`) and `parent_sha256` separately from the trained
+`0.5.0`, `0.6.0` or `custom`) and `parent_sha256` separately from the trained
 model's `checkpoint_sha256`. The new file keeps the v0.4.0 format and
 reports the version `custom`.
 

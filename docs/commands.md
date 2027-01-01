@@ -10,7 +10,8 @@ Run `volokitin-vision --help` for the command list and
 `volokitin-vision --version` for the **installed package** version.
 The checkout builds `0.5.1` (unreleased). The default Field download is **v0.4.0**.
 [Select v0.5.0 explicitly](package/README.md) using its local checkpoint.
-The checkpoint determines which Field model runs.
+The checkpoint determines which Field model runs. The checkout also recognizes
+[v0.6.0](../README.md#vv-field-v060-not-released), which is not released.
 
 | Command | Use it to | Minimum installation |
 |---|---|---|
@@ -84,8 +85,9 @@ has a dedicated Field interface.
 
 Field needs exactly one local file. The examples use `VV-Field-v0.4.0.pt` for the
 default v0.4.0 download and `VV-Field-v0.5.0.pt` for the optional v0.5.0
-checkpoint. Both accept the same flags and defaults. The adapter reports
-`0.4.0` or `0.5.0` only for the exact published file and `custom` for any
+checkpoint. Both accept the same flags and defaults. The unreleased v0.6.0
+takes the same flags and has its own default `--score`. The adapter reports
+`0.4.0`, `0.5.0` or `0.6.0` only for the exact file and `custom` for any
 other file in this format. The separate
 [E60 preview](backend.md#local-e60-preview) reports model version
 `e60-research-1`, formerly `0.5.0a1`,
@@ -133,12 +135,12 @@ v0.5.0 release measurements cover whole images only. See
 
 | Option | Default and limits |
 |---|---|
-| `--mode MODE` | Field v0.4.0 and v0.5.0 default to `whole` and support experimental `tiled`. E60 supports `whole` only. Earlier Field releases use `native`. RF-DETR supports `tiled` (default), `whole` and experimental `context`. |
-| `--tile-size PX`, `--overlap PX` | Source window and minimum overlap. Omit both in `whole` mode. Field v0.4.0 and v0.5.0 accept 640/256 (default) and 448/192. The RF-DETR grid defaults to 1024/192 unless training settings override it. |
-| `--input-size PX` | Network side where configurable. Field v0.4.0, v0.5.0 and E60 require 640. Changing the source crop leaves this size fixed. RF-DETR defaults to 512 and accepts multiples of 32. |
-| `--batch-size N` | Windows per batch, default 4. Field v0.4.0, v0.5.0 and E60 accept 1–8. Leave native adapters at their defaults. |
-| `--score S` | Only scores strictly above this value count at the operating point. Default 0.25, range 0–1. |
-| `--iou X` | Overlap threshold for merging predictions. Default 0.50. Field v0.4.0, v0.5.0 and E60 fix whole-frame NMS at 0.55. |
+| `--mode MODE` | Field v0.4.0, v0.5.0 and v0.6.0 default to `whole` and support experimental `tiled`. E60 supports `whole` only. Earlier Field releases use `native`. RF-DETR supports `tiled` (default), `whole` and experimental `context`. |
+| `--tile-size PX`, `--overlap PX` | Source window and minimum overlap. Omit both in `whole` mode. Field v0.4.0, v0.5.0 and v0.6.0 accept 640/256 (default) and 448/192. The RF-DETR grid defaults to 1024/192 unless training settings override it. |
+| `--input-size PX` | Network side where configurable. Field v0.4.0, v0.5.0, v0.6.0 and E60 require 640. Changing the source crop leaves this size fixed. RF-DETR defaults to 512 and accepts multiples of 32. |
+| `--batch-size N` | Windows per batch, default 4. Field v0.4.0, v0.5.0, v0.6.0 and E60 accept 1–8. Leave native adapters at their defaults. |
+| `--score S` | Only scores strictly above this value count at the operating point. Range 0–1. Default 0.283 for the exact Field v0.6.0 file and 0.25 for every other model, one fine-tuned from v0.6.0 included. |
+| `--iou X` | Overlap threshold for merging predictions. Default 0.50. Field v0.4.0, v0.5.0, v0.6.0 and E60 fix whole-frame NMS at 0.55. |
 | `--json FILE` | Save JSON and print the saved path as JSON. Omit or use `--json -` to print the result. Only this option accepts `-`. |
 
 The CLI sends progress to stderr. Structured files can survive an
@@ -161,16 +163,16 @@ image. Keep related scenes in one split. See the
 |---|---|
 | `--output-dir DIR` | Required new directory for `model.pt`, `config.json` and `report.json`. |
 | `--epochs N`, `--batch-size N` | Positive integers, defaults 1 epoch and 2 examples per batch. |
-| `--lr RATE` | Positive learning rate. Field v0.4.0 and v0.5.0 use 0.0003. The general fallback is 0.0001. |
+| `--lr RATE` | Positive learning rate. Field v0.4.0, v0.5.0 and v0.6.0 use 0.0003. The general fallback is 0.0001. |
 | `--seed N` | Integer from 0 through 2⁶³ − 1. Default 42. |
-| `--input-size PX` | Adapter-specific network input. Field v0.4.0 and v0.5.0 require 640. |
+| `--input-size PX` | Adapter-specific network input. Field v0.4.0, v0.5.0 and v0.6.0 require 640. |
 | `--tile-size PX`, `--overlap PX` | Training crop size and minimum overlap for crop-based training, defaults 1024 and 192. |
 | `--min-side PX`, `--min-visibility F` | Minimum clipped box side and visible area fraction for training crops, defaults 1 and 0.25. |
 
-With Field v0.4.0 and v0.5.0, omit crop and visibility options. Training uses whole
-images, freezes the feature extractor and batch statistics and updates
+With Field v0.4.0, v0.5.0 and v0.6.0, omit crop and visibility options.
+Training uses whole images, freezes the feature extractor and batch statistics and updates
 the detection heads. The report records `parent_version` (`0.4.0`,
-`0.5.0` or `custom`) alongside `parent_sha256`. The new checkpoint is a
+`0.5.0`, `0.6.0` or `custom`) alongside `parent_sha256`. The new checkpoint is a
 custom model and reports the version `custom`. MPS falls back to CPU for this training step.
 Loading a checkpoint starts a fresh optimizer. Spatial can also start
 from a checkpoint. RF-DETR and DetailNet reject `train --checkpoint`.
@@ -217,7 +219,7 @@ computations out of the evaluation process while it changes these settings.
 
 | Option | Meaning |
 |---|---|
-| `--checkpoint FILE` | Required COCO-80 Field file for v0.4.0, v0.5.0 or E60. `--weights` is an alias here. |
+| `--checkpoint FILE` | Required COCO-80 Field file for v0.4.0, v0.5.0, v0.6.0 or E60. `--weights` is an alias here. |
 | `--root DIR` | Required. Include the original `val2017/` JPEGs and `annotations/instances_val2017.json`. The evaluator checks the annotation digest. |
 | `--output DIR` | Required new directory for `predictions.jsonl` and `report.json`. |
 | `--batch-size N` | Images per batch, default 8, range 1–8. |

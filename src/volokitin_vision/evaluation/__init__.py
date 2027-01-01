@@ -40,10 +40,11 @@ def metrics(truth, predicted, categories, iou_threshold=0.5):
     return dict(iou=iou_threshold, frames=len(truth), classes=rows)
 
 
-def evaluate(model, dataset, *, match_iou=0.5, score=0.25, ap=False, max_detections=500, **options):
+def evaluate(model, dataset, *, match_iou=0.5, score=None, ap=False, max_detections=500, **options):
     """Score the requested operating point and optionally sweep AP in one pass."""
+    adapter = getattr(model, "adapter", model)
     if score is None:
-        score = 0.25
+        score = getattr(adapter, "default_score", 0.25)
     if not 0 <= score <= 1:
         raise ValueError("Use score in [0, 1]")
     names = {c.category_id: c.name for c in model.categories}
@@ -56,7 +57,6 @@ def evaluate(model, dataset, *, match_iou=0.5, score=0.25, ap=False, max_detecti
                  for f in dataset.valid}
     operating = {key: [d for d in boxes if d.score > score] for key, boxes in predicted.items()}
     result = metrics(truth, operating, dataset.categories, match_iou)
-    adapter = getattr(model, "adapter", model)
     result.update(score_exclusive=score, package_version=__version__,
                   weights_sha256=getattr(adapter, "weights_sha256", None))
     release = getattr(adapter, "_vv_field_release", None)
