@@ -61,15 +61,20 @@ normalization statistics recomputed on 1,024 COCO train2017 images, three
 branches of 6,000 steps and the ends of five cycles of 6,000 steps. All
 parameters were trained, and the normalization statistics stayed fixed.
 
-- The five cycles mixed 110,633 labeled COCO train2017 images with 96,000
-  images of COCO unlabeled2017. Two of the branches used 48,000 labeled
+- The five cycles mixed 110,633 COCO train2017 images with 95,984
+  COCO unlabeled2017 images. The threshold estimation pool had 96,000
+  images before the exclusion of 16 near copies. Two of the branches used 48,000 labeled
   images and the third 48,000 unlabeled ones.
 - D-FINE-L, trained by its authors on COCO, predicted the boxes for the
   unlabeled images. One branch also followed its feature maps. These
   weights therefore depend on another detector, unlike v0.4.0 and v0.5.0.
+  The training record identifies the [D-FINE-L checkpoint](https://huggingface.co/ustc-community/dfine-large-coco/tree/aa8f8211545e4cff5adf52ea512f9ac74a9824ec)
+  from a later comparison of the local model.safetensors digest with the
+  upstream file. The revision was reconstructed after training.
 - Near copies of evaluation images were removed from the unlabeled images of
   the cycles. The unlabeled branch came earlier, and four of its images are
-  near copies of val2017 images.
+  near copies of val2017 images. Four others are close to three images
+  in the cutoff calibration and check sets.
 
 The terms of ImageNet and COCO, described under v0.4.0, apply in the same
 way. The unlabeled2017 images are also under their Flickr terms. The

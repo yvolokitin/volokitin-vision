@@ -65,9 +65,9 @@ weights.
 
 Field uses a single 640 × 640 view by default and returns at most 100
 boxes per image. A score threshold does not guarantee a false alarm rate.
-Check it on representative backgrounds. On images without objects v0.6.0
-returned more false boxes than v0.5.0. A nearly uniform image can return
-many boxes.
+Check it on representative backgrounds. On 48 COCO val2017 images without
+annotated objects v0.6.0 returned 93 boxes and v0.5.0 returned 76. Some
+objects may be unannotated. A nearly uniform image can return many boxes.
 Tiled detection is experimental. For v0.6.0 it was measured on VisDrone
 only. Validate it separately on your own images. Head fine-tuning produces a custom model that needs its own
 evaluation.

@@ -401,7 +401,7 @@
     }
   ],
   "empty_scenes": {
-    "note": "False boxes on COCO images without annotated objects. v0.4.0 and v0.5.0 at 0.25, v0.6.0 at 0.283.",
+    "note": "Detections on COCO images without annotated objects. v0.4.0 and v0.5.0 at 0.25, v0.6.0 at 0.283. Some objects may be unannotated.",
     "val2017_images": 48,
     "val2017_boxes": {
       "v040": 98,
@@ -424,5 +424,29 @@
       "low": -20.0,
       "high": 37.0
     }
+  },
+  "package_evaluator_cuda": {
+    "command": "volokitin-vision evaluate-coco --batch-size 8 --device cuda",
+    "device": "cuda",
+    "batch_size": 8,
+    "precision": "FP32",
+    "tf32": false,
+    "detections": 499352,
+    "predictions_sha256": "2acb7dd13a6bd5b0853c6fedcd902ca8d2c96c1709557e82b259f7f8f2a9572f",
+    "metrics": {
+      "AP": 43.81004672245251,
+      "AP50": 62.888339724695584,
+      "AP75": 46.429340265488975,
+      "AP_S": 24.47372847668011,
+      "AP_M": 47.331483234549395,
+      "AP_L": 60.035187977208025,
+      "AR1": 34.65758570274412,
+      "AR10": 55.88290945704762,
+      "AR100": 59.631247135635014,
+      "AR_S": 38.69098176196621,
+      "AR_M": 63.984264131170136,
+      "AR_L": 76.38600789949072
+    },
+    "gpu": "NVIDIA GeForce RTX 3090"
   }
 }

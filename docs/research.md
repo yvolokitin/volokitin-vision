@@ -13,8 +13,8 @@ person just 24 pixels tall in aerial imagery.
 The [Field v0.6.0 research preview](releases/field-0.6.0/README.md) is
 the most accurate public checkpoint. On 5,000 validation images it
 scored 43.810 AP, 2.881 above v0.5.0, with the same network. It has its
-own default cutoff of 0.283 and returned more false boxes on empty
-scenes. Part of its training boxes came from D-FINE-L.
+own default cutoff of 0.283 and returned more boxes on images without
+annotations. Part of its training boxes came from D-FINE-L.
 
 The [Field v0.5.0 research preview](releases/field-0.5.0/README.md)
 is available for explicit selection. On the same images it
@@ -136,7 +136,8 @@ recall at a fixed false-positive budget. A square 1,024 input has
 
 - **Field v0.6.0** is the most accurate public checkpoint. Its
   [model card](releases/field-0.6.0/MODEL-CARD.md#limitations) leaves empty
-  scenes, a CUDA run, native 4K and 8K frames and fine-tuning open.
+  scenes, native 4K and 8K frames and fine-tuning open. A CUDA repeat
+  on an RTX 3090 gave 43.810047 AP on the 5,000 COCO val2017 images.
 - **Field v0.5.0** is an explicit whole-frame option alongside v0.4.0.
   The [release decision](research/preview.md#decision-for-v05) leaves
   calibration on new scenes, verified empty backgrounds, tiled accuracy

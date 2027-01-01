@@ -15,7 +15,7 @@ PyPI. For prediction without a checkout, extract the
 [v0.6.0 bundle](https://github.com/yvolokitin/volokitin-vision/releases/download/vv-field-coco80-v0.6.0/VV-Field-v0.6.0.zip)
 and install the wheel from the directory containing the extracted files.
 The SHA-256 of the ZIP is
-`1fd458aa6fe1ebaec51a69f9c70088e407b9e8966c4b072aced3f3b7d7b0e50c`.
+`b0f084c8ac7b4f3f4945d2486398e05aceaf506b4586c43da98fb59ce795c022`.
 
 ```bash
 python -m pip install "./volokitin_vision-0.6.0-py3-none-any.whl[field]"

@@ -81,7 +81,7 @@ checkout called itself 0.5.1. No package of that version was published.
   parameters, 2.881 points above v0.5.0 measured on the same computer
   (95% interval +2.464 to +3.278). It also gained on PASCAL VOC 2007 and
   VisDrone. Its default cutoff is 0.283, which package 0.6.0 applies. On
-  images without objects it returned more false boxes than v0.5.0. Part
+  images without annotations it returned more boxes than v0.5.0. Part
   of its training boxes came from D-FINE-L. See the [results and
   limits](README.md#vv-field-v060-results) and the [release
   files](docs/releases/field-0.6.0/README.md). The code and checkpoint use

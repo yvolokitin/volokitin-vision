@@ -27,8 +27,8 @@ Three things differ in use:
 - **Install package 0.6.0.** It gives this file its own default score
   cutoff of 0.283. The 0.5.0 wheel labels the file `0.4.0` and applies
   0.25, which returns 33% more false boxes than v0.5.0.
-- **Empty scenes got worse than in v0.5.0.** On 108 images without
-  annotated objects v0.6.0 returned 174 false boxes against 139.
+- **More detections on images without annotations.** On 108 such COCO
+  images v0.6.0 returned 174 boxes against 139 for v0.5.0.
 - **Part of its training boxes came from another detector,** D-FINE-L.
 
 See the [results and limits](#vv-field-v060-results). The Field downloader
@@ -163,8 +163,8 @@ python -m tools.fetch_field --version 0.6.0 --archive VV-Field-v0.6.0.pt --outpu
 
 | Model | Choose it for | Availability |
 |---|---|---|
-| **[VV Field v0.6.0](docs/releases/field-0.6.0/README.md)** | The most accurate of the three: 43.81 AP, 2.88 above v0.5.0, with gains on PASCAL VOC 2007 and VisDrone. It needs package 0.6.0, which applies its cutoff of 0.283. It returned more false boxes on empty scenes than v0.5.0. | Explicit `--version 0.6.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
-| **[VV Field v0.5.0](docs/releases/field-0.5.0/README.md)** | Fewer false boxes on empty scenes than v0.6.0. Against v0.4.0, slightly better ranking of confident detections: +0.16 AP and 1–4% more matches at 500 to 5,000 false boxes. Near the default cutoff the totals match v0.4.0 within noise on a lower score scale, and the two models find different objects. | Explicit `--version 0.5.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
+| **[VV Field v0.6.0](docs/releases/field-0.6.0/README.md)** | The most accurate of the three: 43.81 AP, 2.88 above v0.5.0, with gains on PASCAL VOC 2007 and VisDrone. It needs package 0.6.0, which applies its cutoff of 0.283. It returned more boxes on images without annotations than v0.5.0. | Explicit `--version 0.6.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
+| **[VV Field v0.5.0](docs/releases/field-0.5.0/README.md)** | Fewer boxes on images without annotations than v0.6.0. Against v0.4.0, slightly better ranking of confident detections: +0.16 AP and 1–4% more matches at 500 to 5,000 false boxes. Near the default cutoff the totals match v0.4.0 within noise on a lower score scale, and the two models find different objects. | Explicit `--version 0.5.0` or the release bundle. PyTorch checkpoint only, with no exports or quantized variants. |
 | **[VV Field v0.4.0](https://github.com/yvolokitin/volokitin-vision/releases/tag/vv-field-coco80-v0.4.0)** | Existing workflows, a reference for migration, the runnable ZIP, or an exported format | Default Field download. ONNX, Core ML and TFLite exports on [Hugging Face](https://huggingface.co/yuravolokitin/vv-field-coco80). |
 
 Two more models appear in the notes. Neither can be downloaded.
@@ -249,11 +249,11 @@ v0.6.0 returns 56,604 false boxes on val2017, 33% more than v0.5.0.
 
 Limits:
 
-- **Empty scenes got worse than in v0.5.0.** On 108 COCO images without
+- **More detections on images without annotations.** On 108 COCO images without
   annotated objects v0.6.0 returned 174 boxes and v0.5.0 returned 139, a
-  difference of +35 (+9 to +64). On the 48 of them from val2017 it missed
-  the limit of +10% set in advance. The other 60 are train2017 images that
-  the additional training of v0.6.0 did not use. v0.4.0 returned 166, which
+  difference of +35 (+9 to +64). On the 48 val2017 images it returned
+  93 boxes against 76, above the preset limit of 83. Of the 60 train2017 images, 14 contributed
+  to cutoff calibration and two to the subsequent check. v0.4.0 returned 166, which
   is not measurably different. If your camera mostly sees empty scenes,
   choose the cutoff on your own images.
 - Cutoffs tuned for v0.4.0 or v0.5.0 do not carry over.
@@ -261,14 +261,14 @@ Limits:
   served as the second check when these weights were selected. Neither was
   used for training. 17 VOC images close to training images were removed.
   VisDrone was first scored after the weights and the cutoff were fixed.
-- CUDA, macOS, night scenes, 4K and 8K frames, speed and fine-tuning were
-  not tested with this file.
+- Open checks include a full macOS evaluation, night scenes, 4K and 8K
+  frames, speed and fine-tuning.
 
 The weights are the plain average of nine sets that continue epoch 60 of
 the v0.4.0 training: that epoch with recomputed normalization statistics,
 three short branches and the ends of five learning-rate cycles. All
-parameters were trained. The cycles mixed 110,633 labeled COCO train2017
-images with 96,000 images of COCO unlabeled2017. **The boxes on the
+parameters were trained. The cycles mixed 110,633 COCO train2017
+images with 95,984 images of COCO unlabeled2017 after exclusions. **The boxes on the
 unlabeled images were produced by another detector,**
 [D-FINE-L](https://github.com/Peterande/D-FINE), and one of the branches
 also followed its feature maps. See the
@@ -633,7 +633,9 @@ hardware, precision and batch size fixed. The release protocols of
 explain the separate threshold analyses.
 
 This command gave 43.810 AP for v0.6.0 on the CPU of an Intel Core Ultra 9
-386H. The run was not repeated on CUDA or macOS.
+386H. On the same 5,000 images with batch size 8 the evaluator gave
+43.810049 AP on that CPU and 43.810047 AP on a GeForce RTX 3090 with
+CUDA. Only v0.6.0 was repeated on CUDA in this check.
 
 The published values of v0.4.0 and v0.5.0 used FP32 with TF32 disabled and
 batch size one on an RTX 3090. From

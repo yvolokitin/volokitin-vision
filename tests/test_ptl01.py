@@ -228,9 +228,22 @@ class SetDecoder(unittest.TestCase):
         live = start.amax(-1) > self.m.EMPTY
         self.assertTrue(live.any(1).all())
         self.assertTrue(inside.gather(1, cell)[live].all())
-        # Width and height alone mean a picture in the upper left corner, as at inference.
-        again = self.m.queries(raw[1:], torch.zeros(1, cells, 4 * K), side, frame[1:, 2:])
-        self.assertTrue(torch.equal(again[0], cell[1:]))
+        # Ties need not select the same cells in a batch and a single image.
+        # Rank the cells distinctly and give each box a radius of one stride
+        # so NMS keeps every valid cell, including those near the boundary.
+        ranked = raw + torch.linspace(0, 0.5, cells)[None, :, None]
+        geo = torch.zeros(2, cells, 4, K)
+        geo[..., 2] = 100.0  # project uses bin index minus one
+        geo = geo.flatten(2)
+        batch = self.m.queries(ranked, geo, side, frame)
+        # Width and height alone mean a picture in the upper left corner.
+        single = self.m.queries(ranked[1:], geo[1:], side, frame[1:, 2:])
+        for i in range(len(frame)):
+            expected = inside[i].nonzero().flatten().flip(0)[:self.m.QUERIES]
+            self.assertTrue(torch.equal(batch[0][i], expected))
+            self.assertTrue((batch[2][i].amax(-1) > self.m.EMPTY).all())
+        self.assertTrue(torch.equal(single[0], batch[0][1:]))
+        self.assertTrue(torch.equal(single[2], batch[2][1:]))
 
     def test_training_hides_the_padding_of_a_shifted_picture(self):
         from experiments.ptl01 import joint_train

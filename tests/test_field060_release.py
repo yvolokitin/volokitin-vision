@@ -130,7 +130,7 @@ class Field060DownloadTests(unittest.TestCase):
         project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
         self.assertEqual(project["version"], "0.6.0")
         self.assertEqual((fetch_field.V060, fetch_field.V060_WEIGHTS), ("0.6.0", PIN))
-        self.assertEqual(fetch_field.V060_ZIP, "1fd458aa6fe1ebaec51a69f9c70088e407b9e8966c4b072aced3f3b7d7b0e50c")
+        self.assertEqual(fetch_field.V060_ZIP, "b0f084c8ac7b4f3f4945d2486398e05aceaf506b4586c43da98fb59ce795c022")
         self.assertEqual(fetch_field.CURRENT, "0.4.0")
         readme = (root / project["readme"]).read_text(encoding="utf-8")
         self.assertIn(PIN, readme)

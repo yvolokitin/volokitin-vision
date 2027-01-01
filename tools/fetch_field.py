@@ -15,7 +15,7 @@ from zipfile import BadZipFile, ZipFile
 
 V060 = "0.6.0"
 V060_WEIGHTS = "e7f576aafe66c36573584e6db442c03fce9556a310557c1a1b180e931a0aec24"
-V060_ZIP = "1fd458aa6fe1ebaec51a69f9c70088e407b9e8966c4b072aced3f3b7d7b0e50c"
+V060_ZIP = "b0f084c8ac7b4f3f4945d2486398e05aceaf506b4586c43da98fb59ce795c022"
 V060_URLS = (
     "https://github.com/yvolokitin/volokitin-vision/releases/download/"
     "vv-field-coco80-v0.6.0/VV-Field-v0.6.0.pt",

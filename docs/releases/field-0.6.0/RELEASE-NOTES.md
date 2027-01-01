@@ -6,9 +6,9 @@ The new weights raise COCO box AP from **40.93 to 43.81** with the same 5.90 mil
 
 - **Use package 0.6.0.** It recognizes this file and gives it a default score cutoff of **0.283**. The 0.5.0 wheel labels the file 0.4.0 and applies 0.25, which returns 33% more false boxes than v0.5.0.
 - At 0.283 it found 1,279 more objects on COCO val2017 than v0.5.0 at 0.25, with 1.9% more false boxes. Cutoffs tuned for v0.4.0 or v0.5.0 do not carry over.
-- **Empty scenes got worse than in v0.5.0.** On 108 images without annotated objects it returned 174 false boxes against 139. v0.4.0 returned 166.
+- **More detections on images without annotations.** On 108 such COCO images it returned 174 boxes against 139 for v0.5.0. v0.4.0 returned 166. On the 48 val2017 images without annotated objects the count rose from 76 to 93, above the preset limit of 83. Some boxes may correspond to real objects. Check the cutoff on representative backgrounds.
 - The boxes for part of the training images were predicted by another detector, D-FINE-L. See the model card.
-- The numbers were measured on one Windows computer with an Intel CPU and integrated GPU. They were not repeated on CUDA or macOS.
+- On the same 5,000 COCO val2017 images the package evaluator scored 43.810049 AP on the Intel CPU and 43.810047 AP on an NVIDIA GeForce RTX 3090 (CUDA, FP32, TF32 disabled, batch size 8). The CUDA run gave 24.473728 AP on small objects. These measurements use the full ranked output, before the default score cutoff. Only COCO v0.6.0 was repeated on CUDA.
 
 ## Quick start
 
